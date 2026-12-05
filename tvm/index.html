@@ -390,16 +390,31 @@
     return pos === s.length ? v : NaN;
   }
   // Under a box that holds a calculation, show what it works out to.
+  // A calculation typed in a box (like 5×12) is replaced by its answer when you leave the box or press Solve.
+  // The blue note underneath keeps showing how it was worked out.
+  var typed = {};
+  function isPlain(raw){ return raw === "" || /^[-−]?\$?[\d,]*\.?\d*%?$/.test(raw); }
+  function pretty(raw){ return raw.replace(/\s+/g, "").replace(/[xX*·]/g, "×").replace(/([+\-−\/])/g, " $1 ").replace(/×/g, " × ").replace(/\s+/g, " ").trim().replace(/^- /, "\u2212").replace(/\( - /g, "(\u2212"); }
   function showCalc(id){
     var el = $("calc-" + id), raw = $(id).value.trim();
     if (!el) return;
-    if (raw === "" || /^[-−]?\$?[\d,]*\.?\d*%?$/.test(raw)){ el.textContent = ""; el.classList.remove("err"); return; }
+    var shownFrom = isPlain(raw) ? typed[id] : raw;
+    if (raw === "" || !shownFrom){ el.textContent = ""; el.classList.remove("err"); return; }
     var v = parse(id);
     if (v === null || isNaN(v)){ el.textContent = "Can't work this out"; el.classList.add("err"); return; }
     el.classList.remove("err");
-    var txt = "= " + plain(v, 4);
+    var txt = pretty(shownFrom) + " = " + plain(v, 4);
     if (id === "N"){ var PY = +$("PY").value; txt += " payments (" + plain(v / PY, 2) + " years at " + PY + " a year)"; }
     el.textContent = txt;
+  }
+  function commit(id){
+    var raw = $(id).value.trim();
+    if (isPlain(raw)) return;
+    var v = parse(id);
+    if (v === null || isNaN(v)) return;
+    typed[id] = raw;
+    $(id).value = plain(v, 4);
+    showCalc(id);
   }
   function money(v){
     var s = Math.abs(v).toLocaleString("en-CA", {minimumFractionDigits:2, maximumFractionDigits:2});
@@ -501,7 +516,8 @@
 
   function doSolve(key){
     showMsg("");
-    KEYS.forEach(function(k){ $(k).classList.remove("bad"); });
+    KEYS.forEach(function(k){ $(k).classList.remove("bad"); if (k !== key) commit(k); });
+    delete typed[key];
     var v = read(), missing = [], bad = [];
     KEYS.forEach(function(k){
       if (k === key) return;
@@ -689,6 +705,7 @@
     mort:{N:300, I:5.2, PV:400000, PMT:null, FV:0, PY:12, CY:2, begin:false, solve:"PMT"}
   };
   function load(e){
+    typed = {};
     KEYS.forEach(function(k){
       var x = e[k];
       if (x != null && (k === "PV" || k === "PMT") && state.conv === "bal" && x !== 0) x = -x;
@@ -752,7 +769,7 @@
       el.value = v.slice(0, a) + "\u00d7" + v.slice(z);
       el.focus();
       try { el.setSelectionRange(a + 1, a + 1); } catch(err) {}
-      onEdit(id); showCalc(id);
+      delete typed[id]; onEdit(id); showCalc(id);
     });
   });
   document.querySelectorAll("[data-ex]").forEach(function(b){
@@ -764,7 +781,8 @@
     if (state.solved) render(); // keep the summary in step when other values change
   }
   KEYS.forEach(function(k){
-    $(k).addEventListener("input", function(){ onEdit(k); showCalc(k); });
+    $(k).addEventListener("input", function(){ delete typed[k]; onEdit(k); showCalc(k); });
+    $(k).addEventListener("blur", function(){ commit(k); if (state.solved) render(); });
     $(k).addEventListener("keydown", function(e){
       if (e.key === "Enter"){ // Enter in an empty box solves for that box
         e.preventDefault();
@@ -782,6 +800,7 @@
   $("clear").addEventListener("click", function(){
     KEYS.forEach(function(k){ $(k).value = ""; $(k).classList.remove("bad"); });
     KEYS.forEach(showCalc);
+    typed = {};
     $("PY").value = "12"; $("CY").value = "12"; setBegin(false); clearSolved(); showMsg("");
     $("result").innerHTML = '<p class="empty">Fill in four of N, I%, PV, PMT and FV, then press <b>Solve</b> beside the one you want.</p>';
     $("schedcard").style.display = "none";
