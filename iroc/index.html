@@ -276,7 +276,7 @@ function draw(){
  for(let k=Math.ceil(y0/sy);k<=y1/sy;k++){if(!k||Y(k*sy)<30||Y(k*sy)>H-14)continue;const tx=ay-6<30?ay+34:ay-6;c.fillText(num(k*sy,4),tx,Y(k*sy))}
  // asymptotes (red, dashed, a little thicker so they show even on an axis)
  const red=css("--red");c.save();c.strokeStyle=red;c.fillStyle=red;c.lineWidth=3;c.setLineDash([9,7]);c.font="bold 14px 'Atkinson Hyperlegible',sans-serif";
- for(const v of cur.va||[]){const px=X(v);c.beginPath();c.moveTo(px,0);c.lineTo(px,H);c.stroke();c.textAlign="left";c.textBaseline="top";c.fillText("x = "+num(v),px+8,30)}
+ for(const v of cur.va||[]){const px=X(v);c.beginPath();c.moveTo(px,0);c.lineTo(px,H);c.stroke();const lab="x = "+num(v),lw=c.measureText(lab).width,lx=px-10-lw<4?px+8:px-10-lw;c.textAlign="left";c.textBaseline="top";c.save();c.setLineDash([]);c.strokeStyle="#fff";c.lineWidth=4;c.strokeText(lab,lx,30);c.restore();c.fillText(lab,lx,30)}
  for(const v of cur.ha||[]){const py=Y(v);c.beginPath();c.moveTo(0,py);c.lineTo(W,py);c.stroke();c.textAlign="left";c.textBaseline="bottom";c.fillText("y = "+num(v),8,py-6)}
  c.restore();
  // curve, split where it is undefined or jumps at an asymptote
