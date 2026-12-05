@@ -200,8 +200,10 @@ function setPreset(i){
  render();
 }
 function tryCustom(){try{f=compile($("custom").value);$("cerr").textContent="";return true}catch(e){$("cerr").textContent="Can't read that function: "+e.message;return false}}
-function fitCustom(){let lo=Infinity,hi=-Infinity;for(let x=-5;x<=5;x+=0.05){const y=F(x);if(!isNaN(y)&&Math.abs(y)<1e4){lo=Math.min(lo,y);hi=Math.max(hi,y)}}
- if(!isFinite(lo)){lo=-8;hi=8}const pad=Math.max(1,(hi-lo)*0.12);cur.w=[-5,5,Math.max(lo-pad,-50),Math.min(hi+pad,50)]}
+function fitCustom(){const ys=[];for(let x=-5;x<=5;x+=0.02){const y=F(x);if(!isNaN(y))ys.push(y)}
+ if(ys.length<10){cur.w=[-5,5,-8,8];return}ys.sort((p,q)=>p-q);
+ const lo=ys[Math.floor(ys.length*0.2)],hi=ys[Math.floor(ys.length*0.8)],pad=Math.max(1,(hi-lo)*0.35);
+ cur.w=[-5,5,Math.max(lo-pad,-1e4),Math.min(hi+pad,1e4)]}
 
 const hVal=()=>sign*Math.pow(10,hR.value/100);
 function slope(h){const fa=F(a),fq=F(a+h);return(fq-fa)/h}
