@@ -54,14 +54,20 @@
     h3{margin:16px 0 8px; font-size:15px; text-transform:uppercase; letter-spacing:.06em; color:var(--graphite)}
 
     .card{background:#fff; border:2px solid var(--ink); border-radius:6px; box-shadow:6px 6px 0 var(--ink); padding:20px}
-    .layout{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:24px; align-items:start}
-    .graphcard{margin-top:24px}
+    /* circle on the left, graph on the right, at every screen width.
+       Columns are 2 : 3 and the graph is 3 : 2, so both are the same height. */
+    .stagegrid{display:grid; grid-template-columns:minmax(0,2fr) minmax(0,3fr); gap:18px; align-items:end;
+      /* on a short screen (phone sideways) shrink both so they fit the height */
+      max-width:calc((100vh - 120px) * 2.5); max-width:calc((100svh - 120px) * 2.5); margin:0 auto}
+    .stage h2{font-size:20px; margin-bottom:8px}
+    .ctrlcard{margin-top:24px}
+    .ctrlgrid{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:24px; align-items:start}
 
     canvas{display:block; width:100%; touch-action:none; cursor:grab; border-radius:4px}
     canvas:active{cursor:grabbing}
     canvas:focus-visible{outline:3px solid var(--red); outline-offset:3px}
-    #circle{aspect-ratio:1 / 1; max-width:520px; margin:0 auto}
-    #graph{height:320px}
+    #circle{aspect-ratio:1 / 1}
+    #graph{aspect-ratio:3 / 2}
     .hint{margin:10px 0 0; font-size:15px; color:var(--graphite); text-align:center}
 
     button{font-family:var(--body); font-weight:700; font-size:16px; color:var(--ink); cursor:pointer;
@@ -93,7 +99,7 @@
     .checks label{display:flex; gap:8px; align-items:center; cursor:pointer; min-height:34px}
     .checks input{width:20px; height:20px; accent-color:var(--ink); flex:none}
 
-    .readout{margin-top:6px; border-top:2px solid var(--ink); padding-top:12px}
+    .readout{margin-top:6px; padding-top:12px}
     .theta{font-family:var(--display); font-weight:700; font-size:30px; line-height:1.1}
     .theta small{display:block; font-family:var(--body); font-weight:400; font-size:15px; color:var(--graphite); margin-top:4px}
     .pt{margin:10px 0; font-size:18px}
@@ -110,17 +116,23 @@
     .vals li[data-fn="tan"] b{color:var(--tan)}
     .quad{margin:12px 0 0; padding:8px 12px; border-left:4px solid var(--ink); background:var(--paper); font-size:16px}
 
-    .graphhead{display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px 16px; margin-bottom:10px}
-    .graphhead h2{margin:0}
 
     footer{margin-top:36px; padding-top:12px; border-top:1px solid var(--grid-major); font-size:15px; color:var(--graphite);
       display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px}
 
-    @media (max-width:900px){ .layout{grid-template-columns:1fr} }
+    @media (max-width:900px){
+      .ctrlgrid{grid-template-columns:1fr}
+      .readout{border-top:2px solid var(--ink)}
+    }
+    @media (max-width:700px){
+      .stagegrid{gap:8px}
+      .stage{padding:10px}
+      .stage h2{font-size:15px; margin-bottom:4px}
+      .hint{font-size:13px; margin-top:6px}
+    }
     @media (max-width:520px){
       body{font-size:16px}
       .card{padding:14px; box-shadow:4px 4px 0 var(--ink)}
-      #graph{height:260px}
       .checks{grid-template-columns:1fr}
       .vals li{grid-template-columns:80px 56px 1fr; padding:6px}
       .seg button{min-width:60px; padding:7px 8px}
@@ -141,14 +153,23 @@
     <p class="sub">Drag the point around the unit circle and watch sin θ, cos θ and tan θ build their graphs.</p>
   </header>
 
-  <div class="layout">
-    <section class="card" aria-labelledby="h-circle">
-      <h2 id="h-circle">Unit circle</h2>
-      <canvas id="circle" tabindex="0" aria-label="Unit circle. Drag the point, or use the arrow keys to change the angle."></canvas>
-      <p class="hint">Drag the point. Arrow keys work too. Keep going past 360° to make more turns.</p>
-    </section>
+  <section class="card stage" aria-label="Unit circle and graph">
+    <div class="stagegrid">
+      <div class="col">
+        <h2 id="h-circle">Unit circle</h2>
+        <canvas id="circle" tabindex="0" aria-label="Unit circle. Drag the point, or use the arrow keys to change the angle."></canvas>
+      </div>
+      <div class="col">
+        <h2 id="h-graph">Graph of y = sin θ</h2>
+        <canvas id="graph" tabindex="0" aria-label="Graph of the chosen function against θ"></canvas>
+      </div>
+    </div>
+    <p class="hint">Drag the point on the circle or along the graph. Arrow keys work too. Keep going past 360° to make more turns.</p>
+  </section>
 
-    <section class="card" aria-labelledby="h-ctrl">
+  <section class="card ctrlcard" aria-labelledby="h-ctrl">
+    <div class="ctrlgrid">
+      <div>
       <h2 id="h-ctrl">Controls</h2>
 
       <div class="ctrlrow">
@@ -179,7 +200,7 @@
         <label><input type="checkbox" id="grid" /> Grid</label>
         <label><input type="checkbox" id="ref" /> Reference angle</label>
       </fieldset>
-
+      </div>
       <div class="readout" aria-live="polite">
         <div class="theta" id="thetaOut"></div>
         <div class="pt" id="ptOut"></div>
@@ -190,15 +211,7 @@
         </ul>
         <p class="quad" id="quadOut"></p>
       </div>
-    </section>
-  </div>
-
-  <section class="card graphcard" aria-labelledby="h-graph">
-    <div class="graphhead">
-      <h2 id="h-graph">Graph of y = sin θ</h2>
-      <span class="small">Drag along the graph to change θ.</span>
     </div>
-    <canvas id="graph" tabindex="0" aria-label="Graph of the chosen function against θ"></canvas>
   </section>
 
   <footer>
@@ -310,6 +323,10 @@
   function label(ctx, txt, x, y, color, align = 'center', base = 'middle', size = 15, bold = false){
     ctx.font = (bold ? '700 ' : '') + size + 'px ' + FONT;
     ctx.textAlign = align; ctx.textBaseline = base;
+    // keep every label inside the canvas (matters on small phone screens)
+    const tw = ctx.measureText(txt).width, cw = ctx.canvas.clientWidth;
+    const left = align === 'left' ? x : align === 'right' ? x - tw : x - tw / 2;
+    x += Math.max(0, 2 - left) - Math.max(0, left + tw - (cw - 2));
     ctx.lineJoin = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = '#fff';
     ctx.strokeText(txt, x, y);
     ctx.fillStyle = color; ctx.fillText(txt, x, y);
@@ -332,7 +349,7 @@
     const cx = w / 2, cy = w / 2, R = w * 0.34;
     geo = {cx, cy, R};
     const X = u => cx + u * R, Y = v => cy - v * R;
-    const fs = Math.max(13, Math.min(16, w / 30));
+    const fs = Math.max(10, Math.min(16, w / 26));
     const ext = 1.38;
 
     if (S.grid){
@@ -445,9 +462,10 @@
     }
 
     // point P
-    ctx.beginPath(); ctx.arc(px, py, 11, 0, Math.PI * 2);
+    const pr = w < 300 ? .65 : 1;
+    ctx.beginPath(); ctx.arc(px, py, 11 * pr, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(255,243,168,.9)'; ctx.fill();
-    ctx.beginPath(); ctx.arc(px, py, 7, 0, Math.PI * 2);
+    ctx.beginPath(); ctx.arc(px, py, 7 * pr, 0, Math.PI * 2);
     ctx.fillStyle = C.red; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
 
     if (S.labels){
@@ -474,7 +492,8 @@
   }
   function drawGraph(){
     const {ctx, w, h} = fit(graph);
-    const pad = {l: w < 500 ? 38 : 46, r: 16, t: 24, b: 34};
+    const small = w < 360;
+    const pad = small ? {l: 24, r: 12, t: 14, b: 20} : {l: w < 500 ? 38 : 46, r: 16, t: 24, b: 34};
     const lo = windowLo(), hi = lo + 720;
     gview = {lo, pad, w, h};
     const ymax = S.fn === 'tan' ? 4 : 1.5;
@@ -482,7 +501,7 @@
     const X = d => pad.l + (d - lo) / 720 * W;
     const Y = y => pad.t + (ymax - y) / (2 * ymax) * H;
     const color = C[S.fn];
-    const fs = w < 500 ? 12 : 14;
+    const fs = small ? 10 : w < 500 ? 12 : 14;
     $('h-graph').textContent = 'Graph of y = ' + S.fn + ' θ';
 
     // grid lines every 30° and 45°, majors every 90°
@@ -498,21 +517,21 @@
     line(ctx, pad.l, Y(0), pad.l + W, Y(0), C.ink, 2);
     line(ctx, yAxisX, pad.t, yAxisX, pad.t + H, C.ink, 2);
     label(ctx, 'θ', pad.l + W - 2, Y(0) - 12, C.ink, 'right', 'middle', fs + 2, true);
-    label(ctx, 'y', yAxisX + 8, pad.t - 10, C.ink, 'left', 'middle', fs + 2, true);
+    label(ctx, 'y', yAxisX + 6, pad.t - (small ? 6 : 10), C.ink, 'left', 'middle', fs + 2, true);
 
     // x tick labels every 90° (every 180° when narrow)
-    const every = W / 8 < 46 ? 180 : 90;
+    const every = W / 8 >= 46 ? 90 : W / 4 >= 40 ? 180 : 360;
     for (let d = Math.ceil(lo / every) * every; d <= hi; d += every){
       if (d === 0) continue;
       line(ctx, X(d), Y(0) - 5, X(d), Y(0) + 5, C.ink, 2);
       const t = S.unit === 'deg' ? degText(d) : piText(d);
-      label(ctx, t, X(d), pad.t + H + 16, C.graphite, 'center', 'middle', fs);
+      label(ctx, t, X(d), pad.t + H + (small ? 10 : 16), C.graphite, 'center', 'middle', fs);
     }
-    label(ctx, '0', yAxisX - 6, Y(0) + 14, C.graphite, 'right', 'middle', fs);
+    label(ctx, '0', yAxisX - 4, Y(0) + (small ? 9 : 14), C.graphite, 'right', 'middle', fs);
     for (let y = -Math.floor(ymax); y <= ymax; y += (S.fn === 'tan' ? 1 : .5)){
       if (near(y, 0)) continue;
       if (S.fn !== 'tan' && Math.abs(y) > 1.01) continue;
-      label(ctx, (y < 0 ? MINUS : '') + Math.abs(y), pad.l - 6, Y(y), C.graphite, 'right', 'middle', fs);
+      label(ctx, (y < 0 ? MINUS : '') + Math.abs(y), pad.l - 4, Y(y), C.graphite, 'right', 'middle', fs);
     }
 
     ctx.save();
@@ -560,12 +579,12 @@
     const gx = X(S.theta);
     if (val === null){
       line(ctx, gx, pad.t, gx, pad.t + H, C.red, 3.5, [8, 6]);
-      label(ctx, 'tan θ is undefined', Math.min(Math.max(gx, pad.l + 70), pad.l + W - 70), pad.t + H - 12, C.red, 'center', 'middle', fs, true);
+      label(ctx, small ? 'undefined' : 'tan θ is undefined', Math.min(Math.max(gx, pad.l + (small ? 46 : 70)), pad.l + W - (small ? 46 : 70)), pad.t + H - 12, C.red, 'center', 'middle', fs, true);
     } else {
       const gy = Y(Math.max(-ymax, Math.min(ymax, val)));
       line(ctx, gx, Y(0), gx, gy, color, 2, [5, 4]);
       if (Math.abs(val) <= ymax){
-        ctx.beginPath(); ctx.arc(gx, gy, 7, 0, Math.PI * 2);
+        ctx.beginPath(); ctx.arc(gx, gy, small ? 5 : 7, 0, Math.PI * 2);
         ctx.fillStyle = C.red; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
       }
       const ex = exact(S.theta);
@@ -576,7 +595,7 @@
       let lx = gx + 12, align = 'left';
       if (lx + tw > pad.l + W) { lx = gx - 12; align = 'right'; }
       let ly = Math.max(pad.t + 10, Math.min(pad.t + H - 10, gy - 16));
-      label(ctx, txt, lx, ly, C.red, align, 'middle', fs + 1, true);
+      label(ctx, txt, lx, ly, C.red, align, 'middle', small ? fs : fs + 1, true);
     }
   }
 
