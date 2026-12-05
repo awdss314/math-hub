@@ -198,8 +198,8 @@
 
       <div class="rows">
         <div class="row" id="row-N">
-          <label class="lab" for="N"><b>N</b><span class="tag">solved</span><small>Total number of payments. Type 60, or 5x12 for 5 years of monthly payments</small></label>
-          <div class="field"><input type="text" id="N" inputmode="decimal" autocomplete="off" /></div>
+          <label class="lab" for="N"><b>N</b><span class="tag">solved</span><small>Total number of payments. Type 60, or 5×12 for 5 years of monthly payments (use the × button)</small></label>
+          <div class="field"><input type="text" id="N" inputmode="decimal" autocomplete="off" /><button class="pm" data-ins="N" title="Multiply, as in 5×12" aria-label="Type a times sign in N">×</button></div>
           <button class="solve" data-solve="N">Solve</button>
           <p class="calc" id="calc-N" aria-live="polite"></p>
         </div>
@@ -740,6 +740,19 @@
       var id = b.getAttribute("data-pm"), s = $(id).value.trim();
       $(id).value = s === "" ? "-" : (s.charAt(0) === "-" ? s.slice(1) : "-" + s);
       $(id).focus(); onEdit(id);
+    });
+  });
+  // The iPhone number keypad has no x key, so this button types × where the cursor is.
+  document.querySelectorAll("[data-ins]").forEach(function(b){
+    b.addEventListener("pointerdown", function(e){ e.preventDefault(); }); // keep the keyboard open
+    b.addEventListener("click", function(){
+      var id = b.getAttribute("data-ins"), el = $(id), v = el.value;
+      var a = document.activeElement === el && el.selectionStart != null ? el.selectionStart : v.length;
+      var z = document.activeElement === el && el.selectionEnd != null ? el.selectionEnd : v.length;
+      el.value = v.slice(0, a) + "\u00d7" + v.slice(z);
+      el.focus();
+      try { el.setSelectionRange(a + 1, a + 1); } catch(err) {}
+      onEdit(id); showCalc(id);
     });
   });
   document.querySelectorAll("[data-ex]").forEach(function(b){
