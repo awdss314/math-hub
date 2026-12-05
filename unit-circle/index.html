@@ -116,6 +116,11 @@
     .vals li[data-fn="tan"] b{color:var(--tan)}
     .rad{white-space:nowrap}
     .rc{border-top:.09em solid currentColor; padding:.06em .04em 0 .02em; margin-left:-.06em}
+    .frac{display:inline-flex; flex-direction:column; align-items:center; vertical-align:middle;
+      font-size:.82em; line-height:1.15; margin:0 .12em}
+    .frac > span{display:block; padding:0 .15em}
+    .frac > span:first-child{border-bottom:max(1.5px, .08em) solid currentColor}
+    .vals li{align-items:center}
     .quad{margin:12px 0 0; padding:8px 12px; border-left:4px solid var(--ink); background:var(--paper); font-size:16px}
 
 
@@ -207,9 +212,9 @@
         <div class="theta" id="thetaOut"></div>
         <div class="pt" id="ptOut"></div>
         <ul class="vals">
-          <li data-fn="sin"><b>sin θ</b><span class="r">= y/r</span><span class="v" id="sinOut"></span></li>
-          <li data-fn="cos"><b>cos θ</b><span class="r">= x/r</span><span class="v" id="cosOut"></span></li>
-          <li data-fn="tan"><b>tan θ</b><span class="r">= y/x</span><span class="v" id="tanOut"></span></li>
+          <li data-fn="sin"><b>sin θ</b><span class="r">= <span class="frac"><span>y</span><span>r</span></span></span><span class="v" id="sinOut"></span></li>
+          <li data-fn="cos"><b>cos θ</b><span class="r">= <span class="frac"><span>x</span><span>r</span></span></span><span class="v" id="cosOut"></span></li>
+          <li data-fn="tan"><b>tan θ</b><span class="r">= <span class="frac"><span>y</span><span>x</span></span></span><span class="v" id="tanOut"></span></li>
         </ul>
         <p class="quad" id="quadOut"></p>
       </div>
@@ -322,50 +327,94 @@
     ctx.clearRect(0, 0, w, h);
     return {ctx, w, h};
   }
-  function label(ctx, txt, x, y, color, align = 'center', base = 'middle', size = 15, bold = false){
-    ctx.font = (bold ? '700 ' : '') + size + 'px ' + FONT;
-    ctx.textAlign = align; ctx.textBaseline = base;
-    // keep every label inside the canvas (matters on small phone screens)
-    const tw = ctx.measureText(txt).width + (txt.match(/√/g) || []).length, cw = ctx.canvas.clientWidth;
-    const left = align === 'left' ? x : align === 'right' ? x - tw : x - tw / 2;
-    x += Math.max(0, 2 - left) - Math.max(0, left + tw - (cw - 2));
-    ctx.lineJoin = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = '#fff';
-    if (!txt.includes('√')){
-      ctx.strokeText(txt, x, y);
-      ctx.fillStyle = color; ctx.fillText(txt, x, y);
-      return;
+  // ---------- text with radicals (bar over the radicand) and stacked fractions ----------
+  const FRAC = /(√\d+|\d*π|\d+)\/(\d+)/g;
+  function tokens(txt){
+    const out = []; let last = 0, m;
+    FRAC.lastIndex = 0;
+    while ((m = FRAC.exec(txt))){
+      if (m.index > last) out.push({s: txt.slice(last, m.index)});
+      out.push({n: m[1], d: m[2]});
+      last = m.index + m[0].length;
     }
-    // radicals: draw piece by piece so a bar can run over the whole radicand
-    const pieces = txt.split(/(√\d+)/).filter(Boolean);
-    let cx = x - (align === 'left' ? 0 : align === 'right' ? tw : tw / 2);
-    ctx.textAlign = 'left';
-    const bars = [];
-    for (const pc of pieces){
+    if (last < txt.length) out.push({s: txt.slice(last)});
+    return out;
+  }
+  const setFont = (ctx, size, bold) => { ctx.font = (bold ? '700 ' : '') + size + 'px ' + FONT; };
+  function wSimple(ctx, str){
+    let w = 0;
+    for (const pc of str.split(/(√\d+)/)){
+      if (!pc) continue;
+      if (pc[0] === '√') w += ctx.measureText('√').width + ctx.measureText(pc.slice(1)).width + 1;
+      else w += ctx.measureText(pc).width;
+    }
+    return w;
+  }
+  // mode: 'stroke' (white halo), 'fill' (text) or 'bar' (radical bars)
+  function dSimple(ctx, str, x, y, mode, color, size){
+    for (const pc of str.split(/(√\d+)/)){
+      if (!pc) continue;
       if (pc[0] === '√'){
         const rw = ctx.measureText('√').width, num = pc.slice(1), nw = ctx.measureText(num).width;
-        ctx.strokeText('√', cx, y); ctx.strokeText(num, cx + rw, y);
-        const m = ctx.measureText('√');
-        bars.push([cx + rw * .82, cx + rw + nw + 1, y - m.actualBoundingBoxAscent + Math.max(1, size * .06)]);
-        cx += rw + nw + 1;
-      } else { ctx.strokeText(pc, cx, y); cx += ctx.measureText(pc).width; }
-    }
-    cx = x - (align === 'left' ? 0 : align === 'right' ? tw : tw / 2);
-    ctx.fillStyle = color;
-    for (const pc of pieces){
-      if (pc[0] === '√'){
-        const rw = ctx.measureText('√').width, num = pc.slice(1);
-        ctx.fillText('√', cx, y); ctx.fillText(num, cx + rw, y);
-        cx += rw + ctx.measureText(num).width + 1;
-      } else { ctx.fillText(pc, cx, y); cx += ctx.measureText(pc).width; }
-    }
-    const lw = Math.max(1.2, size * .08);
-    for (const [a, b, yy] of bars){
-      ctx.beginPath(); ctx.moveTo(a, yy); ctx.lineTo(b, yy); ctx.lineCap = 'butt';
-      ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.stroke();
+        if (mode === 'stroke'){ ctx.strokeText('√', x, y); ctx.strokeText(num, x + rw, y); }
+        if (mode === 'fill'){ ctx.fillText('√', x, y); ctx.fillText(num, x + rw, y); }
+        if (mode === 'bar'){
+          const yy = y - ctx.measureText('√').actualBoundingBoxAscent + Math.max(1, size * .06);
+          ctx.beginPath(); ctx.moveTo(x + rw * .82, yy); ctx.lineTo(x + rw + nw + 1, yy);
+          ctx.lineCap = 'butt'; ctx.strokeStyle = color; ctx.lineWidth = Math.max(1.2, size * .08); ctx.stroke();
+        }
+        x += rw + nw + 1;
+      } else {
+        if (mode === 'stroke') ctx.strokeText(pc, x, y);
+        if (mode === 'fill') ctx.fillText(pc, x, y);
+        x += ctx.measureText(pc).width;
+      }
     }
   }
-  // HTML version: put a bar over the number under each radical
+  function label(ctx, txt, x, y, color, align = 'center', base = 'middle', size = 15, bold = false){
+    txt = String(txt);
+    if (base === 'top') y += size * .55;
+    const toks = tokens(txt), fsz = Math.round(size * .8);
+    for (const t of toks){
+      if (t.s !== undefined){ setFont(ctx, size, bold); t.w = wSimple(ctx, t.s); }
+      else { setFont(ctx, fsz, bold); t.nw = wSimple(ctx, t.n); t.dw = wSimple(ctx, t.d); t.w = Math.max(t.nw, t.dw) + size * .3; }
+    }
+    // keep every label inside the canvas (matters on small phone screens)
+    const tw = toks.reduce((a, t) => a + t.w, 0), cw = ctx.canvas.clientWidth;
+    let left = align === 'left' ? x : align === 'right' ? x - tw : x - tw / 2;
+    left += Math.max(0, 2 - left) - Math.max(0, left + tw - (cw - 2));
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    const fy = y - size * .06;                 // height of the fraction bar
+    for (const mode of ['stroke', 'fill', 'bar']){
+      let cx = left;
+      ctx.fillStyle = color;
+      for (const t of toks){
+        if (mode === 'stroke'){ ctx.lineWidth = 5; ctx.strokeStyle = '#fff'; }
+        if (t.s !== undefined){
+          setFont(ctx, size, bold);
+          dSimple(ctx, t.s, cx, y, mode, color, size);
+        } else {
+          setFont(ctx, fsz, bold);
+          const ny = fy - fsz * .62, dy = fy + fsz * .68;
+          dSimple(ctx, t.n, cx + (t.w - t.nw) / 2, ny, mode, color, fsz);
+          if (mode === 'stroke'){ ctx.lineWidth = 5; ctx.strokeStyle = '#fff'; }
+          dSimple(ctx, t.d, cx + (t.w - t.dw) / 2, dy, mode, color, fsz);
+          if (mode !== 'bar'){
+            ctx.beginPath(); ctx.moveTo(cx + size * .12, fy); ctx.lineTo(cx + t.w - size * .12, fy);
+            ctx.lineCap = 'butt';
+            if (mode === 'stroke'){ ctx.lineWidth = 5; ctx.strokeStyle = '#fff'; }
+            else { ctx.strokeStyle = color; ctx.lineWidth = Math.max(1.2, size * .08); }
+            ctx.stroke();
+          }
+        }
+        cx += t.w;
+      }
+    }
+  }
+  // HTML: bar over each radicand, and stacked fractions
   const radHTML = t => String(t).replace(/√(\d+)/g, '<span class="rad">√<span class="rc">$1</span></span>');
+  const mathHTML = t => radHTML(String(t).replace(FRAC, (m, n, d) =>
+    '<span class="frac"><span>' + radHTML(n) + '</span><span>' + d + '</span></span>'));
   function arrowHead(ctx, x, y, ang, size, color){
     ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
     ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-size, -size * .55); ctx.lineTo(-size, size * .55); ctx.closePath();
@@ -513,7 +562,7 @@
       let align = dx > .3 ? 'left' : dx < -.3 ? 'right' : 'center';
       if (align === 'left' && lx + tw > w - 4) { align = 'right'; lx = w - 4; }
       if (align === 'right' && lx - tw < 4) { align = 'left'; lx = 4; }
-      label(ctx, txt, lx, Math.max(12, Math.min(w - 12, ly)), C.red, align, 'middle', fs, true);
+      label(ctx, txt, lx, Math.max(fs * 1.5, Math.min(w - fs * 1.5, ly)), C.red, align, 'middle', fs, true);
     }
   }
 
@@ -528,7 +577,7 @@
   function drawGraph(){
     const {ctx, w, h} = fit(graph);
     const small = w < 360;
-    const pad = small ? {l: 24, r: 12, t: 14, b: 20} : {l: w < 500 ? 38 : 46, r: 16, t: 24, b: 34};
+    const pad = small ? {l: 24, r: 12, t: 16, b: 26} : {l: w < 500 ? 38 : 46, r: 16, t: 24, b: 34};
     const lo = windowLo(), hi = lo + 720;
     gview = {lo, pad, w, h};
     const ymax = S.fn === 'tan' ? 4 : 1.5;
@@ -560,7 +609,7 @@
       if (d === 0) continue;
       line(ctx, X(d), Y(0) - 5, X(d), Y(0) + 5, C.ink, 2);
       const t = S.unit === 'deg' ? degText(d) : piText(d);
-      label(ctx, t, X(d), pad.t + H + (small ? 10 : 16), C.graphite, 'center', 'middle', fs);
+      label(ctx, t, X(d), pad.t + H + (small ? 13 : 18), C.graphite, 'center', 'middle', fs);
     }
     label(ctx, '0', yAxisX - 4, Y(0) + (small ? 9 : 14), C.graphite, 'right', 'middle', fs);
     for (let y = -Math.floor(ymax); y <= ymax; y += (S.fn === 'tan' ? 1 : .5)){
@@ -605,7 +654,7 @@
     if (S.fn === 'tan' && W / 4 > 70){
       for (let a = Math.ceil((lo - 90) / 180) * 180 + 90; a <= hi; a += 180){
         const t = 'θ = ' + (S.unit === 'deg' ? degText(a) : piText(a));
-        label(ctx, t, X(a) + 4, pad.t + 8, C.red, 'left', 'middle', fs - 1, true);
+        label(ctx, t, X(a) + 4, pad.t + 12, C.red, 'left', 'middle', fs - 1, true);
       }
     }
 
@@ -629,7 +678,7 @@
       const tw = ctx.measureText(txt).width;
       let lx = gx + 12, align = 'left';
       if (lx + tw > pad.l + W) { lx = gx - 12; align = 'right'; }
-      let ly = Math.max(pad.t + 10, Math.min(pad.t + H - 10, gy - 16));
+      let ly = Math.max(pad.t + fs, Math.min(pad.t + H - fs, gy - fs * 1.7));
       label(ctx, txt, lx, ly, C.red, align, 'middle', small ? fs : fs + 1, true);
     }
   }
@@ -642,7 +691,7 @@
       : degText(S.theta);
     const main = S.unit === 'deg' ? degText(S.theta) : (piText(S.theta) || fmt(rad(S.theta), 4));
     const turns = Math.abs(S.theta) >= 360 ? ' · ' + (Math.abs(S.theta) / 360).toFixed(2).replace(/\.?0+$/, '') + ' turns ' + (S.theta > 0 ? 'counterclockwise' : 'clockwise') : '';
-    $('thetaOut').innerHTML = 'θ = ' + main + '<small>' + (S.unit === 'deg' ? '= ' : '= ') + other + turns + '</small>';
+    $('thetaOut').innerHTML = mathHTML('θ = ' + main + '<small>= ' + other + turns + '</small>');
 
     const show = (fn, num) => {
       if (num === null) return 'undefined <small>(x = 0)</small>';
@@ -652,10 +701,10 @@
       }
       return fmt(num, 4);
     };
-    $('sinOut').innerHTML = radHTML(show('sin', v.sin));
-    $('cosOut').innerHTML = radHTML(show('cos', v.cos));
-    $('tanOut').innerHTML = radHTML(show('tan', v.tan));
-    $('ptOut').innerHTML = radHTML('P(x, y) = (' + (ex ? ex.cos : fmt(v.cos, 4)) + ', ' + (ex ? ex.sin : fmt(v.sin, 4)) + ')' + '<span class="small">  r = 1</span>');
+    $('sinOut').innerHTML = mathHTML(show('sin', v.sin));
+    $('cosOut').innerHTML = mathHTML(show('cos', v.cos));
+    $('tanOut').innerHTML = mathHTML(show('tan', v.tan));
+    $('ptOut').innerHTML = mathHTML('P(x, y) = (' + (ex ? ex.cos : fmt(v.cos, 4)) + ', ' + (ex ? ex.sin : fmt(v.sin, 4)) + ')' + '<span class="small">  r = 1</span>');
     document.querySelectorAll('.vals li').forEach(li => li.classList.toggle('on', li.dataset.fn === S.fn));
 
     const r = norm(S.theta);
@@ -671,7 +720,7 @@
       q = 'Quadrant <b>' + cast[0] + '</b> (' + cast[1] + '): ' + cast[2] + '.';
       if (S.ref) q += '<br>Reference angle θᵣ = <b>' + angleText(ref) + '</b>';
     }
-    $('quadOut').innerHTML = q;
+    $('quadOut').innerHTML = mathHTML(q);
 
     const inp = $('angle');
     if (document.activeElement !== inp){
