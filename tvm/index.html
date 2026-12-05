@@ -126,6 +126,18 @@
     table.sched tr:nth-child(even) td{background:#f4f8fb}
     table.sched tfoot td{font-weight:700; border-top:2px solid var(--ink); background:var(--paper)}
 
+    /* ---------- side-by-side examples ---------- */
+    .compare h3{margin:18px 0 4px; font-family:var(--display); font-size:19px}
+    .compare h3:first-of-type{margin-top:0}
+    .compare .q{margin:0 0 10px; color:var(--graphite)}
+    .compare table{width:100%; max-width:640px; border-collapse:collapse; font-variant-numeric:tabular-nums; margin:0 0 10px}
+    .compare th, .compare td{border:1px solid var(--grid-major); padding:6px 10px; text-align:right}
+    .compare th{background:var(--ink); color:#fff}
+    .compare th:first-child, .compare td:first-child{text-align:left; font-weight:700; width:90px}
+    .compare td.diff{background:var(--highlight); font-weight:700}
+    .compare ul{margin:0 0 6px; padding-left:22px}
+    .compare .key{margin:18px 0 0; padding:10px 14px; border:2px solid var(--ink); border-radius:6px; background:var(--highlight)}
+
     footer{margin-top:36px; padding-top:12px; border-top:1px solid var(--grid-major); font-size:15px; color:var(--graphite);
       display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px}
 
@@ -257,6 +269,45 @@
       </div>
     </div>
     <div class="tablewrap"><table class="sched" id="sched"></table></div>
+  </section>
+
+  <section class="card compare" style="margin-top:24px" aria-labelledby="h-compare">
+    <h2 id="h-compare">The two sign rules, side by side</h2>
+    <p class="q">The same two problems entered under each rule. Only the signs change, and the answers are the same amounts. Highlighted cells are the ones that differ.</p>
+
+    <h3>Problem 1: Savings</h3>
+    <p class="q">You deposit $200 at the end of every month for 10 years at 4.5% per year, compounded monthly. How much do you have at the end?</p>
+    <table>
+      <tr><th></th><th>TI-84 (cash flow)</th><th>Account balance</th></tr>
+      <tr><td>N</td><td>120</td><td>120</td></tr>
+      <tr><td>I%</td><td>4.5</td><td>4.5</td></tr>
+      <tr><td>PV</td><td>0</td><td>0</td></tr>
+      <tr><td>PMT</td><td class="diff">−200</td><td class="diff">200</td></tr>
+      <tr><td>FV</td><td>30 239.61</td><td>30 239.61</td></tr>
+      <tr><td>P/Y, C/Y</td><td>12, 12</td><td>12, 12</td></tr>
+    </table>
+    <ul>
+      <li><b>TI-84:</b> you pay the $200 out, so it's <span class="neg">negative</span>. You get the $30 239.61 back, so it's <span class="pos">positive</span>.</li>
+      <li><b>Account balance:</b> the deposits add to the account, so they're <span class="pos">positive</span>, and so is the final balance.</li>
+    </ul>
+
+    <h3>Problem 2: Car loan</h3>
+    <p class="q">You borrow $25 000 at 6.9% per year, compounded monthly, and pay it off in 5 years. What is the monthly payment?</p>
+    <table>
+      <tr><th></th><th>TI-84 (cash flow)</th><th>Account balance</th></tr>
+      <tr><td>N</td><td>60</td><td>60</td></tr>
+      <tr><td>I%</td><td>6.9</td><td>6.9</td></tr>
+      <tr><td>PV</td><td class="diff">25 000</td><td class="diff">−25 000</td></tr>
+      <tr><td>PMT</td><td class="diff">−493.85</td><td class="diff">493.85</td></tr>
+      <tr><td>FV</td><td>0</td><td>0</td></tr>
+      <tr><td>P/Y, C/Y</td><td>12, 12</td><td>12, 12</td></tr>
+    </table>
+    <ul>
+      <li><b>TI-84:</b> you receive the $25 000, so it's <span class="pos">positive</span>. You pay $493.85 a month, so it's <span class="neg">negative</span>.</li>
+      <li><b>Account balance:</b> you start $25 000 in debt, so it's <span class="neg">negative</span>. Each payment adds to the balance until it reaches 0, so it's <span class="pos">positive</span>.</li>
+    </ul>
+
+    <p class="key"><b>The pattern:</b> the two rules always match except that <b>PV and PMT have opposite signs</b>. FV is the same under both. That is exactly what this page does when you flip the sign-rule switch.</p>
   </section>
 
   <footer>
