@@ -150,9 +150,9 @@ const P=[
  {n:"Cubic",t:"f(x) = x³ − 4x",e:"x^3-4x",w:[-3.5,3.5,-8,8],a:[-3,3,0.25,1],s:"(□)³ − 4(□)"},
  {n:"Projectile",t:"h(t) = −4.9t² + 20t + 2",e:"-4.9x^2+20x+2",w:[-0.5,4.6,-4,26],a:[0,4,0.25,1],s:"−4.9(□)² + 20(□) + 2"},
  {n:"Quartic",t:"P(t) = t⁴ + 2t + 10",e:"x^4+2x+10",w:[-2.5,2.5,-2,40],a:[-2,2,0.25,2],s:"(□)⁴ + 2(□) + 10"},
- {n:"Rational",t:"f(x) = 1/(x − 2)",e:"1/(x-2)",w:[-2,6,-6,6],a:[-1.5,5.5,0.25,3],s:"1/(□ − 2)"},
- {n:"Exponential",t:"f(x) = 2ˣ",e:"2^x",w:[-4,4,-1,10],a:[-3,3,0.25,1],s:"2^(□)"},
- {n:"Logarithmic",t:"f(x) = log x",e:"log(x)",w:[-0.6,10,-1.6,1.6],a:[0.25,9,0.25,1],s:"log(□)"},
+ {n:"Rational",t:"f(x) = 1/(x − 2)",e:"1/(x-2)",w:[-2,6,-6,6],a:[-1.5,5.5,0.25,3],s:"1/(□ − 2)",va:[2],ha:[0]},
+ {n:"Exponential",t:"f(x) = 2ˣ",e:"2^x",w:[-4,4,-1,10],a:[-3,3,0.25,1],s:"2^(□)",ha:[0]},
+ {n:"Logarithmic",t:"f(x) = log x",e:"log(x)",w:[-0.6,10,-1.6,1.6],a:[0.25,9,0.25,1],s:"log(□)",va:[0]},
  {n:"Sine (radians)",t:"f(x) = sin x",e:"sin(x)",w:[-2*PI,2*PI,-1.7,1.7],a:[-2*PI,2*PI,PI/12,PI/3],trig:1,s:"sin(□)"},
  {n:"Cosine (radians)",t:"f(x) = cos x",e:"cos(x)",w:[-2*PI,2*PI,-1.7,1.7],a:[-2*PI,2*PI,PI/12,PI/2],trig:1,s:"cos(□)"},
  {n:"Your own equation",t:"",e:"",w:[-5,5,-8,8],a:[-5,5,0.25,1],custom:1}
@@ -262,18 +262,41 @@ function draw(){
  for(let k=Math.ceil(x0/sx*2);k<=x1/sx*2;k++){c.strokeStyle=k%2?css("--grid"):css("--grid2");const x=Math.round(X(k*sx/2))+.5;c.beginPath();c.moveTo(x,0);c.lineTo(x,H);c.stroke()}
  for(let k=Math.ceil(y0/sy*2);k<=y1/sy*2;k++){c.strokeStyle=k%2?css("--grid"):css("--grid2");const y=Math.round(Y(k*sy/2))+.5;c.beginPath();c.moveTo(0,y);c.lineTo(W,y);c.stroke()}
  const ax=Math.min(Math.max(Y(0),0),H),ay=Math.min(Math.max(X(0),0),W);
- c.strokeStyle=mut;c.lineWidth=1.5;c.beginPath();c.moveTo(0,ax);c.lineTo(W,ax);c.moveTo(ay,0);c.lineTo(ay,H);c.stroke();
+ const tri=(x,y,ang,sz,col)=>{c.save();c.translate(x,y);c.rotate(ang);c.fillStyle=col;c.beginPath();c.moveTo(0,0);c.lineTo(-sz,-sz*0.55);c.lineTo(-sz,sz*0.55);c.closePath();c.fill();c.restore()};
+ c.strokeStyle=mut;c.lineWidth=1.5;c.beginPath();c.moveTo(2,ax);c.lineTo(W-2,ax);c.moveTo(ay,2);c.lineTo(ay,H-2);c.stroke();
+ tri(W-1,ax,0,11,mut);tri(1,ax,Math.PI,11,mut);tri(ay,1,-Math.PI/2,11,mut);tri(ay,H-1,Math.PI/2,11,mut);
+ const nm=(cur.t||"").match(/^([A-Za-z])\(([a-z])\)/),fN=nm?nm[1]+"("+nm[2]+")":"f(x)",vN=nm?nm[2]:"x";
+ c.save();c.font="italic bold 16px 'Atkinson Hyperlegible',sans-serif";c.fillStyle=css("--ink");c.strokeStyle="#fff";c.lineWidth=4;
+ c.textAlign="right";c.textBaseline="bottom";c.strokeText(vN,W-6,ax-8);c.fillText(vN,W-6,ax-8);
+ c.textAlign="left";c.textBaseline="top";c.strokeText(fN,ay+10,4);c.fillText(fN,ay+10,4);c.restore();
  c.fillStyle=mut;c.font="13px 'Atkinson Hyperlegible',sans-serif";
  c.textAlign="center";c.textBaseline="top";
  for(let k=Math.ceil(x0/sx);k<=x1/sx;k++){if(!k)continue;const lab=cur.trig?fmtTrig(k*sx):num(k*sx,4);const ty=ax+5>H-18?ax-20:ax+5;c.fillText(lab,X(k*sx),ty)}
  c.textAlign="right";c.textBaseline="middle";
  for(let k=Math.ceil(y0/sy);k<=y1/sy;k++){if(!k||Y(k*sy)<12||Y(k*sy)>H-12)continue;const tx=ay-6<30?ay+34:ay-6;c.fillText(num(k*sy,4),tx,Y(k*sy))}
- // curve
- c.strokeStyle=ink;c.lineWidth=2.5;c.beginPath();let pen=false,py=0;
- for(let i=0;i<=W*2;i++){const x=x0+(x1-x0)*i/(W*2),y=F(x),sy2=Y(y);
-  if(isNaN(y)||Math.abs(sy2-py)>H*1.5){pen=false;py=sy2;continue}
-  const cy=Math.max(-H,Math.min(2*H,sy2));pen?c.lineTo(X(x),cy):c.moveTo(X(x),cy);pen=true;py=sy2}
- c.stroke();
+ // asymptotes (red, dashed, a little thicker so they show even on an axis)
+ const red=css("--red");c.save();c.strokeStyle=red;c.fillStyle=red;c.lineWidth=3;c.setLineDash([9,7]);c.font="bold 14px 'Atkinson Hyperlegible',sans-serif";
+ for(const v of cur.va||[]){const px=X(v);c.beginPath();c.moveTo(px,0);c.lineTo(px,H);c.stroke();c.textAlign="left";c.textBaseline="top";c.fillText("x = "+num(v),px+6,26)}
+ for(const v of cur.ha||[]){const py=Y(v);c.beginPath();c.moveTo(0,py);c.lineTo(W,py);c.stroke();c.textAlign="left";c.textBaseline="bottom";c.fillText("y = "+num(v),8,py-6)}
+ c.restore();
+ // curve, split where it is undefined or jumps at an asymptote
+ const N=Math.round(W*2),segs=[];let seg=[],py=null;
+ for(let i=0;i<=N;i++){const x=x0+(x1-x0)*i/N,y=F(x);
+  if(isNaN(y)){if(seg.length)segs.push(seg);seg=[];py=null;continue}
+  const sy=Y(y);if(py!==null&&Math.abs(sy-py)>H*1.5){segs.push(seg);seg=[]}
+  seg.push([X(x),sy,i]);py=sy}
+ if(seg.length)segs.push(seg);
+ c.strokeStyle=ink;c.lineWidth=2.5;c.lineJoin="round";
+ for(const g of segs){c.beginPath();g.forEach(([px,qy],k)=>{const cy=Math.max(-H,Math.min(2*H,qy));k?c.lineTo(px,cy):c.moveTo(px,cy)});c.stroke()}
+ // arrowheads where the curve keeps going past the edge of the graph
+ const inside=q=>q[1]>=0&&q[1]<=H;
+ const tip=(g,k,dir)=>{let j=k,b=k;for(let n=0;n<14;n++){const nb=b-dir;if(nb<0||nb>=g.length||!inside(g[nb]))break;b=nb}
+  if(b===j)return;const ang=Math.atan2(g[j][1]-g[b][1],g[j][0]-g[b][0]);tri(Math.max(2,Math.min(W-2,g[j][0])),Math.max(2,Math.min(H-2,g[j][1])),ang,13,ink)};
+ for(const g of segs){for(let k=0;k<g.length;k++){if(!inside(g[k]))continue;
+  const prev=g[k-1],next=g[k+1];
+  const startRun=!prev||!inside(prev),endRun=!next||!inside(next);
+  if(endRun&&((next&&!inside(next))||(!next&&g[k][2]===N)))tip(g,k,1);
+  if(startRun&&((prev&&!inside(prev))||(!prev&&g[k][2]===0)))tip(g,k,-1);}}
  const fa=F(a);if(isNaN(fa))return;
  const h=hVal(),fq=F(a+h),m=(fq-fa)/h,t=tangentSlope();
  const line=(mm,dash,col,w)=>{c.save();c.setLineDash(dash);c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(X(x0),Y(fa+mm*(x0-a)));c.lineTo(X(x1),Y(fa+mm*(x1-a)));c.stroke();c.restore()};
