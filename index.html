@@ -74,6 +74,9 @@
       font-weight:500;
       font-size:clamp(20px, 2.4vw, 26px);
     }
+    .byline{display:flex; align-items:center; gap:16px; margin-top:20px}
+    .byline .teacher{margin:0}
+    .avatar{width:96px; height:96px; border-radius:50%; border:3px solid var(--ink); box-shadow:4px 4px 0 var(--ink); background:#000; flex:none}
     .plot{width:100%; height:auto; display:block; overflow:visible;}
     .plot .axis{stroke:var(--ink); stroke-width:2}
     .plot .asym{stroke:var(--asymptote); stroke-width:3; stroke-dasharray:9 7}
@@ -165,6 +168,7 @@
     }
     @media (max-width:420px){
       body{font-size:17px}
+      .avatar{width:72px; height:72px}
       .wrap{padding-top:28px}
       .tool, .tool.main, .tool.wide{grid-template-columns:1fr; padding:18px}
       .icon, .main .icon, .wide .icon{grid-row:auto; width:44px; height:44px}
@@ -184,7 +188,10 @@
       <div>
         <p class="school">Nora Frances Henderson Secondary School</p>
         <h1>Henderson<br>Mathematics</h1>
-        <p class="teacher">Mr. Bossé's links</p>
+        <div class="byline">
+          <img class="avatar" src="avatar.jpg" width="96" height="96" alt="Cartoon portrait of Mr. Bossé">
+          <p class="teacher">Mr. Bossé's links</p>
+        </div>
       </div>
 
       <!-- y = 1/(x - 2) + 1, drawn on load -->
