@@ -1,0 +1,735 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Bossé Unit Circle - Henderson Mathematics</title>
+  <meta name="description" content="Drag a point around the unit circle and watch sin, cos and tan build their graphs. Degrees or radians, special angles with exact values." />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-180.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Unit Circle" />
+  <meta name="theme-color" content="#16233f" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet" />
+  <style>
+    :root{
+      --paper:#fbfcfd;
+      --grid:#d9e8f1;
+      --grid-major:#bcd5e4;
+      --ink:#16233f;
+      --graphite:#4a5568;
+      --red:#d6312b;
+      --sin:#1f6fd1;
+      --cos:#1d7a46;
+      --tan:#7b3fbf;
+      --highlight:#fff3a8;
+      --display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+      --body:"Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    }
+    *{box-sizing:border-box}
+    html{-webkit-text-size-adjust:100%}
+    body{
+      margin:0; min-height:100vh;
+      font-family:var(--body); font-size:17px; line-height:1.45;
+      color:var(--ink); background-color:var(--paper);
+      background-image:
+        linear-gradient(var(--grid-major) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+        linear-gradient(var(--grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+      background-size:120px 120px,120px 120px,24px 24px,24px 24px;
+      background-position:-1px -1px;
+    }
+    .wrap{width:min(1120px, 100% - 32px); margin:0 auto; padding:28px 0 40px}
+    .crumb{font-weight:700; font-size:15px; text-decoration:none; color:var(--graphite)}
+    .crumb:hover{color:var(--ink); text-decoration:underline}
+    header{padding-bottom:16px; margin:8px 0 22px; border-bottom:3px solid var(--ink)}
+    h1{margin:0; font-family:var(--display); font-weight:800; font-size:clamp(36px,5.5vw,58px); line-height:.95; letter-spacing:-.03em}
+    .sub{margin:8px 0 0; color:var(--graphite)}
+    h2{margin:0 0 12px; font-family:var(--display); font-weight:700; font-size:22px; letter-spacing:-.01em}
+    h3{margin:16px 0 8px; font-size:15px; text-transform:uppercase; letter-spacing:.06em; color:var(--graphite)}
+
+    .card{background:#fff; border:2px solid var(--ink); border-radius:6px; box-shadow:6px 6px 0 var(--ink); padding:20px}
+    .layout{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:24px; align-items:start}
+    .graphcard{margin-top:24px}
+
+    canvas{display:block; width:100%; touch-action:none; cursor:grab; border-radius:4px}
+    canvas:active{cursor:grabbing}
+    canvas:focus-visible{outline:3px solid var(--red); outline-offset:3px}
+    #circle{aspect-ratio:1 / 1; max-width:520px; margin:0 auto}
+    #graph{height:320px}
+    .hint{margin:10px 0 0; font-size:15px; color:var(--graphite); text-align:center}
+
+    button{font-family:var(--body); font-weight:700; font-size:16px; color:var(--ink); cursor:pointer;
+      background:var(--paper); border:2px solid var(--ink); border-radius:4px; padding:7px 12px; min-height:42px;
+      transition:transform .1s ease, box-shadow .1s ease, background .15s ease}
+    button:hover{background:var(--highlight); transform:translate(-2px,-2px); box-shadow:3px 3px 0 var(--ink)}
+    button:active{transform:none; box-shadow:none}
+    button:focus-visible, input:focus-visible{outline:3px solid var(--red); outline-offset:2px}
+
+    .seg{display:inline-flex; border:2px solid var(--ink); border-radius:6px; overflow:hidden}
+    .seg button{border:0; border-radius:0; border-right:2px solid var(--ink); min-width:74px}
+    .seg button:last-child{border-right:0}
+    .seg button:hover{transform:none; box-shadow:none}
+    .seg button[aria-pressed="true"]{background:var(--ink); color:#fff}
+    .seg button[data-fn="sin"][aria-pressed="true"]{background:var(--sin)}
+    .seg button[data-fn="cos"][aria-pressed="true"]{background:var(--cos)}
+    .seg button[data-fn="tan"][aria-pressed="true"]{background:var(--tan)}
+    .ctrlrow{display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center}
+
+    .anglebox{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+    .anglebox label{font-weight:700}
+    .anglebox input{font:700 18px var(--body); color:var(--ink); width:120px; min-height:42px; padding:6px 10px;
+      border:2px solid var(--ink); border-radius:4px; background:#fff; text-align:center}
+    .anglebox input.bad{border-color:var(--red); background:#fdecea}
+    .pm{min-width:44px; padding:7px 0; font-size:20px; line-height:1}
+    .small{font-size:14px; color:var(--graphite)}
+
+    .checks{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:6px 14px; margin:0; padding:0; border:0}
+    .checks label{display:flex; gap:8px; align-items:center; cursor:pointer; min-height:34px}
+    .checks input{width:20px; height:20px; accent-color:var(--ink); flex:none}
+
+    .readout{margin-top:6px; border-top:2px solid var(--ink); padding-top:12px}
+    .theta{font-family:var(--display); font-weight:700; font-size:30px; line-height:1.1}
+    .theta small{display:block; font-family:var(--body); font-weight:400; font-size:15px; color:var(--graphite); margin-top:4px}
+    .pt{margin:10px 0; font-size:18px}
+    .vals{list-style:none; margin:0; padding:0; display:grid; gap:6px}
+    .vals li{display:grid; grid-template-columns:96px 70px 1fr; align-items:baseline; gap:8px; padding:6px 10px;
+      border:2px solid transparent; border-radius:6px; font-variant-numeric:tabular-nums}
+    .vals li.on{background:var(--highlight); border-color:var(--ink)}
+    .vals b{font-size:18px}
+    .vals .r{color:var(--graphite)}
+    .vals .v{font-weight:700; font-size:19px}
+    .vals .v small{font-weight:400; font-size:14px; color:var(--graphite); margin-left:6px}
+    .vals li[data-fn="sin"] b{color:var(--sin)}
+    .vals li[data-fn="cos"] b{color:var(--cos)}
+    .vals li[data-fn="tan"] b{color:var(--tan)}
+    .quad{margin:12px 0 0; padding:8px 12px; border-left:4px solid var(--ink); background:var(--paper); font-size:16px}
+
+    .graphhead{display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px 16px; margin-bottom:10px}
+    .graphhead h2{margin:0}
+
+    footer{margin-top:36px; padding-top:12px; border-top:1px solid var(--grid-major); font-size:15px; color:var(--graphite);
+      display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px}
+
+    @media (max-width:900px){ .layout{grid-template-columns:1fr} }
+    @media (max-width:520px){
+      body{font-size:16px}
+      .card{padding:14px; box-shadow:4px 4px 0 var(--ink)}
+      #graph{height:260px}
+      .checks{grid-template-columns:1fr}
+      .vals li{grid-template-columns:80px 56px 1fr; padding:6px}
+      .seg button{min-width:60px; padding:7px 8px}
+    }
+    @media print{
+      body{background:#fff}
+      .card{box-shadow:none}
+      .crumb, .hint{display:none}
+    }
+    @media (prefers-reduced-motion:reduce){ button{transition:none} }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <a class="crumb" href="../">← Henderson Mathematics</a>
+  <header>
+    <h1>Bossé Unit Circle</h1>
+    <p class="sub">Drag the point around the unit circle and watch sin θ, cos θ and tan θ build their graphs.</p>
+  </header>
+
+  <div class="layout">
+    <section class="card" aria-labelledby="h-circle">
+      <h2 id="h-circle">Unit circle</h2>
+      <canvas id="circle" tabindex="0" aria-label="Unit circle. Drag the point, or use the arrow keys to change the angle."></canvas>
+      <p class="hint">Drag the point. Arrow keys work too. Keep going past 360° to make more turns.</p>
+    </section>
+
+    <section class="card" aria-labelledby="h-ctrl">
+      <h2 id="h-ctrl">Controls</h2>
+
+      <div class="ctrlrow">
+        <div class="seg" role="group" aria-label="Function">
+          <button data-fn="sin" aria-pressed="true">sin θ</button>
+          <button data-fn="cos" aria-pressed="false">cos θ</button>
+          <button data-fn="tan" aria-pressed="false">tan θ</button>
+        </div>
+        <div class="seg" role="group" aria-label="Angle units">
+          <button data-unit="deg" aria-pressed="true">Degrees</button>
+          <button data-unit="rad" aria-pressed="false">Radians</button>
+        </div>
+      </div>
+
+      <h3>Angle</h3>
+      <div class="anglebox">
+        <button class="pm" id="minus" aria-label="Decrease angle">−</button>
+        <label for="angle">θ =</label>
+        <input id="angle" inputmode="text" autocomplete="off" spellcheck="false" />
+        <button class="pm" id="plus" aria-label="Increase angle">+</button>
+        <span class="small" id="anglehelp">Type an angle and press Enter.</span>
+      </div>
+
+      <h3>Show</h3>
+      <fieldset class="checks">
+        <label><input type="checkbox" id="special" checked /> Special angles only</label>
+        <label><input type="checkbox" id="labels" checked /> Labels</label>
+        <label><input type="checkbox" id="grid" /> Grid</label>
+        <label><input type="checkbox" id="ref" /> Reference angle</label>
+      </fieldset>
+
+      <div class="readout" aria-live="polite">
+        <div class="theta" id="thetaOut"></div>
+        <div class="pt" id="ptOut"></div>
+        <ul class="vals">
+          <li data-fn="sin"><b>sin θ</b><span class="r">= y/r</span><span class="v" id="sinOut"></span></li>
+          <li data-fn="cos"><b>cos θ</b><span class="r">= x/r</span><span class="v" id="cosOut"></span></li>
+          <li data-fn="tan"><b>tan θ</b><span class="r">= y/x</span><span class="v" id="tanOut"></span></li>
+        </ul>
+        <p class="quad" id="quadOut"></p>
+      </div>
+    </section>
+  </div>
+
+  <section class="card graphcard" aria-labelledby="h-graph">
+    <div class="graphhead">
+      <h2 id="h-graph">Graph of y = sin θ</h2>
+      <span class="small">Drag along the graph to change θ.</span>
+    </div>
+    <canvas id="graph" tabindex="0" aria-label="Graph of the chosen function against θ"></canvas>
+  </section>
+
+  <footer>
+    <span>Henderson Mathematics</span>
+    <span>Mr. Bossé</span>
+  </footer>
+</div>
+
+<script>
+(() => {
+  const C = {ink:'#16233f', graphite:'#4a5568', grid:'#d9e8f1', gridMajor:'#bcd5e4', red:'#d6312b',
+    sin:'#1f6fd1', cos:'#1d7a46', tan:'#7b3fbf', hi:'#fff3a8', paper:'#fbfcfd'};
+  const FONT = '"Atkinson Hyperlegible", system-ui, sans-serif';
+  const LIMIT = 720;                      // angle kept within ±720° (two full turns each way)
+  const MINUS = '−';
+
+  const S = {theta:30, fn:'sin', unit:'deg', special:true, labels:true, grid:false, ref:false};
+  const $ = id => document.getElementById(id);
+  const circle = $('circle'), graph = $('graph');
+
+  // ---------- number helpers ----------
+  const rad = d => d * Math.PI / 180;
+  const neg = s => s.replace(/-/g, MINUS);
+  const near = (a, b) => Math.abs(a - b) < 1e-9;
+  function fmt(v, dp = 4){
+    if (Math.abs(v) < 0.5 * Math.pow(10, -dp)) return '0';
+    return neg(v.toFixed(dp));
+  }
+  function gcd(a, b){ return b ? gcd(b, a % b) : a; }
+  // angle in degrees -> multiple of pi as text, if a multiple of 15°
+  function piText(deg){
+    if (!near(deg / 15, Math.round(deg / 15))) return null;
+    let n = Math.round(deg / 15), d = 12;
+    if (n === 0) return '0';
+    const g = gcd(Math.abs(n), d); n /= g; d /= g;
+    return (n < 0 ? MINUS : '') + (Math.abs(n) === 1 ? '' : Math.abs(n)) + 'π' + (d === 1 ? '' : '/' + d);
+  }
+  function degText(deg){
+    const r = Math.round(deg * 100) / 100;
+    return neg(String(r)) + '°';
+  }
+  function angleText(deg){
+    if (S.unit === 'deg') return degText(deg);
+    return piText(deg) || fmt(rad(deg), 3);
+  }
+  const norm = d => ((d % 360) + 360) % 360;
+
+  // exact values for multiples of 30° and 45°
+  const EXACT = {0:['0','1','0'], 30:['1/2','√3/2','√3/3'], 45:['√2/2','√2/2','1'], 60:['√3/2','1/2','√3'], 90:['1','0',null]};
+  function exact(deg){
+    const r = norm(deg);
+    if (!near(r, Math.round(r))) return null;
+    const ri = Math.round(r) % 360;
+    if (ri % 30 && ri % 45) return null;
+    const ref = ri <= 90 ? ri : ri <= 180 ? 180 - ri : ri <= 270 ? ri - 180 : 360 - ri;
+    const [s, c, t] = EXACT[ref];
+    const ss = (ri > 180 && ri < 360) ? -1 : 1;           // sign of sin
+    const cs = (ri > 90 && ri < 270) ? -1 : 1;            // sign of cos
+    const sg = (sign, txt) => (txt === '0' ? '0' : (sign < 0 ? MINUS : '') + txt);
+    return {sin: sg(ss, s), cos: sg(cs, c), tan: t === null ? null : sg(ss * cs, t)};
+  }
+  function values(deg){
+    const r = norm(deg);
+    const axisCos = near(r, 90) || near(r, 270);
+    const s = Math.sin(rad(deg)), c = axisCos ? 0 : Math.cos(rad(deg));
+    return {sin: s, cos: c, tan: axisCos ? null : s / c};
+  }
+  const fnVal = (fn, deg) => values(deg)[fn];
+
+  // ---------- snapping and stepping ----------
+  function snap(deg){
+    if (S.special){
+      const a = Math.round(deg / 30) * 30, b = Math.round(deg / 45) * 45;
+      return Math.abs(a - deg) <= Math.abs(b - deg) ? a : b;
+    }
+    return Math.round(deg);
+  }
+  function specialList(){
+    const set = new Set();
+    for (let d = -LIMIT; d <= LIMIT; d += 15) if (d % 30 === 0 || d % 45 === 0) set.add(d);
+    return [...set].sort((a, b) => a - b);
+  }
+  const SPECIALS = specialList();
+  function step(dir){
+    let t;
+    if (S.special){
+      t = dir > 0 ? SPECIALS.find(d => d > S.theta + 1e-9) : [...SPECIALS].reverse().find(d => d < S.theta - 1e-9);
+      if (t === undefined) t = S.theta;
+    } else t = Math.round(S.theta) + dir;
+    setTheta(t);
+  }
+  function setTheta(t){
+    S.theta = Math.max(-LIMIT, Math.min(LIMIT, t));
+    render();
+  }
+
+  // ---------- canvas setup ----------
+  function fit(cv){
+    const dpr = window.devicePixelRatio || 1;
+    const w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)){
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    }
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    return {ctx, w, h};
+  }
+  function label(ctx, txt, x, y, color, align = 'center', base = 'middle', size = 15, bold = false){
+    ctx.font = (bold ? '700 ' : '') + size + 'px ' + FONT;
+    ctx.textAlign = align; ctx.textBaseline = base;
+    ctx.lineJoin = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = '#fff';
+    ctx.strokeText(txt, x, y);
+    ctx.fillStyle = color; ctx.fillText(txt, x, y);
+  }
+  function arrowHead(ctx, x, y, ang, size, color){
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-size, -size * .55); ctx.lineTo(-size, size * .55); ctx.closePath();
+    ctx.fillStyle = color; ctx.fill(); ctx.restore();
+  }
+  function line(ctx, x1, y1, x2, y2, color, width = 2, dash = null){
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash || []); ctx.lineCap = 'round';
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  // ---------- unit circle ----------
+  let geo = {cx:0, cy:0, R:1};
+  function drawCircle(){
+    const {ctx, w} = fit(circle);
+    const cx = w / 2, cy = w / 2, R = w * 0.34;
+    geo = {cx, cy, R};
+    const X = u => cx + u * R, Y = v => cy - v * R;
+    const fs = Math.max(13, Math.min(16, w / 30));
+    const ext = 1.38;
+
+    if (S.grid){
+      for (let k = -2.5; k <= 2.51; k += 0.25){
+        const major = near(k * 2, Math.round(k * 2));
+        if (Math.abs(k) > ext) continue;
+        ctx.globalAlpha = major ? 1 : .6;
+        line(ctx, X(k), Y(-ext), X(k), Y(ext), major ? C.gridMajor : C.grid, 1);
+        line(ctx, X(-ext), Y(k), X(ext), Y(k), major ? C.gridMajor : C.grid, 1);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    const v = values(S.theta), ex = exact(S.theta);
+    const px = X(Math.cos(rad(S.theta))), py = Y(Math.sin(rad(S.theta)));
+
+    // reference angle wedge
+    const r360 = norm(S.theta);
+    const onAxis = [0, 90, 180, 270, 360].some(a => near(r360, a));
+    if (S.ref && !onAxis){
+      const toward = (r360 < 90 || r360 > 270) ? 0 : 180;
+      let a1 = rad(r360), a2 = rad(toward === 0 && r360 > 270 ? 360 : toward);
+      ctx.beginPath(); ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, R * .42, -a1, -a2, a2 > a1);
+      ctx.closePath(); ctx.fillStyle = C.hi; ctx.fill();
+      ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; ctx.stroke();
+      const mid = (a1 + a2) / 2;
+      label(ctx, 'θᵣ', cx + Math.cos(mid) * R * .55, cy - Math.sin(mid) * R * .55, C.ink, 'center', 'middle', fs, true);
+    }
+
+    // axes
+    line(ctx, X(-ext), cy, X(ext), cy, C.ink, 2);
+    line(ctx, cx, Y(-ext), cx, Y(ext), C.ink, 2);
+    arrowHead(ctx, X(ext) + 2, cy, 0, 10, C.ink);
+    arrowHead(ctx, cx, Y(ext) - 2, -Math.PI / 2, 10, C.ink);
+    label(ctx, 'x', X(ext) + 4, cy + 18, C.ink, 'right', 'middle', fs + 1, true);
+    label(ctx, 'y', cx + 14, Y(ext) + 2, C.ink, 'left', 'top', fs + 1, true);
+    if (S.labels){
+      for (const [u, t] of [[1, '1'], [-1, MINUS + '1']]){
+        line(ctx, X(u), cy - 5, X(u), cy + 5, C.ink, 2);
+        line(ctx, cx - 5, Y(u), cx + 5, Y(u), C.ink, 2);
+        label(ctx, t, X(u) + (u > 0 ? 8 : -8), cy + 14, C.graphite, u > 0 ? 'left' : 'right', 'middle', fs - 1);
+        label(ctx, t, cx - 8, Y(u) + (u > 0 ? -10 : 10), C.graphite, 'right', 'middle', fs - 1);
+      }
+    }
+
+    // circle
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 2.5; ctx.stroke();
+
+    // special angle dots
+    if (S.special){
+      for (let d = 0; d < 360; d += 15){
+        if (d % 30 && d % 45) continue;
+        ctx.beginPath(); ctx.arc(X(Math.cos(rad(d))), Y(Math.sin(rad(d))), 3, 0, Math.PI * 2);
+        ctx.fillStyle = C.gridMajor; ctx.fill();
+      }
+    }
+
+    // tan: tangent line x = 1 and extended terminal arm
+    if (S.fn === 'tan' && v.tan !== null){
+      const lim = ext - .05;
+      line(ctx, X(1), Y(-lim), X(1), Y(lim), C.tan, 1.5, [4, 5]);
+      const ty = Math.max(-lim, Math.min(lim, v.tan));
+      const tx = Math.abs(v.tan) > lim ? ty / v.tan : 1;
+      // line through the origin and P, out to x = 1
+      line(ctx, cx, cy, X(tx), Y(ty), C.graphite, 1.5, [6, 5]);
+      line(ctx, X(1), cy, X(1), Y(ty), C.tan, 5);
+      if (Math.abs(v.tan) <= lim){
+        ctx.beginPath(); ctx.arc(X(1), Y(v.tan), 5, 0, Math.PI * 2); ctx.fillStyle = C.tan; ctx.fill();
+      }
+      if (S.labels) label(ctx, 'tan θ', X(1) + 10, Y(ty / 2), C.tan, 'left', 'middle', fs, true);
+    }
+
+    // angle arc (spirals out for more than one turn)
+    if (!near(S.theta, 0)){
+      const r0 = R * .2, grow = R * .07;
+      const steps = Math.max(12, Math.ceil(Math.abs(S.theta) / 3));
+      ctx.beginPath();
+      for (let i = 0; i <= steps; i++){
+        const t = S.theta * i / steps;
+        const r = r0 + grow * Math.abs(t) / 360;
+        const x = cx + r * Math.cos(rad(t)), y = cy - r * Math.sin(rad(t));
+        i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      }
+      ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.stroke();
+      const rEnd = r0 + grow * Math.abs(S.theta) / 360;
+      const ex2 = cx + rEnd * Math.cos(rad(S.theta)), ey2 = cy - rEnd * Math.sin(rad(S.theta));
+      const dir = -rad(S.theta) - Math.sign(S.theta) * Math.PI / 2;
+      if (Math.abs(S.theta) > 8) arrowHead(ctx, ex2, ey2, dir, 9, C.ink);
+      const lt = Math.abs(S.theta) <= 360 ? S.theta / 2 : S.theta - Math.sign(S.theta) * 40;
+      const lr = r0 + grow * Math.abs(lt) / 360 + 14;
+      if (S.labels && Math.abs(S.theta) > 14)
+        label(ctx, 'θ', cx + lr * Math.cos(rad(lt)), cy - lr * Math.sin(rad(lt)), C.ink, 'center', 'middle', fs + 1, true);
+    }
+
+    // triangle: x leg (cos) then y leg (sin), then terminal arm (r = 1)
+    const xEnd = X(v.cos);
+    const hiCos = S.fn === 'cos', hiSin = S.fn === 'sin';
+    line(ctx, cx, cy, xEnd, cy, C.cos, hiCos ? 6 : 4);
+    line(ctx, xEnd, cy, xEnd, py, C.sin, hiSin ? 6 : 4);
+    line(ctx, cx, cy, px, py, C.ink, 3);
+
+    if (S.labels){
+      const below = v.sin >= 0 ? 1 : -1;
+      if (Math.abs(v.cos) > .12) label(ctx, 'cos θ', (cx + xEnd) / 2, cy + below * 16, C.cos, 'center', 'middle', fs, true);
+      if (Math.abs(v.sin) > .12) label(ctx, 'sin θ', xEnd + (v.cos >= 0 ? 8 : -8), (cy + py) / 2, C.sin, v.cos >= 0 ? 'left' : 'right', 'middle', fs, true);
+      const mx = (cx + px) / 2, my = (cy + py) / 2, nx = -Math.sin(rad(S.theta)), ny = -Math.cos(rad(S.theta));
+      label(ctx, '1', mx + nx * 12 * (v.cos >= 0 ? 1 : -1), my + ny * 12 * (v.cos >= 0 ? 1 : -1), C.ink, 'center', 'middle', fs, true);
+    }
+
+    // point P
+    ctx.beginPath(); ctx.arc(px, py, 11, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,243,168,.9)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(px, py, 7, 0, Math.PI * 2);
+    ctx.fillStyle = C.red; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+
+    if (S.labels){
+      const xs = ex ? ex.cos : fmt(v.cos, 3), ys = ex ? ex.sin : fmt(v.sin, 3);
+      const txt = 'P(' + xs + ', ' + ys + ')';
+      const dx = Math.cos(rad(S.theta)), dy = -Math.sin(rad(S.theta));
+      let lx = px + dx * 22, ly = py + dy * 22;
+      ctx.font = '700 ' + fs + 'px ' + FONT;
+      const tw = ctx.measureText(txt).width;
+      let align = dx > .3 ? 'left' : dx < -.3 ? 'right' : 'center';
+      if (align === 'left' && lx + tw > w - 4) { align = 'right'; lx = w - 4; }
+      if (align === 'right' && lx - tw < 4) { align = 'left'; lx = 4; }
+      label(ctx, txt, lx, Math.max(12, Math.min(w - 12, ly)), C.red, align, 'middle', fs, true);
+    }
+  }
+
+  // ---------- graph ----------
+  let gview = {lo:-360, pad:{l:46, r:16, t:22, b:34}, w:1, h:1};
+  function windowLo(){
+    let lo = -360;
+    while (S.theta > lo + 720) lo += 360;
+    while (S.theta < lo) lo -= 360;
+    return lo;
+  }
+  function drawGraph(){
+    const {ctx, w, h} = fit(graph);
+    const pad = {l: w < 500 ? 38 : 46, r: 16, t: 24, b: 34};
+    const lo = windowLo(), hi = lo + 720;
+    gview = {lo, pad, w, h};
+    const ymax = S.fn === 'tan' ? 4 : 1.5;
+    const W = w - pad.l - pad.r, H = h - pad.t - pad.b;
+    const X = d => pad.l + (d - lo) / 720 * W;
+    const Y = y => pad.t + (ymax - y) / (2 * ymax) * H;
+    const color = C[S.fn];
+    const fs = w < 500 ? 12 : 14;
+    $('h-graph').textContent = 'Graph of y = ' + S.fn + ' θ';
+
+    // grid lines every 30° and 45°, majors every 90°
+    for (let d = Math.ceil(lo / 15) * 15; d <= hi; d += 15){
+      if (d % 30 && d % 45) continue;
+      line(ctx, X(d), pad.t, X(d), pad.t + H, d % 90 ? C.grid : C.gridMajor, 1);
+    }
+    const ystep = S.fn === 'tan' ? 1 : .5;
+    for (let y = -ymax; y <= ymax + 1e-9; y += ystep) line(ctx, pad.l, Y(y), pad.l + W, Y(y), near(y, Math.round(y)) ? C.gridMajor : C.grid, 1);
+
+    // axes
+    const yAxisX = lo <= 0 && hi >= 0 ? X(0) : pad.l;
+    line(ctx, pad.l, Y(0), pad.l + W, Y(0), C.ink, 2);
+    line(ctx, yAxisX, pad.t, yAxisX, pad.t + H, C.ink, 2);
+    label(ctx, 'θ', pad.l + W - 2, Y(0) - 12, C.ink, 'right', 'middle', fs + 2, true);
+    label(ctx, 'y', yAxisX + 8, pad.t - 10, C.ink, 'left', 'middle', fs + 2, true);
+
+    // x tick labels every 90° (every 180° when narrow)
+    const every = W / 8 < 46 ? 180 : 90;
+    for (let d = Math.ceil(lo / every) * every; d <= hi; d += every){
+      if (d === 0) continue;
+      line(ctx, X(d), Y(0) - 5, X(d), Y(0) + 5, C.ink, 2);
+      const t = S.unit === 'deg' ? degText(d) : piText(d);
+      label(ctx, t, X(d), pad.t + H + 16, C.graphite, 'center', 'middle', fs);
+    }
+    label(ctx, '0', yAxisX - 6, Y(0) + 14, C.graphite, 'right', 'middle', fs);
+    for (let y = -Math.floor(ymax); y <= ymax; y += (S.fn === 'tan' ? 1 : .5)){
+      if (near(y, 0)) continue;
+      if (S.fn !== 'tan' && Math.abs(y) > 1.01) continue;
+      label(ctx, (y < 0 ? MINUS : '') + Math.abs(y), pad.l - 6, Y(y), C.graphite, 'right', 'middle', fs);
+    }
+
+    ctx.save();
+    ctx.beginPath(); ctx.rect(pad.l, pad.t - 2, W, H + 4); ctx.clip();
+
+    // tan asymptotes (red, dashed)
+    if (S.fn === 'tan'){
+      for (let a = Math.ceil((lo - 90) / 180) * 180 + 90; a <= hi; a += 180){
+        line(ctx, X(a), pad.t, X(a), pad.t + H, C.red, 2.5, [8, 6]);
+      }
+    }
+
+    // curve
+    ctx.beginPath();
+    let pen = false;
+    const n = Math.ceil(W * 1.5);
+    for (let i = 0; i <= n; i++){
+      const d = lo + 720 * i / n;
+      let y;
+      if (S.fn === 'tan'){
+        const c = Math.cos(rad(d));
+        if (Math.abs(c) < 1e-3){ pen = false; continue; }
+        y = Math.tan(rad(d));
+        // break the curve where it jumps across an asymptote
+        const prev = lo + 720 * (i - 1) / n;
+        if (i && Math.floor((prev - 90) / 180) !== Math.floor((d - 90) / 180)) pen = false;
+        y = Math.max(-ymax * 3, Math.min(ymax * 3, y));
+      } else y = fnVal(S.fn, d);
+      pen ? ctx.lineTo(X(d), Y(y)) : ctx.moveTo(X(d), Y(y));
+      pen = true;
+    }
+    ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.stroke();
+    ctx.restore();
+
+    // asymptote labels (only when there is room)
+    if (S.fn === 'tan' && W / 4 > 70){
+      for (let a = Math.ceil((lo - 90) / 180) * 180 + 90; a <= hi; a += 180){
+        const t = 'θ = ' + (S.unit === 'deg' ? degText(a) : piText(a));
+        label(ctx, t, X(a) + 4, pad.t + 8, C.red, 'left', 'middle', fs - 1, true);
+      }
+    }
+
+    // current point
+    const val = fnVal(S.fn, S.theta);
+    const gx = X(S.theta);
+    if (val === null){
+      line(ctx, gx, pad.t, gx, pad.t + H, C.red, 3.5, [8, 6]);
+      label(ctx, 'tan θ is undefined', Math.min(Math.max(gx, pad.l + 70), pad.l + W - 70), pad.t + H - 12, C.red, 'center', 'middle', fs, true);
+    } else {
+      const gy = Y(Math.max(-ymax, Math.min(ymax, val)));
+      line(ctx, gx, Y(0), gx, gy, color, 2, [5, 4]);
+      if (Math.abs(val) <= ymax){
+        ctx.beginPath(); ctx.arc(gx, gy, 7, 0, Math.PI * 2);
+        ctx.fillStyle = C.red; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+      }
+      const ex = exact(S.theta);
+      const vt = ex ? ex[S.fn] : fmt(val, 3);
+      const txt = '(' + angleText(S.theta) + ', ' + vt + ')';
+      ctx.font = '700 ' + fs + 'px ' + FONT;
+      const tw = ctx.measureText(txt).width;
+      let lx = gx + 12, align = 'left';
+      if (lx + tw > pad.l + W) { lx = gx - 12; align = 'right'; }
+      let ly = Math.max(pad.t + 10, Math.min(pad.t + H - 10, gy - 16));
+      label(ctx, txt, lx, ly, C.red, align, 'middle', fs + 1, true);
+    }
+  }
+
+  // ---------- readout ----------
+  function readout(){
+    const v = values(S.theta), ex = exact(S.theta);
+    const other = S.unit === 'deg'
+      ? (piText(S.theta) ? piText(S.theta) + ' rad' : '≈ ' + fmt(rad(S.theta), 4) + ' rad')
+      : degText(S.theta);
+    const main = S.unit === 'deg' ? degText(S.theta) : (piText(S.theta) || fmt(rad(S.theta), 4));
+    const turns = Math.abs(S.theta) >= 360 ? ' · ' + (Math.abs(S.theta) / 360).toFixed(2).replace(/\.?0+$/, '') + ' turns ' + (S.theta > 0 ? 'counterclockwise' : 'clockwise') : '';
+    $('thetaOut').innerHTML = 'θ = ' + main + '<small>' + (S.unit === 'deg' ? '= ' : '= ') + other + turns + '</small>';
+
+    const show = (fn, num) => {
+      if (num === null) return 'undefined <small>(x = 0)</small>';
+      if (ex && ex[fn] !== null){
+        const dec = fmt(num, 4);
+        return ex[fn] + (ex[fn] === neg(String(Math.round(num))) && near(num, Math.round(num)) ? '' : '<small>≈ ' + dec + '</small>');
+      }
+      return fmt(num, 4);
+    };
+    $('sinOut').innerHTML = show('sin', v.sin);
+    $('cosOut').innerHTML = show('cos', v.cos);
+    $('tanOut').innerHTML = show('tan', v.tan);
+    $('ptOut').innerHTML = 'P(x, y) = (' + (ex ? ex.cos : fmt(v.cos, 4)) + ', ' + (ex ? ex.sin : fmt(v.sin, 4)) + ')' + '<span class="small">  r = 1</span>';
+    document.querySelectorAll('.vals li').forEach(li => li.classList.toggle('on', li.dataset.fn === S.fn));
+
+    const r = norm(S.theta);
+    let q;
+    const axisName = {0:'positive x-axis', 90:'positive y-axis', 180:'negative x-axis', 270:'negative y-axis', 360:'positive x-axis'};
+    const ax = [0, 90, 180, 270, 360].find(a => near(r, a));
+    if (ax !== undefined) q = 'The terminal arm is on the <b>' + axisName[ax] + '</b>.';
+    else {
+      const quad = r < 90 ? 1 : r < 180 ? 2 : r < 270 ? 3 : 4;
+      const cast = {1:['I','A','all three ratios are positive'], 2:['II','S','only sin θ is positive'],
+        3:['III','T','only tan θ is positive'], 4:['IV','C','only cos θ is positive']}[quad];
+      const ref = quad === 1 ? r : quad === 2 ? 180 - r : quad === 3 ? r - 180 : 360 - r;
+      q = 'Quadrant <b>' + cast[0] + '</b> (' + cast[1] + '): ' + cast[2] + '.';
+      if (S.ref) q += '<br>Reference angle θᵣ = <b>' + angleText(ref) + '</b>';
+    }
+    $('quadOut').innerHTML = q;
+
+    const inp = $('angle');
+    if (document.activeElement !== inp){
+      inp.value = S.unit === 'deg' ? String(Math.round(S.theta * 100) / 100) : (piText(S.theta) || rad(S.theta).toFixed(4)).replace(MINUS, '-');
+      inp.classList.remove('bad');
+    }
+    $('anglehelp').textContent = S.unit === 'deg' ? 'Type an angle in degrees, then Enter.' : 'Type radians, e.g. 2pi/3 or 1.5, then Enter.';
+  }
+
+  function render(){ drawCircle(); drawGraph(); readout(); }
+
+  // ---------- input ----------
+  function parseAngle(s){
+    s = s.trim().replace(/[−–]/g, '-').replace(/°|deg/gi, '').replace(/\s+/g, '');
+    if (!s) return null;
+    if (S.unit === 'deg'){
+      const n = Number(s);
+      return isFinite(n) ? n : null;
+    }
+    s = s.replace(/π|pi/gi, 'P').replace(/(\d|\))P/g, '$1*P').replace(/P(\d|\()/g, 'P*$1').replace(/\)\(/g, ')*(');
+    if (!/^[0-9.+\-*/()P]+$/.test(s)) return null;
+    try {
+      const r = Function('P', '"use strict";return (' + s + ')')(Math.PI);
+      return isFinite(r) ? r * 180 / Math.PI : null;
+    } catch (e) { return null; }
+  }
+  $('angle').addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    const d = parseAngle(e.target.value);
+    if (d === null) { e.target.classList.add('bad'); return; }
+    e.target.classList.remove('bad');
+    // a typed angle is used as typed (rounded to 1e-9 to tidy decimals)
+    setTheta(Math.round(d * 1e9) / 1e9);
+    e.target.blur();
+  });
+  $('angle').addEventListener('blur', () => readout());
+  $('plus').addEventListener('click', () => step(1));
+  $('minus').addEventListener('click', () => step(-1));
+
+  document.querySelectorAll('[data-fn]').forEach(b => b.tagName === 'BUTTON' && b.addEventListener('click', () => {
+    S.fn = b.dataset.fn;
+    document.querySelectorAll('button[data-fn]').forEach(x => x.setAttribute('aria-pressed', x === b));
+    render();
+  }));
+  document.querySelectorAll('[data-unit]').forEach(b => b.addEventListener('click', () => {
+    S.unit = b.dataset.unit;
+    document.querySelectorAll('[data-unit]').forEach(x => x.setAttribute('aria-pressed', x === b));
+    render();
+  }));
+  for (const id of ['special', 'labels', 'grid', 'ref']){
+    $(id).addEventListener('change', e => {
+      S[id] = e.target.checked;
+      if (id === 'special' && S.special) S.theta = snap(S.theta);
+      render();
+    });
+  }
+
+  // drag on the circle: follow the pointer continuously so turns add up
+  let drag = null;
+  function pointerAngle(e){
+    const b = circle.getBoundingClientRect();
+    const x = e.clientX - b.left - geo.cx, y = geo.cy - (e.clientY - b.top);
+    return {a: Math.atan2(y, x) * 180 / Math.PI, d: Math.hypot(x, y)};
+  }
+  circle.addEventListener('pointerdown', e => {
+    const p = pointerAngle(e);
+    if (p.d > geo.R * 1.7) return;
+    circle.setPointerCapture(e.pointerId);
+    // start from the current angle, then jump to where the pointer is (shortest way round)
+    let delta = p.a - norm(S.theta); delta = ((delta % 360) + 540) % 360 - 180;
+    drag = {raw: S.theta + delta, last: p.a};
+    setTheta(snap(drag.raw));
+    e.preventDefault();
+  });
+  circle.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const p = pointerAngle(e);
+    let delta = p.a - drag.last; delta = ((delta % 360) + 540) % 360 - 180;
+    drag.last = p.a;
+    drag.raw = Math.max(-LIMIT, Math.min(LIMIT, drag.raw + delta));
+    const t = snap(drag.raw);
+    if (!near(t, S.theta)) setTheta(t);
+  });
+  const end = () => { drag = null; };
+  circle.addEventListener('pointerup', end);
+  circle.addEventListener('pointercancel', end);
+
+  // drag on the graph
+  let gdrag = false;
+  function graphAngle(e){
+    const b = graph.getBoundingClientRect();
+    const {lo, pad, w} = gview;
+    const d = lo + (e.clientX - b.left - pad.l) / (w - pad.l - pad.r) * 720;
+    return Math.max(lo, Math.min(lo + 720, d));
+  }
+  graph.addEventListener('pointerdown', e => { gdrag = true; graph.setPointerCapture(e.pointerId); setTheta(snap(graphAngle(e))); e.preventDefault(); });
+  graph.addEventListener('pointermove', e => { if (gdrag){ const t = snap(graphAngle(e)); if (!near(t, S.theta)) setTheta(t); } });
+  graph.addEventListener('pointerup', () => gdrag = false);
+  graph.addEventListener('pointercancel', () => gdrag = false);
+
+  for (const cv of [circle, graph]){
+    cv.addEventListener('keydown', e => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowUp'){ step(1); e.preventDefault(); }
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowDown'){ step(-1); e.preventDefault(); }
+    });
+  }
+
+  new ResizeObserver(() => { drawCircle(); drawGraph(); }).observe(document.body);
+  render();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
+})();
+</script>
+<script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body>
+</html>
