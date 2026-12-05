@@ -603,7 +603,7 @@ function makeBuilder(){const b0=makeBase();if(!S.isx)return b0;
     const HA=analyzeRational(h.n,h.d,r),list=[];
     for(const o of HA.zr){const y=a.F(o.x);if(!isFinite(y)||!isFinite(G(o.x)))continue;list.push({o,y})}
     const pts=list.map(({o,y})=>({x:o.x,y,kind:'isect'}));
-    const txt=list.length?list.map(({o,y})=>ptStr(o.x,y)+(o.ex&&o.ex.s?', where x = '+fmtSurd(o.ex.s):'')).join('<br>'):'none (the graphs do not intersect)';
+    const txt=list.length?list.map(({o,y})=>'POI '+ptStr(o.x,y)+(o.ex&&o.ex.s?', where x = '+fmtSurd(o.ex.s):'')).join('<br>'):'none (the graphs do not intersect)';
     const fit=a.fit&&pts.length?{...a.fit,x0:Math.min(a.fit.x0,...pts.map(p=>p.x-1)),x1:Math.max(a.fit.x1,...pts.map(p=>p.x+1)),y0:Math.min(a.fit.y0,...pts.map(p=>p.y-1)),y1:Math.max(a.fit.y1,...pts.map(p=>p.y+1))}:a.fit;
     const A2={...a,isxG:G,pts:[...a.pts,...pts],fit,rows:[a.rows[0],gRow,['Points of intersection','<b>'+txt+'</b>'],...a.rows.slice(1)]};return ()=>A2}
   /* numeric: search the visible window */
@@ -612,7 +612,7 @@ function makeBuilder(){const b0=makeBase();if(!S.isx)return b0;
     if(a.dom){x0=Math.max(x0,a.dom.a);x1=Math.min(x1,a.dom.b)}
     const X=x1>x0?isxNumeric(a.F,G,x0,x1,!!a.pi):[];const pts=X.map(x=>({x,y:niceX(a.F(x),false),kind:'isect'})).filter(p=>isFinite(p.y));
     let fit=a.fit;if(!w&&fit&&pts.length&&pts.length<=4)fit={x0:Math.min(fit.x0,...pts.map(p=>p.x-1)),x1:Math.max(fit.x1,...pts.map(p=>p.x+1)),y0:Math.min(fit.y0,...pts.map(p=>p.y-1)),y1:Math.max(fit.y1,...pts.map(p=>p.y+1))};
-    const txt=pts.length?pts.map(p=>ptStr(p.x,p.y)).join('<br>'):'none in view (pan or zoom out to search further)';
+    const txt=pts.length?pts.map(p=>'POI '+ptStr(p.x,p.y)).join('<br>'):'none in view (pan or zoom out to search further)';
     return {...a,isxG:G,fit,pts:[...a.pts,...pts],rows:[a.rows[0],gRow,['Points of intersection (in view)','<b>'+txt+'</b>'],...a.rows.slice(1)]}}}
 function compute(refit){let b=null,msg='';try{b=makeBuilder()}catch(e){msg=e.message||'Check the input'}
   $('err').textContent=msg;if(b){B=b;if(refit){const a=B(null);if(a.fit)fitTo(a.fit)}}save();render()}
@@ -692,12 +692,12 @@ function render(){if(!B)return;const win={x0:ix(0),x1:ix(W)};try{A=B(win)}catch(
     obs.push([0,yb-8,W,16].map((v,i)=>i===0?v:v).slice(0,4))}
   if(A.isxG)curve(A.isxG,{col:'#1f8a4c',lw:2.4,arrows:true,jump:true});
   CP=[];curve(A.F,{vas:A.vas,dom:A.dom,col:BLUE,lw:2.6,arrows:true,jump:A.jump,rec:true});
-  const NM={isect:'intersection',zero:'x-int',yint:'y-int',max:'max',min:'min',end:'endpoint',pt:'',hole:'hole'};
+  const NM={isect:'POI',zero:'x-int',yint:'y-int',max:'max',min:'min',end:'endpoint',pt:'',hole:'hole'};
   const inV=(x,y)=>{const p=X(x),q=Y(y);return p>=-1&&p<=W+1&&q>=-1&&q<=H+1};
   const pm=new Map();for(const p of A.pts){if(!isFinite(p.y)||!inV(p.x,p.y))continue;const key=p.x.toFixed(7)+','+p.y.toFixed(7);if(pm.has(key)){const o=pm.get(key);if(o.kind==='pt')o.kind=p.kind;else if(p.kind!=='pt'&&o.kind!==p.kind)o.n2=p.kind}else pm.set(key,{...p})}
   const pr={isect:2,hole:1,zero:2,yint:2,max:3,min:3,end:3,pt:4};
   for(const p of pm.values()){const px=X(p.x),py=Y(p.y);if(p.kind==='end'){ctx.fillStyle=BLUE;ctx.beginPath();ctx.arc(px,py,4.5,0,7);ctx.fill()}else{ctx.fillStyle=INK;ctx.beginPath();ctx.arc(px,py,3.8,0,7);ctx.fill()}
-    obs.push([px-5,py-5,10,10]);const nm=[NM[p.kind],p.n2&&NM[p.n2]].filter(Boolean).join(' & ');labels.push({t:(S.names&&nm?nm+' ':'')+ptL(p.x,p.y),k:'pt',x:px,y:py,col:INK,p:1+pr[p.kind]})}
+    obs.push([px-5,py-5,10,10]);const nm=[NM[p.kind],p.n2&&NM[p.n2]].filter(Boolean).join(' & ');labels.push({t:((S.names||p.kind==='isect'||p.n2==='isect')&&nm?(S.names?nm:'POI')+' ':'')+ptL(p.x,p.y),k:'pt',x:px,y:py,col:INK,p:1+pr[p.kind]})}
   for(const h of A.holes){if(!isFinite(h.y)||!inV(h.x,h.y))continue;const px=X(h.x),py=Y(h.y);ctx.fillStyle='#fff';ctx.strokeStyle=BLUE;ctx.lineWidth=2.2;ctx.beginPath();ctx.arc(px,py,5.5,0,7);ctx.fill();ctx.stroke();obs.push([px-6,py-6,12,12]);labels.push({t:(S.names?'hole ':'')+ptL(h.x,h.y),k:'pt',x:px,y:py,col:BLUE,p:1})}
   ctx.font='600 13px Inter,system-ui,sans-serif';const hit=b=>b[0]<2||b[1]<2||b[0]+b[2]>W-2||b[1]+b[3]>H-2||obs.some(o=>b[0]<o[0]+o[2]&&b[0]+b[2]>o[0]&&b[1]<o[1]+o[3]&&b[1]+b[3]>o[1]);
   const onCurve=b=>CP.some(p=>p.X>b[0]-4&&p.X<b[0]+b[2]+4&&p.Y>b[1]-4&&p.Y<b[1]+b[3]+4);
