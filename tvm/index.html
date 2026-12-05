@@ -399,6 +399,13 @@
     var el = $("calc-" + id), raw = $(id).value.trim();
     if (!el) return;
     var shownFrom = isPlain(raw) ? typed[id] : raw;
+    if (id === "N" && state.solved === "N" && isPlain(raw) && raw !== ""){ // N was solved: say how many years that is
+      var n = parse("N"), py = +$("PY").value, near = Math.abs(n - Math.round(n)) < 0.005;
+      if (near) n = Math.round(n);
+      el.classList.remove("err");
+      el.textContent = (near ? "" : "about ") + plain(n, 4) + " payments = " + plain(n / py, 2) + " years at " + py + " a year";
+      return;
+    }
     if (raw === "" || !shownFrom){ el.textContent = ""; el.classList.remove("err"); return; }
     var v = parse(id);
     if (v === null || isNaN(v)){ el.textContent = "Can't work this out"; el.classList.add("err"); return; }
@@ -511,7 +518,9 @@
   function showMsg(t){ $("msg").textContent = t; $("msg").classList.toggle("show", !!t); }
   function clearSolved(){
     KEYS.forEach(function(k){ $("row-" + k).classList.remove("solved"); });
+    var wasN = state.solved === "N";
     state.solved = null;
+    if (wasN) showCalc("N");
   }
 
   function doSolve(key){
@@ -537,6 +546,7 @@
     KEYS.forEach(showCalc);
     clearSolved();
     state.solved = key;
+    showCalc("N");
     $("row-" + key).classList.add("solved");
     render();
   }
@@ -573,9 +583,10 @@
     var years = v.N / PY;
     var explain = "";
     if (key === "N"){
-      var whole = Math.ceil(v.N - 1e-6);
-      explain = "That is about " + plain(years, 2) + " years of " + (perYear ? perYear[1].toLowerCase() : "") + " payments." +
-        (Math.abs(v.N - Math.round(v.N)) > 1e-6 ? " Since N isn't a whole number, it takes " + whole + " payments, and the last one is smaller." : "");
+      // Within 0.005 of a whole number is just rounding of the payment to the cent.
+      var near = Math.abs(v.N - Math.round(v.N)) < 0.005, whole = near ? Math.round(v.N) : Math.ceil(v.N);
+      explain = "That is " + (near ? "" : "about ") + plain(whole === v.N || near ? Math.round(v.N) / PY : years, 2) + " years of " + (perYear ? perYear[1].toLowerCase() : "") + " payments." +
+        (!near ? " Since N isn't a whole number, it takes " + whole + " payments, and the last one is smaller." : "");
     } else if (key === "I"){
       explain = "Annual rate, compounded " + compName(CY) + ".";
     } else {
