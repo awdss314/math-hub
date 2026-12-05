@@ -138,6 +138,10 @@ fieldset{border:0;padding:0;margin:0;display:grid;gap:10px}
   <div><label class="chk"><input type="checkbox" id="restrict"> Restrict the domain</label>
     <div class="row" id="domRow"><input class="in" id="dom_lo" style="flex:1" aria-label="Domain start"> <span>to</span> <input class="in" id="dom_hi" style="flex:1" aria-label="Domain end"></div></div>
 
+  <div><label class="chk"><input type="checkbox" id="isx"> Find the point(s) of intersection</label>
+    <div id="isxRow"><div class="row"><span>g(x) =</span><input class="in" id="isx_g" style="flex:1" aria-label="g(x), the function to intersect with" autocomplete="off" spellcheck="false"></div>
+    <p class="hint">Solves f(x) = g(x). Exact for polynomial and rational functions; otherwise found numerically in the visible window.</p></div></div>
+
   <div><span class="lab">Display</span>
     <label class="chk"><input type="checkbox" id="names"> Name each point (x-int, max, hole…)</label>
     <label class="chk"><input type="checkbox" id="guides"> Guides (midline, related sin/cos curve)</label>
@@ -554,33 +558,69 @@ function eqLog(P){return 'y = '+aS(P.a)+(aS(P.a)&&aS(P.a)!==MI?' ':'')+'log'+(P.
 function eqTrig(P){return 'y = '+aS(P.a)+P.fn+'('+kxd(P.k,P.d)+')'+cS(P.c)}
 
 /* ---------- state, inputs ---------- */
-const S={tab:'poly',unit:'rad',fn:'sin',names:false,guides:true,restrict:false};
-const DEF={rel:'',poly_g:'0',poly_e:'(x + 2)^2(x - 1)(x - 3)',comb_e:'x^2 sin(x)',e_a:'1',e_b:'2',e_k:'1',e_d:'0',e_c:'0',l_a:'1',l_b:'2',l_k:'1',l_d:'0',l_c:'0',t_a:'2',t_k:'2',t_d:'π/4',t_c:'1',dom_lo:'-2π',dom_hi:'2π'};
+const S={tab:'poly',unit:'rad',fn:'sin',names:false,guides:true,restrict:false,isx:false};
+const DEF={isx_g:'x + 1',rel:'',poly_g:'0',poly_e:'(x + 2)^2(x - 1)(x - 3)',comb_e:'x^2 sin(x)',e_a:'1',e_b:'2',e_k:'1',e_d:'0',e_c:'0',l_a:'1',l_b:'2',l_k:'1',l_d:'0',l_c:'0',t_a:'2',t_k:'2',t_d:'π/4',t_c:'1',dom_lo:'-2π',dom_hi:'2π'};
 const EX={poly:[['Examples…',''],['Quartic in factored form','(x + 2)^2(x - 1)(x - 3)'],['Cubic in standard form','x^3 - 2x^2 - 5x + 6'],['Quartic with irrational zeros','x^4 - 5x^2 + 4x'],['Reciprocal of a quadratic','1/(x^2 - 4)'],['Rational with a hole','(2x^2 - 8)/(x^2 - x - 6)'],['Linear over linear','(3x + 1)/(x - 2)'],['Oblique asymptote','(x^2 + 1)/(x - 1)'],['Line with a hole','(x^2 - x - 6)/(x - 3)'],['Reciprocal of linear','1/(2x - 5)'],['Inequality: x³ − 4x ≥ 0','INEQ:x^3 - 4x|≥|0'],['Inequality: (x + 1)/(x − 2) < 3','INEQ:(x + 1)/(x - 2)|<|3'],['Inequality: x² − 2 > x','INEQ:x^2 - 2|>|x']],
   comb:[['Examples…',''],['Product: x² sin x','x^2 sin(x)'],['Sum: sin x + cos 2x','sin(x) + cos(2x)'],['Damped wave','2^(-x) sin(4x)'],['Difference: 2^x − x²','2^x - x^2'],['Composition: log(x² − 4)','log(x^2 - 4)'],['Quotient with a hole: sin x / x','sin(x)/x'],['Composition: sin(x²)','sin(x^2)'],['Sum: x + 1/x','x + 1/x']]};
 const IDS=Object.keys(DEF);
 try{const s=JSON.parse(localStorage.getItem('mhf4u-grapher')||'null');if(s){Object.assign(S,s.S||{});IDS.forEach(i=>{if(s.v&&s.v[i]!=null)DEF[i]=s.v[i]})}}catch(e){}
-IDS.forEach(i=>{$(i).value=DEF[i]});$('restrict').checked=S.restrict;$('names').checked=S.names;$('guides').checked=S.guides;
+IDS.forEach(i=>{$(i).value=DEF[i]});$('restrict').checked=S.restrict;$('isx').checked=!!S.isx;$('names').checked=S.names;$('guides').checked=S.guides;
 function save(){try{const v={};IDS.forEach(i=>v[i]=$(i).value);localStorage.setItem('mhf4u-grapher',JSON.stringify({S,v}))}catch(e){}}
 for(const k of ['poly','comb']){$(k+'_ex').innerHTML=EX[k].map(([t,v])=>'<option value="'+esc(v)+'">'+esc(t)+'</option>').join('');
   $(k+'_ex').addEventListener('change',e=>{const v=e.target.value;if(v){if(v.startsWith('INEQ:')){const [f,r,g]=v.slice(5).split('|');$(k+'_e').value=f;$('rel').value=r;$('poly_g').value=g}else{$(k+'_e').value=v;if(k==='poly')$('rel').value=''}compute(true)}e.target.selectedIndex=0})}
 
 function restr(){if(!S.restrict)return null;const lo=cval($('dom_lo').value,'Domain start'),hi=cval($('dom_hi').value,'Domain end');if(!(lo<hi))throw Error('The domain start must be less than the end');return {lo,hi}}
 let B=null,A=null,lastRows='';
-function makeBuilder(){const r=restr();PI_AXIS=false;
-  if(S.tab==='poly'||S.tab==='comb'){const src=$(S.tab+'_e').value;const node=parse(src);
-    try{const q=toRat(node);if(dg(q.n)>14||dg(q.d)>14)throw NR;const a=analyzeRational(q.n,q.d,r);const rel=$('rel').value;if(S.tab==='poly'&&rel){let gN;try{gN=parse($('poly_g').value.trim()||'0');toRat(gN)}catch(e){throw Error(e===NR?'g(x) must be a polynomial or rational function':e.message)}const I=ineq(node,gN,rel,r,a);a.ineq=I;a.rows=[a.rows[0],...I.rows,...a.rows.slice(1)];I.isect.forEach(p=>{a.pts.push(p)});if(a.fit)I.isect.forEach(p=>{a.fit.x0=Math.min(a.fit.x0,p.x-1);a.fit.x1=Math.max(a.fit.x1,p.x+1)})}return ()=>a}
+let BASE={};
+function makeBase(){const r=restr();PI_AXIS=false;BASE={r};
+  if(S.tab==='poly'||S.tab==='comb'){const src=$(S.tab+'_e').value;const node=parse(src);BASE.node=node;BASE.src=src;
+    try{const q=toRat(node);if(dg(q.n)>14||dg(q.d)>14)throw NR;const a=analyzeRational(q.n,q.d,r);const rel=$('rel').value;if(S.tab==='poly'&&rel){let gN;try{gN=parse($('poly_g').value.trim()||'0');toRat(gN)}catch(e){throw Error(e===NR?'g(x) must be a polynomial or rational function':e.message)}const I=ineq(node,gN,rel,r,a);a.ineq=I;a.rows=[a.rows[0],...I.rows,...a.rows.slice(1)];I.isect.forEach(p=>{a.pts.push(p)});if(a.fit)I.isect.forEach(p=>{a.fit.x0=Math.min(a.fit.x0,p.x-1);a.fit.x1=Math.max(a.fit.x1,p.x+1)})}BASE.rat=true;return ()=>a}
     catch(e){if(e!==NR)throw e;if(S.tab==='poly')throw Error('That isn’t a polynomial or rational function. Try the Combined tab.');PI_AXIS=hasTrig(node)&&S.unit==='rad';return w=>numericAnalysis(node,src,r,w)}}
   if(S.tab==='exp'){const P={a:cval($('e_a').value,'a'),b:cval($('e_b').value,'b'),k:cval($('e_k').value,'k'),d:cval($('e_d').value,'d'),c:cval($('e_c').value,'c')};const a=expAnalysis(P,r);return ()=>a}
   if(S.tab==='log'){const P={a:cval($('l_a').value,'a'),b:cval($('l_b').value,'b'),k:cval($('l_k').value,'k'),d:cval($('l_d').value,'d'),c:cval($('l_c').value,'c')};const a=logAnalysis(P,r);return ()=>a}
   PI_AXIS=S.unit==='rad';const P={fn:S.fn,a:cval($('t_a').value,'a'),k:cval($('t_k').value,'k'),d:cval($('t_d').value,'d'),c:cval($('t_c').value,'c')};trigAnalysis(P,r,null);return w=>trigAnalysis(P,r,w)}
+/* ---------- points of intersection: f(x) = g(x) ---------- */
+function niceX(x,pi){if(pi){const g=frac(x/Math.PI,24);if(g&&Math.abs(g[0]/g[1]*Math.PI-x)<1e-7)return g[0]/g[1]*Math.PI}const g=frac(Math.round(x*1e7)/1e7,64);if(g&&Math.abs(g[0]/g[1]-x)<1e-7)return g[0]/g[1];return x}
+function isxNumeric(F,G,x0,x1,pi){const h=x=>F(x)-G(x),N=2400,xs=[],hs=[],fin=isFinite,out=[];
+  for(let i=0;i<=N;i++){const x=x0+(x1-x0)*i/N;xs.push(x);hs.push(h(x))}
+  const ok=x=>{const v=h(x);return fin(v)&&Math.abs(v)<1e-6*(1+Math.abs(F(x)))};
+  for(let i=1;i<=N;i++){const a0=hs[i-1],b0=hs[i];if(!fin(a0)||!fin(b0))continue;
+    if(a0===0){out.push(xs[i-1]);continue}
+    if(a0*b0<0){let a=xs[i-1],b=xs[i],fa=a0,bad=false;for(let j=0;j<80;j++){const m=(a+b)/2,fm=h(m);if(!fin(fm)){bad=true;break}if(fa*fm<=0)b=m;else{a=m;fa=fm}}const x=(a+b)/2;if(!bad&&ok(x))out.push(x)}}
+  for(let i=1;i<N;i++){const a=Math.abs(hs[i-1]),b=Math.abs(hs[i]),c=Math.abs(hs[i+1]);if(!fin(a)||!fin(b)||!fin(c)||!(b<=a&&b<=c))continue;
+    if(Math.sign(hs[i-1])!==Math.sign(hs[i+1]))continue;let lo=xs[i-1],hi=xs[i+1];for(let j=0;j<90;j++){const m1=lo+(hi-lo)/3,m2=hi-(hi-lo)/3;if(Math.abs(h(m1))<Math.abs(h(m2)))hi=m2;else lo=m1}
+    const x=(lo+hi)/2;if(Math.abs(h(x))<1e-9*(1+Math.abs(F(x))))out.push(x)}
+  const s=out.map(x=>niceX(x,pi)).sort((p,q)=>p-q);return s.filter((x,i)=>!i||Math.abs(x-s[i-1])>1e-6*(1+Math.abs(x)))}
+function makeBuilder(){const b0=makeBase();if(!S.isx)return b0;
+  const gs=$('isx_g').value.trim();if(!gs)throw Error('Enter g(x) to find the points of intersection');
+  let gN;try{gN=parse(gs)}catch(e){throw Error('g(x): '+e.message)}
+  const R=(S.tab==='trig'||S.tab==='comb')&&S.unit==='deg'?Math.PI/180:1,G0=compile(gN,R),r=BASE.r,G=x=>(r&&(x<r.lo-1e-12||x>r.hi+1e-12))?NaN:G0(x);
+  const gRow=['g(x) (green)','<span style="color:#1f8a4c;font-weight:600">g(x) = '+esc(gs)+'</span>'];
+  /* exact: both polynomial or rational */
+  let ex=null;if(BASE.rat){try{const gq=toRat(gN);if(dg(gq.n)>14||dg(gq.d)>14)throw NR;ex=gq}catch(e){if(e!==NR)throw e}}
+  if(ex){const a=b0(null),h=toRat({o:'-',a:BASE.node,b:gN});
+    if(isZero(h.n)){const A2={...a,isxG:G,rows:[a.rows[0],gRow,['Points of intersection','f(x) and g(x) are the same function wherever both are defined, so the graphs share every point.'],...a.rows.slice(1)]};return ()=>A2}
+    const HA=analyzeRational(h.n,h.d,r),list=[];
+    for(const o of HA.zr){const y=a.F(o.x);if(!isFinite(y)||!isFinite(G(o.x)))continue;list.push({o,y})}
+    const pts=list.map(({o,y})=>({x:o.x,y,kind:'isect'}));
+    const txt=list.length?list.map(({o,y})=>ptStr(o.x,y)+(o.ex&&o.ex.s?', where x = '+fmtSurd(o.ex.s):'')).join('<br>'):'none (the graphs do not intersect)';
+    const fit=a.fit&&pts.length?{...a.fit,x0:Math.min(a.fit.x0,...pts.map(p=>p.x-1)),x1:Math.max(a.fit.x1,...pts.map(p=>p.x+1)),y0:Math.min(a.fit.y0,...pts.map(p=>p.y-1)),y1:Math.max(a.fit.y1,...pts.map(p=>p.y+1))}:a.fit;
+    const A2={...a,isxG:G,pts:[...a.pts,...pts],fit,rows:[a.rows[0],gRow,['Points of intersection','<b>'+txt+'</b>'],...a.rows.slice(1)]};return ()=>A2}
+  /* numeric: search the visible window */
+  return w=>{const a=b0(w);let x0,x1;if(w){x0=w.x0;x1=w.x1}else if(a.fit){x0=a.fit.x0;x1=a.fit.x1}else{x0=-10;x1=10}
+    if(!w){const sp=Math.max(10,x1-x0);x0-=sp;x1+=sp}
+    if(a.dom){x0=Math.max(x0,a.dom.a);x1=Math.min(x1,a.dom.b)}
+    const X=x1>x0?isxNumeric(a.F,G,x0,x1,!!a.pi):[];const pts=X.map(x=>({x,y:niceX(a.F(x),false),kind:'isect'})).filter(p=>isFinite(p.y));
+    let fit=a.fit;if(!w&&fit&&pts.length&&pts.length<=4)fit={x0:Math.min(fit.x0,...pts.map(p=>p.x-1)),x1:Math.max(fit.x1,...pts.map(p=>p.x+1)),y0:Math.min(fit.y0,...pts.map(p=>p.y-1)),y1:Math.max(fit.y1,...pts.map(p=>p.y+1))};
+    const txt=pts.length?pts.map(p=>ptStr(p.x,p.y)).join('<br>'):'none in view (pan or zoom out to search further)';
+    return {...a,isxG:G,fit,pts:[...a.pts,...pts],rows:[a.rows[0],gRow,['Points of intersection (in view)','<b>'+txt+'</b>'],...a.rows.slice(1)]}}}
 function compute(refit){let b=null,msg='';try{b=makeBuilder()}catch(e){msg=e.message||'Check the input'}
   $('err').textContent=msg;if(b){B=b;if(refit){const a=B(null);if(a.fit)fitTo(a.fit)}}save();render()}
 function syncUI(){document.querySelectorAll('#tabs .btn').forEach(b=>b.classList.toggle('on',b.dataset.t===S.tab));
   ['poly','exp','log','trig','comb'].forEach(t=>$('p_'+t).hidden=t!==S.tab);
   document.querySelectorAll('#tfn .btn').forEach(b=>b.classList.toggle('on',b.dataset.f===S.fn));
   document.querySelectorAll('[data-u]').forEach(b=>b.classList.toggle('on',b.dataset.u===S.unit));
-  $('unitBox').hidden=!(S.tab==='trig'||S.tab==='comb');$('domRow').hidden=!S.restrict}
+  $('unitBox').hidden=!(S.tab==='trig'||S.tab==='comb');$('domRow').hidden=!S.restrict;$('isxRow').hidden=!S.isx}
 $('tabs').addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(!t)return;S.tab=t.dataset.t;syncUI();compute(true)});
 $('tfn').addEventListener('click',e=>{const t=e.target.closest('[data-f]');if(!t)return;S.fn=t.dataset.f;syncUI();compute(true)});
 $('unitBox').addEventListener('click',e=>{const t=e.target.closest('[data-u]');if(!t||t.dataset.u===S.unit)return;const toDeg=t.dataset.u==='deg';
@@ -589,6 +629,7 @@ $('unitBox').addEventListener('click',e=>{const t=e.target.closest('[data-u]');i
   S.unit=t.dataset.u;syncUI();compute(true)});
 let tmr;IDS.forEach(i=>$(i).addEventListener(i==='rel'?'change':'input',()=>{clearTimeout(tmr);tmr=setTimeout(()=>compute(!i.startsWith('dom')||true),250)}));
 $('restrict').addEventListener('change',e=>{S.restrict=e.target.checked;syncUI();compute(true)});
+$('isx').addEventListener('change',e=>{S.isx=e.target.checked;syncUI();compute(true)});
 $('names').addEventListener('change',e=>{S.names=e.target.checked;save();render()});
 $('guides').addEventListener('change',e=>{S.guides=e.target.checked;compute(false)});
 
@@ -649,6 +690,7 @@ function render(){if(!B)return;const win={x0:ix(0),x1:ix(W)};try{A=B(win)}catch(
     for(const pc of I.pieces){ctx.beginPath();const x0=Math.max(-10,X(pc.L.x)),x1=Math.min(W+10,X(pc.R.x));if(x1>x0){ctx.moveTo(x0,yb);ctx.lineTo(x1,yb);ctx.stroke()}}
     for(const pc of I.pieces)for(const n of [pc.L,pc.R]){if(!isFinite(n.x))continue;const px=X(n.x);if(px<0||px>W)continue;ctx.beginPath();ctx.arc(px,yb,6,0,7);ctx.fillStyle=I.cl(n)?'#1240e0':'#fff';ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle='#1240e0';ctx.stroke()}
     obs.push([0,yb-8,W,16].map((v,i)=>i===0?v:v).slice(0,4))}
+  if(A.isxG)curve(A.isxG,{col:'#1f8a4c',lw:2.4,arrows:true,jump:true});
   CP=[];curve(A.F,{vas:A.vas,dom:A.dom,col:BLUE,lw:2.6,arrows:true,jump:A.jump,rec:true});
   const NM={isect:'intersection',zero:'x-int',yint:'y-int',max:'max',min:'min',end:'endpoint',pt:'',hole:'hole'};
   const inV=(x,y)=>{const p=X(x),q=Y(y);return p>=-1&&p<=W+1&&q>=-1&&q<=H+1};
