@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bossé Rate of Change - Henderson Mathematics</title>
+<meta name="description" content="Slide x₂ toward x₁ and watch the secant become the tangent. Average and instantaneous rate of change, worked the MHF4U Unit 1 way.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rate of Change">
+<meta name="theme-color" content="#16233f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fbfcfd;--ink:#16233f;--mut:#4a5568;--grid:#d9e8f1;--grid2:#bcd5e4;--sec:#1f6fd1;--tan:#1d7a46;--red:#d6312b;--card:#f4f8fb;--line:#bcd5e4;--hl:#fff3a8;
+ --display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;color:var(--ink);font:17px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums;background-color:var(--bg);
+ background-image:linear-gradient(var(--grid2) 1px,transparent 1px),linear-gradient(90deg,var(--grid2) 1px,transparent 1px),linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+ background-size:120px 120px,120px 120px,24px 24px,24px 24px;background-position:-1px -1px}
+.band{padding:clamp(16px,2.5vw,32px) 0;width:min(1120px,100% - 32px);margin:0 auto}
+.crumb{font-weight:700;font-size:15px;text-decoration:none;color:var(--mut)}
+.crumb:hover{color:var(--ink);text-decoration:underline}
+header.band{border-bottom:3px solid var(--ink);margin-bottom:12px}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(36px,5.5vw,58px);line-height:.95;letter-spacing:-.03em;margin:8px 0 10px;text-wrap:balance}
+h2{font-family:var(--display);font-weight:700;font-size:22px;letter-spacing:-.01em;margin:0 0 12px}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.sec{color:var(--sec);font-weight:700}.tan{color:var(--tan);font-weight:700}
+.cardx{background:#fff;border:2px solid var(--ink);border-radius:6px;box-shadow:6px 6px 0 var(--ink)}
+button,select,input[type=text]{font:inherit;font-size:16px;color:inherit}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band">
+<a class="crumb" href="../">← Henderson Mathematics</a>
+<h1>Bossé Rate of Change</h1>
+<p class="lede">Slide Q toward P. As x<sub>2</sub> gets closer to x<sub>1</sub>, the slope of the <span class="sec">secant PQ</span> settles on the slope of the <span class="tan">tangent at P</span> — the instantaneous rate of change.</p>
+</header>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;align-items:start}
+.fig{position:relative;height:clamp(340px,58vh,560px);background:#fff;border:2px solid var(--ink);border-radius:6px;box-shadow:6px 6px 0 var(--ink);overflow:hidden;touch-action:none;cursor:grab}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mut);margin-top:8px}
+.legend span::before{content:"";display:inline-block;width:22px;height:0;border-top:3px solid currentColor;vertical-align:middle;margin-right:6px}
+.legend .l1{color:var(--sec)}.legend .l2{color:var(--tan)}.legend .l2::before{border-top-style:dashed}
+.panel{display:grid;gap:16px}
+.ctl label{display:block;font-weight:700;font-size:14px;margin-bottom:4px}
+select,input[type=text]{width:100%;min-height:44px;padding:8px 10px;border:2px solid var(--ink);border-radius:4px;background:#fff}
+input[type=range]{width:100%;height:44px;accent-color:var(--sec)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.seg button,.btn{min-height:44px;padding:8px 14px;border:2px solid var(--ink);border-radius:4px;background:var(--bg);cursor:pointer;font-weight:700;transition:transform .1s,box-shadow .1s,background .15s}
+.seg button:hover,.btn:hover{background:var(--hl);color:var(--ink);transform:translate(-2px,-2px);box-shadow:3px 3px 0 var(--ink)}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.btn.go{background:var(--sec);border-color:var(--sec);color:#fff}
+.val{float:right;font-weight:400;color:var(--mut)}
+.err{color:var(--tan);font-size:14px;min-height:1em;margin:4px 0 0}
+.calc{background:#fff;border:2px solid var(--ink);border-radius:6px;box-shadow:6px 6px 0 var(--ink);padding:16px 18px}
+.calc .steps{font-size:17px;line-height:1.9;white-space:nowrap;overflow-x:auto}
+.calc .big{font-family:var(--display);font-size:clamp(30px,4vw,40px);font-weight:800;line-height:1.1;color:var(--sec)}
+.calc .small{font-size:14px;color:var(--mut)}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.25;margin:0 2px}
+.frac>span:first-child{border-bottom:1.5px solid currentColor;padding:0 4px}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main class="band main" style="padding-top:12px">
+<div>
+<div class="fig" id="fig"><canvas id="cv" aria-label="Graph of the function with secant and tangent lines"></canvas></div>
+<div class="legend"><span>y = f(x)</span><span class="l1">secant PQ</span><span class="l2">tangent at P</span><span>Drag on the graph to move P</span></div>
+</div>
+<div class="panel">
+<div class="ctl">
+<label for="fn">Function</label>
+<select id="fn"></select>
+<div id="customBox" hidden style="margin-top:8px">
+<input type="text" id="custom" value="x^3 - 3x^2 + 2" aria-label="Custom function of x" autocomplete="off" spellcheck="false">
+<p class="err" id="cerr"></p>
+<p class="small" style="margin:0;color:var(--mut);font-size:13px">Use ^ for powers. Allowed: sin, cos, tan (radians), sqrt, abs, log (base 10), pi.</p>
+</div>
+</div>
+<div class="ctl">
+<label for="aR">Point P at x = a <span class="val" id="aV"></span></label>
+<input type="range" id="aR">
+</div>
+<div class="ctl">
+<label for="hR">Distance from x<sub>1</sub> to x<sub>2</sub> (h = x<sub>2</sub> − x<sub>1</sub>) <span class="val" id="hV"></span></label>
+<input type="range" id="hR" min="-400" max="0" value="0" step="1">
+<div class="row">
+<div class="row seg" role="group" aria-label="Side of Q">
+<button id="sR" aria-pressed="true">Q right (h &gt; 0)</button>
+<button id="sL" aria-pressed="false">Q left (h &lt; 0)</button>
+</div>
+<button class="btn" id="lesson">x₂ = x₁ + 0.001</button>
+<button class="btn go" id="play">Shrink h</button>
+</div>
+</div>
+<div class="calc" aria-live="polite">
+<div class="small" id="mLab">Slope of secant PQ</div>
+<div class="big" id="mBig"></div>
+<div class="steps" id="steps"></div>
+<div class="small" id="pts"></div>
+</div>
+</div>
+</main>
+
+<style>
+.lower{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;align-items:start;padding-top:8px}
+table{border-collapse:collapse;width:100%;font-size:15px;background:#fff;border:2px solid var(--ink)}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-size:14px;color:var(--mut);font-weight:700}
+th:first-child,td:first-child{text-align:left}
+td.cur{background:var(--hl)}
+.verdict{background:#fff;border:2px solid var(--ink);border-left:8px solid var(--tan);border-radius:6px;padding:14px 18px;margin-top:16px}
+.verdict b{color:var(--tan)}
+.notes{background:#fff;border:2px solid var(--ink);border-radius:6px;box-shadow:6px 6px 0 var(--ink);padding:18px 20px}
+.notes p{margin:0 0 12px}
+@media(max-width:860px){.lower{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:9em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8.5em;margin-inline-start:-9em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<section class="band lower">
+<div>
+<h2>Secant slopes as h shrinks</h2>
+<table class="stack" id="tbl"><thead><tr><th>x<sub>2</sub> − x<sub>1</sub></th><th>Interval (Q right)</th><th>Slope</th><th>Interval (Q left)</th><th>Slope</th></tr></thead><tbody></tbody></table>
+<div class="verdict" id="verdict"></div>
+</div>
+<div class="notes">
+<h2>What to notice</h2>
+<p>The slope of the secant through P(x<sub>1</sub>, f(x<sub>1</sub>)) and Q(x<sub>2</sub>, f(x<sub>2</sub>)) is the <b>average</b> rate of change:</p>
+<p style="text-align:center;font-size:18px">ARC = <span class="frac"><span>f(x<sub>2</sub>) − f(x<sub>1</sub>)</span><span>x<sub>2</sub> − x<sub>1</sub></span></span></p>
+<p>To estimate the <b>instantaneous</b> rate of change at x<sub>1</sub>, choose x<sub>2</sub> very close to x<sub>1</sub>, such as x<sub>2</sub> = x<sub>1</sub> + 0.001. The secant is then almost the tangent. You can't make x<sub>2</sub> = x<sub>1</sub> (that divides by zero), so we get as close as we like instead. When the slopes from the right and from the left approach the same value, that value is the instantaneous rate of change at x = a.</p>
+<p>Try <b>1/(x − 2)</b> with P near the asymptote, or type <b>abs(x - 1)</b> as a custom function with a = 1 to see the left and right slopes disagree.</p>
+</div>
+</section>
+
+<script>
+{
+const PI=Math.PI;
+const P=[
+ {n:"Lesson example",t:"f(x) = 2x² − 3x + 2",e:"2x^2-3x+2",w:[-2,4,-1,10],a:[-1,3,0.25,2],s:"2(□)² − 3(□) + 2"},
+ {n:"Lesson graph",t:"f(x) = x³ + 2x² − 3x + 1",e:"x^3+2x^2-3x+1",w:[-3.5,2.5,-3,10],a:[-3,2,0.25,1],s:"(□)³ + 2(□)² − 3(□) + 1"},
+ {n:"Quadratic",t:"f(x) = x² − 4x + 1",e:"x^2-4x+1",w:[-2,6,-5,8],a:[-1,5,0.25,3],s:"(□)² − 4(□) + 1"},
+ {n:"Cubic",t:"f(x) = x³ − 4x",e:"x^3-4x",w:[-3.5,3.5,-8,8],a:[-3,3,0.25,1],s:"(□)³ − 4(□)"},
+ {n:"Projectile",t:"h(t) = −4.9t² + 20t + 2",e:"-4.9x^2+20x+2",w:[-0.5,4.6,-4,26],a:[0,4,0.25,1],s:"−4.9(□)² + 20(□) + 2"},
+ {n:"Quartic",t:"P(t) = t⁴ + 2t + 10",e:"x^4+2x+10",w:[-2.5,2.5,-2,40],a:[-2,2,0.25,2],s:"(□)⁴ + 2(□) + 10"},
+ {n:"Rational",t:"f(x) = 1/(x − 2)",e:"1/(x-2)",w:[-2,6,-6,6],a:[-1.5,5.5,0.25,3],s:"1/(□ − 2)"},
+ {n:"Exponential",t:"f(x) = 2ˣ",e:"2^x",w:[-4,4,-1,10],a:[-3,3,0.25,1],s:"2^(□)"},
+ {n:"Logarithmic",t:"f(x) = log x",e:"log(x)",w:[-0.6,10,-1.6,1.6],a:[0.25,9,0.25,1],s:"log(□)"},
+ {n:"Sine (radians)",t:"f(x) = sin x",e:"sin(x)",w:[-2*PI,2*PI,-1.7,1.7],a:[-2*PI,2*PI,PI/12,PI/3],trig:1,s:"sin(□)"},
+ {n:"Cosine (radians)",t:"f(x) = cos x",e:"cos(x)",w:[-2*PI,2*PI,-1.7,1.7],a:[-2*PI,2*PI,PI/12,PI/2],trig:1,s:"cos(□)"},
+ {n:"Custom…",t:"",e:"",w:[-5,5,-8,8],a:[-4,4,0.25,1],custom:1}
+];
+const $=id=>document.getElementById(id);
+const fnS=$("fn"),aR=$("aR"),hR=$("hR"),cv=$("cv"),fig=$("fig");
+fnS.innerHTML=P.map((p,i)=>`<option value="${i}">${p.n}${p.t?" — "+p.t:""}</option>`).join("");
+let cur=P[0],f=null,a=1,sign=1,anim=null;
+
+function compile(src){
+ let s=src.toLowerCase().replace(/\s+/g,"").replace(/π/g,"pi").replace(/−/g,"-");
+ if(!/^[0-9x+\-*/^().,a-z]*$/.test(s))throw Error("Unexpected character");
+ const bad=(s.match(/[a-z]+/g)||[]).find(w=>!["x","sin","cos","tan","sqrt","abs","log","pi"].includes(w)&&!/^(x|pi)+$/.test(w));
+ if(bad)throw Error(`Unknown word "${bad}"`);
+ s=s.replace(/pi/g,"(PI)").replace(/x/g,"(x)");
+ s=s.replace(/(\d|\))(?=[a-z(])/gi,"$1*");
+ s=s.replace(/\^-(\d+(?:\.\d+)?|\([^()]*\))/g,"^(-$1)");
+ s=s.replace(/(^|[(*/+\-])-/g,"$1(-1)*");
+ s=s.replace(/\^/g,"**");
+ const fn=new Function("x","const sin=Math.sin,cos=Math.cos,tan=Math.tan,sqrt=Math.sqrt,abs=Math.abs,log=Math.log10,PI=Math.PI;return "+s+";");
+ fn(1.234);return fn;
+}
+function gcd(m,n){return n?gcd(n,m%n):Math.abs(m)}
+function fracStr(v,den){const k=Math.round(v*den);if(Math.abs(k/den-v)>1e-9)return null;const g=gcd(k,den)||1;const n=k/g,d=den/g;return d===1?String(n).replace("-","−"):(n<0?"−":"")+Math.abs(n)+"/"+d}
+function fmtA(v){
+ if(cur.trig){const k=Math.round(v/(PI/12));if(k===0)return"0";const g=gcd(k,12),n=k/g,d=12/g;const sgn=n<0?"−":"";const nn=Math.abs(n);return sgn+(nn===1?"":nn)+"π"+(d===1?"":"/"+d)}
+ return fracStr(v,4)??num(v);
+}
+function num(v,dp=6){if(!isFinite(v))return"undefined";let s=(+v.toFixed(dp)).toString();if(s==="-0")s="0";return s.replace("-","−")}
+function fmtH(h){const s=Math.abs(h)>=0.001?num(Math.abs(h),6):Math.abs(h).toExponential(1).replace("e-"," × 10^−");return(h<0?"−":"")+s}
+const F=x=>{try{const y=f(x);return typeof y==="number"&&isFinite(y)?y:NaN}catch{return NaN}};
+
+function setPreset(i){
+ cur=P[i];$("customBox").hidden=!cur.custom;
+ if(cur.custom){if(!tryCustom())return}else f=compile(cur.e);
+ aR.min=cur.a[0];aR.max=cur.a[1];aR.step=cur.a[2];a=cur.a[3];aR.value=a;
+ if(cur.custom)fitCustom();
+ render();
+}
+function tryCustom(){try{f=compile($("custom").value);$("cerr").textContent="";return true}catch(e){$("cerr").textContent="Can't read that function: "+e.message;return false}}
+function fitCustom(){let lo=Infinity,hi=-Infinity;for(let x=-5;x<=5;x+=0.05){const y=F(x);if(!isNaN(y)&&Math.abs(y)<1e4){lo=Math.min(lo,y);hi=Math.max(hi,y)}}
+ if(!isFinite(lo)){lo=-8;hi=8}const pad=Math.max(1,(hi-lo)*0.12);cur.w=[-5,5,Math.max(lo-pad,-50),Math.min(hi+pad,50)]}
+
+const hVal=()=>sign*Math.pow(10,hR.value/100);
+function slope(h){const fa=F(a),fq=F(a+h);return(fq-fa)/h}
+function tangentSlope(){const r=slope(1e-5),l=slope(-1e-5);if(isNaN(r)||isNaN(l))return{ok:false};const ok=Math.abs(r-l)<1e-3*Math.max(1,Math.abs(r));return{ok,m:(r+l)/2,r,l}}
+
+function render(){
+ const h=hVal();$("aV").textContent="a = "+fmtA(a);$("hV").textContent="h = "+fmtH(h);
+ const fa=F(a),fq=F(a+h),m=(fq-fa)/h,aS=fmtA(a),hS=fmtH(h);
+ const q=(h<0?"− ":"+ ")+fmtH(Math.abs(h));
+ if(isNaN(fa)){$("mBig").textContent="—";$("steps").innerHTML=`f(${aS}) is undefined, so P isn't on the graph.`;$("pts").textContent=""}
+ else{
+  const tiny=Math.abs(h)<=0.0010001,lab=tiny?"IROC":"ARC";
+  const dp=Math.min(10,Math.max(6,Math.ceil(-Math.log10(Math.abs(h)))+4));
+  const x2=a+h,x2S=num(x2,dp),f1=num(fa,dp),f2=num(fq,dp),dy=num(fq-fa,dp),dx=num(h,dp);
+  const sub=v=>cur.s?cur.s.replace(/□/g,v):null;
+  const L=[];
+  L.push(`x<sub>1</sub> = ${aS} and x<sub>2</sub> = ${x2S}`);
+  if(cur.s)L.push(`f(${aS}) = ${sub(cur.trig?aS:aS)}`);
+  L.push(`f(${aS}) = ${f1}`);
+  if(cur.s)L.push(`f(${x2S}) = ${sub(x2S)}`);
+  L.push(`f(${x2S}) = ${f2}`);
+  L.push(`${lab} = <span class="frac"><span>f(x<sub>2</sub>) − f(x<sub>1</sub>)</span><span>x<sub>2</sub> − x<sub>1</sub></span></span>`);
+  L.push(`${lab} = <span class="frac"><span>${f2} − ${f1.startsWith("−")?"("+f1+")":f1}</span><span>${x2S} − ${aS.startsWith("−")?"("+aS+")":aS}</span></span>`);
+  L.push(`${lab} = <span class="frac"><span>${dy}</span><span>${dx}</span></span>`);
+  L.push(`${lab} = ${num(m,dp)}`);
+  if(tiny)L.push(`∴ the slope of the tangent at x = ${aS} is about ${num(Math.round(m*100)/100,2)}`);
+  $("mLab").textContent=tiny?"Instantaneous rate of change (x₂ very close to x₁)":"Average rate of change (slope of secant PQ)";
+  $("mBig").textContent=isNaN(m)?"—":lab+" ≈ "+num(m,4);
+  $("steps").innerHTML=L.join("<br>");
+  $("pts").innerHTML=`P(${aS}, ${num(fa,4)}) &nbsp; Q(${num(x2,6)}, ${num(fq,4)})`;
+ }
+ table();draw();
+}
+function table(){
+ const hs=[1,0.1,0.01,0.001,0.0001],hc=Math.abs(hVal());
+ const iv=(lo,hi)=>`[${num(lo,6)}, ${num(hi,6)}]`;
+ $("tbl").tBodies[0].innerHTML=hs.map(h=>{const r=slope(h),l=slope(-h),c=Math.abs(Math.log10(h)-Math.log10(hc))<0.5?' class="cur"':"";
+  return`<tr><td${c}>${num(h)}</td><td${c}>${iv(a,a+h)}</td><td${c}>${num(r,6)}</td><td${c}>${iv(a-h,a)}</td><td${c}>${num(l,6)}</td></tr>`}).join("");
+ const t=tangentSlope(),aS=fmtA(a);
+ $("verdict").innerHTML=isNaN(F(a))?`f(${aS}) is undefined, so there is no rate of change at x = ${aS}.`:
+  t.ok?`Both sides approach <b>${num(t.m,4)}</b>, so the instantaneous rate of change at x = ${aS} is approximately <b>${num(t.m,4)}</b>.`:
+  `The slopes from the right (≈ ${num(t.r,4)}) and from the left (≈ ${num(t.l,4)}) don't approach the same value, so there is no single instantaneous rate of change at x = ${aS}.`;
+}
+
+const probe=document.createElement("i");probe.style.display="none";document.body.appendChild(probe);
+function css(v){probe.style.color="var("+v+")";return getComputedStyle(probe).color}
+function draw(){
+ const W=fig.clientWidth,H=fig.clientHeight,dpr=window.devicePixelRatio||1;
+ cv.width=W*dpr;cv.height=H*dpr;const c=cv.getContext("2d");c.setTransform(dpr,0,0,dpr,0,0);
+ const[x0,x1,y0,y1]=cur.w,X=x=>(x-x0)/(x1-x0)*W,Y=y=>H-(y-y0)/(y1-y0)*H;
+ const ink=css("--ink"),mut=css("--mut"),sec=css("--sec"),tan=css("--tan");
+ c.clearRect(0,0,W,H);
+ const tick=(lo,hi,px)=>{const raw=(hi-lo)/(px/60),p=Math.pow(10,Math.floor(Math.log10(raw)));return[1,2,5,10].map(k=>k*p).find(s=>s>=raw)};
+ const sx=cur.trig?PI/(W<520?1:2):tick(x0,x1,W),sy=tick(y0,y1,H);
+ c.lineWidth=1;
+ for(let k=Math.ceil(x0/sx*2);k<=x1/sx*2;k++){c.strokeStyle=k%2?css("--grid"):css("--grid2");const x=Math.round(X(k*sx/2))+.5;c.beginPath();c.moveTo(x,0);c.lineTo(x,H);c.stroke()}
+ for(let k=Math.ceil(y0/sy*2);k<=y1/sy*2;k++){c.strokeStyle=k%2?css("--grid"):css("--grid2");const y=Math.round(Y(k*sy/2))+.5;c.beginPath();c.moveTo(0,y);c.lineTo(W,y);c.stroke()}
+ const ax=Math.min(Math.max(Y(0),0),H),ay=Math.min(Math.max(X(0),0),W);
+ c.strokeStyle=mut;c.lineWidth=1.5;c.beginPath();c.moveTo(0,ax);c.lineTo(W,ax);c.moveTo(ay,0);c.lineTo(ay,H);c.stroke();
+ c.fillStyle=mut;c.font="13px 'Atkinson Hyperlegible',sans-serif";
+ c.textAlign="center";c.textBaseline="top";
+ for(let k=Math.ceil(x0/sx);k<=x1/sx;k++){if(!k)continue;const lab=cur.trig?fmtTrig(k*sx):num(k*sx,4);const ty=ax+5>H-18?ax-20:ax+5;c.fillText(lab,X(k*sx),ty)}
+ c.textAlign="right";c.textBaseline="middle";
+ for(let k=Math.ceil(y0/sy);k<=y1/sy;k++){if(!k)continue;const tx=ay-6<30?ay+34:ay-6;c.fillText(num(k*sy,4),tx,Y(k*sy))}
+ // curve
+ c.strokeStyle=ink;c.lineWidth=2.5;c.beginPath();let pen=false,py=0;
+ for(let i=0;i<=W*2;i++){const x=x0+(x1-x0)*i/(W*2),y=F(x),sy2=Y(y);
+  if(isNaN(y)||Math.abs(sy2-py)>H*1.5){pen=false;py=sy2;continue}
+  const cy=Math.max(-H,Math.min(2*H,sy2));pen?c.lineTo(X(x),cy):c.moveTo(X(x),cy);pen=true;py=sy2}
+ c.stroke();
+ const fa=F(a);if(isNaN(fa))return;
+ const h=hVal(),fq=F(a+h),m=(fq-fa)/h,t=tangentSlope();
+ const line=(mm,dash,col,w)=>{c.save();c.setLineDash(dash);c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(X(x0),Y(fa+mm*(x0-a)));c.lineTo(X(x1),Y(fa+mm*(x1-a)));c.stroke();c.restore()};
+ if(t.ok)line(t.m,[9,7],tan,2.5);
+ if(!isNaN(m))line(m,[],sec,2.5);
+ const dot=(x,y,col,lab,dx)=>{c.fillStyle=col;c.beginPath();c.arc(X(x),Y(y),6,0,7);c.fill();c.strokeStyle=css("--bg");c.lineWidth=2;c.stroke();
+  c.font="bold 16px 'Atkinson Hyperlegible',sans-serif";c.textBaseline="bottom";c.textAlign=dx>0?"left":"right";
+  c.lineWidth=4;c.strokeText(lab,X(x)+dx,Y(y)-8);c.fillText(lab,X(x)+dx,Y(y)-8)};
+ if(!isNaN(fq))dot(a+h,fq,sec,"Q",h>0?10:-10);
+ dot(a,fa,ink,"P",h>0?-10:10);
+}
+function fmtTrig(v){const k=Math.round(v/(PI/2));const g=gcd(k,2),n=k/g,d=2/g;return(n<0?"−":"")+(Math.abs(n)===1?"":Math.abs(n))+"π"+(d===1?"":"/"+d)}
+
+fnS.onchange=()=>setPreset(+fnS.value);
+$("custom").oninput=()=>{if(tryCustom()){fitCustom();render()}};
+aR.oninput=()=>{a=+aR.value;render()};
+hR.oninput=()=>{stop();render()};
+const side=s=>{sign=s;$("sR").setAttribute("aria-pressed",s>0);$("sL").setAttribute("aria-pressed",s<0);render()};
+$("lesson").onclick=()=>{stop();hR.value=-300;side(1)};
+$("sR").onclick=()=>side(1);$("sL").onclick=()=>side(-1);
+function stop(){if(anim){cancelAnimationFrame(anim);anim=null;$("play").textContent="Shrink h"}}
+$("play").onclick=()=>{if(anim){stop();return}const t0=performance.now(),dur=matchMedia("(prefers-reduced-motion:reduce)").matches?1:4000;$("play").textContent="Stop";
+ const step=t=>{const p=Math.min(1,(t-t0)/dur);hR.value=Math.round(-400*p*p*(3-2*p));render();if(p<1)anim=requestAnimationFrame(step);else{anim=null;$("play").textContent="Shrink h"}};anim=requestAnimationFrame(step)};
+let drag=false;
+const toA=e=>{const r=cv.getBoundingClientRect(),x=cur.w[0]+(e.clientX-r.left)/r.width*(cur.w[1]-cur.w[0]);const st=+aR.step,lo=+aR.min,hi=+aR.max;
+ a=Math.min(hi,Math.max(lo,lo+Math.round((x-lo)/st)*st));aR.value=a;render()};
+cv.onpointerdown=e=>{drag=true;cv.setPointerCapture(e.pointerId);toA(e)};
+cv.onpointermove=e=>{if(drag)toA(e)};
+cv.onpointerup=cv.onpointercancel=()=>drag=false;
+const ro=new ResizeObserver(draw);ro.observe(fig);
+document.fonts&&document.fonts.ready.then(draw);
+setPreset(0);
+}
+</script>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body>
+</html>
