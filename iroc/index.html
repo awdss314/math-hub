@@ -50,6 +50,7 @@ button,select,input[type=text]{font:inherit;font-size:16px;color:inherit}
 .fig>canvas{position:absolute;inset:0;width:100%;height:100%}
 .legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mut);margin-top:8px}
 .legend span::before{content:"";display:inline-block;width:22px;height:0;border-top:3px solid currentColor;vertical-align:middle;margin-right:6px}
+.legend .hint::before{display:none}
 .legend .l1{color:var(--sec)}.legend .l2{color:var(--tan)}.legend .l2::before{border-top-style:dashed}
 .panel{display:grid;gap:16px}
 .ctl label{display:block;font-weight:700;font-size:14px;margin-bottom:4px}
@@ -73,7 +74,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--sec)}
 <main class="band main" style="padding-top:12px">
 <div>
 <div class="fig" id="fig"><canvas id="cv" aria-label="Graph of the function with secant and tangent lines"></canvas></div>
-<div class="legend"><span>y = f(x)</span><span class="l1">secant PQ</span><span class="l2">tangent at P</span><span>Drag on the graph to move P</span></div>
+<div class="legend"><span>y = f(x)</span><span class="l1">secant PQ</span><span class="l2">tangent at P</span><span class="hint">Drag on the graph to move P</span></div>
 </div>
 <div class="panel">
 <div class="ctl">
@@ -143,7 +144,7 @@ td.cur{background:var(--hl)}
 {
 const PI=Math.PI;
 const P=[
- {n:"Lesson example",t:"f(x) = 2x² − 3x + 2",e:"2x^2-3x+2",w:[-2,4,-1,10],a:[-1,3,0.25,2],s:"2(□)² − 3(□) + 2"},
+ {n:"Lesson example",t:"f(x) = 2x² − 3x + 2",e:"2x^2-3x+2",w:[-2,4,-1,13],a:[-1,3,0.25,2],s:"2(□)² − 3(□) + 2"},
  {n:"Lesson graph",t:"f(x) = x³ + 2x² − 3x + 1",e:"x^3+2x^2-3x+1",w:[-3.5,2.5,-3,10],a:[-3,2,0.25,1],s:"(□)³ + 2(□)² − 3(□) + 1"},
  {n:"Quadratic",t:"f(x) = x² − 4x + 1",e:"x^2-4x+1",w:[-2,6,-5,8],a:[-1,5,0.25,3],s:"(□)² − 4(□) + 1"},
  {n:"Cubic",t:"f(x) = x³ − 4x",e:"x^3-4x",w:[-3.5,3.5,-8,8],a:[-3,3,0.25,1],s:"(□)³ − 4(□)"},
@@ -257,7 +258,7 @@ function draw(){
  c.textAlign="center";c.textBaseline="top";
  for(let k=Math.ceil(x0/sx);k<=x1/sx;k++){if(!k)continue;const lab=cur.trig?fmtTrig(k*sx):num(k*sx,4);const ty=ax+5>H-18?ax-20:ax+5;c.fillText(lab,X(k*sx),ty)}
  c.textAlign="right";c.textBaseline="middle";
- for(let k=Math.ceil(y0/sy);k<=y1/sy;k++){if(!k)continue;const tx=ay-6<30?ay+34:ay-6;c.fillText(num(k*sy,4),tx,Y(k*sy))}
+ for(let k=Math.ceil(y0/sy);k<=y1/sy;k++){if(!k||Y(k*sy)<12||Y(k*sy)>H-12)continue;const tx=ay-6<30?ay+34:ay-6;c.fillText(num(k*sy,4),tx,Y(k*sy))}
  // curve
  c.strokeStyle=ink;c.lineWidth=2.5;c.beginPath();let pen=false,py=0;
  for(let i=0;i<=W*2;i++){const x=x0+(x1-x0)*i/(W*2),y=F(x),sy2=Y(y);
