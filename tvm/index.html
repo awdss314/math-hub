@@ -88,6 +88,9 @@
     input[type=text]{text-align:right; font-variant-numeric:tabular-nums}
     input.bad{border-color:var(--red); background:#fdecea}
     .row.sel{grid-template-columns:minmax(0,1fr) 276px}
+    .calc{grid-column:2 / 4; grid-row:2; margin:-4px 0 0; font-size:14px; font-weight:700; color:var(--curve); text-align:right}
+    .calc:empty{display:none}
+    .calc.err{color:var(--red)}
     .mode{display:flex; border:2px solid var(--ink); border-radius:4px; overflow:hidden}
     .mode button{flex:1; border:0; border-radius:0; min-height:36px; box-shadow:none; transform:none}
     .mode button+button{border-left:2px solid var(--ink)}
@@ -154,6 +157,7 @@
       .row{grid-template-columns:1fr auto; padding:8px 6px}
       .row .field{grid-column:1 / -1; grid-row:2}
       .row .solve{grid-column:2; grid-row:1; min-width:72px; min-height:34px; padding:4px 10px}
+      .calc{grid-column:1 / -1; grid-row:3; margin:0}
       .row.sel{grid-template-columns:1fr}
       .stats{gap:6px}
       .stats li{padding:6px 7px}
@@ -194,29 +198,34 @@
 
       <div class="rows">
         <div class="row" id="row-N">
-          <label class="lab" for="N"><b>N</b><span class="tag">solved</span><small>Total number of payments</small></label>
+          <label class="lab" for="N"><b>N</b><span class="tag">solved</span><small>Total number of payments. Type 60, or 5x12 for 5 years of monthly payments</small></label>
           <div class="field"><input type="text" id="N" inputmode="decimal" autocomplete="off" /></div>
           <button class="solve" data-solve="N">Solve</button>
+          <p class="calc" id="calc-N" aria-live="polite"></p>
         </div>
         <div class="row" id="row-I">
           <label class="lab" for="I"><b>I%</b><span class="tag">solved</span><small>Annual interest rate, as a percent</small></label>
           <div class="field"><input type="text" id="I" inputmode="decimal" autocomplete="off" /></div>
           <button class="solve" data-solve="I">Solve</button>
+          <p class="calc" id="calc-I" aria-live="polite"></p>
         </div>
         <div class="row" id="row-PV">
           <label class="lab" for="PV"><b>PV</b><span class="tag">solved</span><small>Present value: the amount at the start</small></label>
           <div class="field"><button class="pm" data-pm="PV" title="Change sign" aria-label="Change the sign of PV">±</button><input type="text" id="PV" inputmode="decimal" autocomplete="off" /></div>
           <button class="solve" data-solve="PV">Solve</button>
+          <p class="calc" id="calc-PV" aria-live="polite"></p>
         </div>
         <div class="row" id="row-PMT">
           <label class="lab" for="PMT"><b>PMT</b><span class="tag">solved</span><small>Regular payment or deposit</small></label>
           <div class="field"><button class="pm" data-pm="PMT" title="Change sign" aria-label="Change the sign of PMT">±</button><input type="text" id="PMT" inputmode="decimal" autocomplete="off" /></div>
           <button class="solve" data-solve="PMT">Solve</button>
+          <p class="calc" id="calc-PMT" aria-live="polite"></p>
         </div>
         <div class="row" id="row-FV">
           <label class="lab" for="FV"><b>FV</b><span class="tag">solved</span><small>Future value: the amount at the end</small></label>
           <div class="field"><button class="pm" data-pm="FV" title="Change sign" aria-label="Change the sign of FV">±</button><input type="text" id="FV" inputmode="decimal" autocomplete="off" /></div>
           <button class="solve" data-solve="FV">Solve</button>
+          <p class="calc" id="calc-FV" aria-live="polite"></p>
         </div>
 
         <div class="divider"></div>
@@ -339,15 +348,58 @@
     $(id).value = "12";
   });
   // Like the TI-84: changing P/Y sets C/Y to match. C/Y can then be changed on its own.
-  $("PY").addEventListener("change", function(){ $("CY").value = $("PY").value; clearSolved(); });
+  $("PY").addEventListener("change", function(){ $("CY").value = $("PY").value; clearSolved(); showCalc("N"); });
   $("CY").addEventListener("change", clearSolved);
 
   /* ---------- number helpers ---------- */
+  // Each box takes a number or a short calculation, like 5x12, 5*12, 25000-5000 or (1+2)*12.
   function parse(id){
-    var s = $(id).value.replace(/[\s,$%]/g, "").replace(/[−–]/g, "-");
+    var s = $(id).value.replace(/[\s,$%]/g, "").replace(/[−–]/g, "-")
+      .replace(/[x×X*·]/g, "*").replace(/÷/g, "/");
     if (s === "" || s === "-") return null;
-    var v = Number(s);
+    var v = calc(s);
     return isFinite(v) ? v : NaN;
+  }
+  function calc(s){
+    var pos = 0;
+    function peek(){ return s.charAt(pos); }
+    function expr(){
+      var v = term();
+      while (peek() === "+" || peek() === "-"){ var op = s.charAt(pos++), r = term(); v = op === "+" ? v + r : v - r; }
+      return v;
+    }
+    function term(){
+      var v = power();
+      while (peek() === "*" || peek() === "/"){ var op = s.charAt(pos++), r = power(); v = op === "*" ? v * r : v / r; }
+      return v;
+    }
+    function power(){
+      var b = unary();
+      if (peek() === "^"){ pos++; return Math.pow(b, power()); }
+      return b;
+    }
+    function unary(){
+      if (peek() === "-"){ pos++; return -unary(); }
+      if (peek() === "+"){ pos++; return unary(); }
+      if (peek() === "("){ pos++; var v = expr(); if (peek() !== ")") return NaN; pos++; return v; }
+      var m = /^(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/i.exec(s.slice(pos));
+      if (!m) return NaN;
+      pos += m[0].length; return Number(m[0]);
+    }
+    var v = expr();
+    return pos === s.length ? v : NaN;
+  }
+  // Under a box that holds a calculation, show what it works out to.
+  function showCalc(id){
+    var el = $("calc-" + id), raw = $(id).value.trim();
+    if (!el) return;
+    if (raw === "" || /^[-−]?\$?[\d,]*\.?\d*%?$/.test(raw)){ el.textContent = ""; el.classList.remove("err"); return; }
+    var v = parse(id);
+    if (v === null || isNaN(v)){ el.textContent = "Can't work this out"; el.classList.add("err"); return; }
+    el.classList.remove("err");
+    var txt = "= " + plain(v, 4);
+    if (id === "N"){ var PY = +$("PY").value; txt += " payments (" + plain(v / PY, 2) + " years at " + PY + " a year)"; }
+    el.textContent = txt;
   }
   function money(v){
     var s = Math.abs(v).toLocaleString("en-CA", {minimumFractionDigits:2, maximumFractionDigits:2});
@@ -450,12 +502,13 @@
   function doSolve(key){
     showMsg("");
     KEYS.forEach(function(k){ $(k).classList.remove("bad"); });
-    var v = read(), missing = [];
+    var v = read(), missing = [], bad = [];
     KEYS.forEach(function(k){
       if (k === key) return;
       if (v[k] === null) missing.push(k === "I" ? "I%" : k);
-      else if (isNaN(v[k])) { $(k).classList.add("bad"); missing.push((k === "I" ? "I%" : k) + " (not a number)"); }
+      else if (isNaN(v[k])) { $(k).classList.add("bad"); bad.push(k === "I" ? "I%" : k); }
     });
+    if (bad.length){ showMsg("Check " + bad.join(", ") + ". Use a number, or a calculation like 5x12."); return; }
     if (missing.length){ showMsg("Enter a value for " + missing.join(", ") + " first. Use 0 if there is none."); return; }
     if (key !== "N" && v.N < 0){ showMsg("N must be positive."); $("N").classList.add("bad"); return; }
     var PY = +$("PY").value, CY = +$("CY").value, k = state.begin ? 1 : 0;
@@ -465,6 +518,7 @@
     if (!isFinite(x)){ showMsg("No answer with these values. Check that they make sense together."); return; }
     x = fromTI(key, x);
     $(key).value = fmtInput(key, x);
+    KEYS.forEach(showCalc);
     clearSolved();
     state.solved = key;
     $("row-" + key).classList.add("solved");
@@ -641,6 +695,7 @@
       $(k).value = x == null ? "" : String(x);
     });
     $("PY").value = String(e.PY); $("CY").value = String(e.CY);
+    KEYS.forEach(showCalc);
     setBegin(e.begin);
     doSolve(e.solve);
   }
@@ -669,6 +724,7 @@
     KEYS.forEach(function(k){ if (q[k] !== undefined) $(k).value = q[k]; });
     if (q.PY) $("PY").value = q.PY;
     if (q.CY) $("CY").value = q.CY;
+    KEYS.forEach(showCalc);
     setBegin(q.BEGIN === "1");
     guide();
     if (q.solve && KEYS.indexOf(q.solve) >= 0) doSolve(q.solve);
@@ -695,7 +751,7 @@
     if (state.solved) render(); // keep the summary in step when other values change
   }
   KEYS.forEach(function(k){
-    $(k).addEventListener("input", function(){ onEdit(k); });
+    $(k).addEventListener("input", function(){ onEdit(k); showCalc(k); });
     $(k).addEventListener("keydown", function(e){
       if (e.key === "Enter"){ // Enter in an empty box solves for that box
         e.preventDefault();
@@ -712,6 +768,7 @@
   $("v-year").addEventListener("click", function(){ state.view = "year"; $("v-pay").setAttribute("aria-pressed", false); $("v-year").setAttribute("aria-pressed", true); render(); });
   $("clear").addEventListener("click", function(){
     KEYS.forEach(function(k){ $(k).value = ""; $(k).classList.remove("bad"); });
+    KEYS.forEach(showCalc);
     $("PY").value = "12"; $("CY").value = "12"; setBegin(false); clearSolved(); showMsg("");
     $("result").innerHTML = '<p class="empty">Fill in four of N, I%, PV, PMT and FV, then press <b>Solve</b> beside the one you want.</p>';
     $("schedcard").style.display = "none";
