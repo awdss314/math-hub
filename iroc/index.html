@@ -267,16 +267,16 @@ function draw(){
  tri(W-1,ax,0,11,mut);tri(1,ax,Math.PI,11,mut);tri(ay,1,-Math.PI/2,11,mut);tri(ay,H-1,Math.PI/2,11,mut);
  const nm=(cur.t||"").match(/^([A-Za-z])\(([a-z])\)/),fN=nm?nm[1]+"("+nm[2]+")":"f(x)",vN=nm?nm[2]:"x";
  c.save();c.font="italic bold 16px 'Atkinson Hyperlegible',sans-serif";c.fillStyle=css("--ink");c.strokeStyle="#fff";c.lineWidth=4;
- c.textAlign="right";c.textBaseline="bottom";c.strokeText(vN,W-6,ax-8);c.fillText(vN,W-6,ax-8);
+ c.textAlign="right";c.textBaseline="top";const xl=ax+6>H-20?ax-24:ax+6;c.strokeText(vN,W-8,xl);c.fillText(vN,W-8,xl);
  c.textAlign="left";c.textBaseline="top";c.strokeText(fN,ay+10,4);c.fillText(fN,ay+10,4);c.restore();
  c.fillStyle=mut;c.font="13px 'Atkinson Hyperlegible',sans-serif";
  c.textAlign="center";c.textBaseline="top";
- for(let k=Math.ceil(x0/sx);k<=x1/sx;k++){if(!k||X(k*sx)<16||X(k*sx)>W-16)continue;const lab=cur.trig?fmtTrig(k*sx):num(k*sx,4);const ty=ax+5>H-18?ax-20:ax+5;c.fillText(lab,X(k*sx),ty)}
+ for(let k=Math.ceil(x0/sx);k<=x1/sx;k++){if(!k||X(k*sx)<16||X(k*sx)>W-34)continue;const lab=cur.trig?fmtTrig(k*sx):num(k*sx,4);const ty=ax+5>H-18?ax-20:ax+5;c.fillText(lab,X(k*sx),ty)}
  c.textAlign="right";c.textBaseline="middle";
- for(let k=Math.ceil(y0/sy);k<=y1/sy;k++){if(!k||Y(k*sy)<12||Y(k*sy)>H-12)continue;const tx=ay-6<30?ay+34:ay-6;c.fillText(num(k*sy,4),tx,Y(k*sy))}
+ for(let k=Math.ceil(y0/sy);k<=y1/sy;k++){if(!k||Y(k*sy)<30||Y(k*sy)>H-14)continue;const tx=ay-6<30?ay+34:ay-6;c.fillText(num(k*sy,4),tx,Y(k*sy))}
  // asymptotes (red, dashed, a little thicker so they show even on an axis)
  const red=css("--red");c.save();c.strokeStyle=red;c.fillStyle=red;c.lineWidth=3;c.setLineDash([9,7]);c.font="bold 14px 'Atkinson Hyperlegible',sans-serif";
- for(const v of cur.va||[]){const px=X(v);c.beginPath();c.moveTo(px,0);c.lineTo(px,H);c.stroke();c.textAlign="left";c.textBaseline="top";c.fillText("x = "+num(v),px+6,26)}
+ for(const v of cur.va||[]){const px=X(v);c.beginPath();c.moveTo(px,0);c.lineTo(px,H);c.stroke();c.textAlign="left";c.textBaseline="top";c.fillText("x = "+num(v),px+8,30)}
  for(const v of cur.ha||[]){const py=Y(v);c.beginPath();c.moveTo(0,py);c.lineTo(W,py);c.stroke();c.textAlign="left";c.textBaseline="bottom";c.fillText("y = "+num(v),8,py-6)}
  c.restore();
  // curve, split where it is undefined or jumps at an asymptote
