@@ -271,7 +271,7 @@ function draw(){
  c.textAlign="left";c.textBaseline="top";c.strokeText(fN,ay+10,4);c.fillText(fN,ay+10,4);c.restore();
  c.fillStyle=mut;c.font="13px 'Atkinson Hyperlegible',sans-serif";
  c.textAlign="center";c.textBaseline="top";
- for(let k=Math.ceil(x0/sx);k<=x1/sx;k++){if(!k)continue;const lab=cur.trig?fmtTrig(k*sx):num(k*sx,4);const ty=ax+5>H-18?ax-20:ax+5;c.fillText(lab,X(k*sx),ty)}
+ for(let k=Math.ceil(x0/sx);k<=x1/sx;k++){if(!k||X(k*sx)<16||X(k*sx)>W-16)continue;const lab=cur.trig?fmtTrig(k*sx):num(k*sx,4);const ty=ax+5>H-18?ax-20:ax+5;c.fillText(lab,X(k*sx),ty)}
  c.textAlign="right";c.textBaseline="middle";
  for(let k=Math.ceil(y0/sy);k<=y1/sy;k++){if(!k||Y(k*sy)<12||Y(k*sy)>H-12)continue;const tx=ay-6<30?ay+34:ay-6;c.fillText(num(k*sy,4),tx,Y(k*sy))}
  // asymptotes (red, dashed, a little thicker so they show even on an axis)
@@ -289,15 +289,16 @@ function draw(){
  c.strokeStyle=ink;c.lineWidth=2.5;c.lineJoin="round";
  for(const g of segs){c.beginPath();g.forEach(([px,qy],k)=>{const cy=Math.max(-H,Math.min(2*H,qy));k?c.lineTo(px,cy):c.moveTo(px,cy)});c.stroke()}
  // arrowheads where the curve keeps going past the edge of the graph
- const inside=q=>q[1]>=0&&q[1]<=H;
+ const inside=q=>q[1]>=0&&q[1]<=H,arrows=[];
  const tip=(g,k,dir)=>{let j=k,b=k;for(let n=0;n<14;n++){const nb=b-dir;if(nb<0||nb>=g.length||!inside(g[nb]))break;b=nb}
-  if(b===j)return;const ang=Math.atan2(g[j][1]-g[b][1],g[j][0]-g[b][0]);tri(Math.max(2,Math.min(W-2,g[j][0])),Math.max(2,Math.min(H-2,g[j][1])),ang,13,ink)};
+  if(b===j)return;const ang=Math.atan2(g[j][1]-g[b][1],g[j][0]-g[b][0]);arrows.push([Math.max(2,Math.min(W-2,g[j][0])),Math.max(2,Math.min(H-2,g[j][1])),ang])};
  for(const g of segs){for(let k=0;k<g.length;k++){if(!inside(g[k]))continue;
   const prev=g[k-1],next=g[k+1];
   const startRun=!prev||!inside(prev),endRun=!next||!inside(next);
   if(endRun&&((next&&!inside(next))||(!next&&g[k][2]===N)))tip(g,k,1);
   if(startRun&&((prev&&!inside(prev))||(!prev&&g[k][2]===0)))tip(g,k,-1);}}
- const fa=F(a);if(isNaN(fa))return;
+ const drawArrows=()=>arrows.forEach(([x,y,g])=>tri(x,y,g,13,ink));
+ const fa=F(a);if(isNaN(fa)){drawArrows();return}
  const h=hVal(),fq=F(a+h),m=(fq-fa)/h,t=tangentSlope();
  const line=(mm,dash,col,w)=>{c.save();c.setLineDash(dash);c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(X(x0),Y(fa+mm*(x0-a)));c.lineTo(X(x1),Y(fa+mm*(x1-a)));c.stroke();c.restore()};
  if(t.ok)line(t.m,[9,7],tan,2.5);
@@ -305,6 +306,7 @@ function draw(){
  const dot=(x,y,col,lab,dx)=>{c.fillStyle=col;c.beginPath();c.arc(X(x),Y(y),6,0,7);c.fill();c.strokeStyle=css("--bg");c.lineWidth=2;c.stroke();
   c.font="bold 16px 'Atkinson Hyperlegible',sans-serif";c.textBaseline="bottom";c.textAlign=dx>0?"left":"right";
   c.lineWidth=4;c.strokeText(lab,X(x)+dx,Y(y)-8);c.fillText(lab,X(x)+dx,Y(y)-8)};
+ drawArrows();
  if(!isNaN(fq))dot(a+h,fq,sec,"Q",h>0?10:-10);
  dot(a,fa,ink,"P",h>0?-10:10);
 }
