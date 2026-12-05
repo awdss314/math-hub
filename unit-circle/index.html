@@ -102,7 +102,7 @@
     .readout{margin-top:6px; padding-top:12px}
     .theta{font-family:var(--display); font-weight:700; font-size:30px; line-height:1.1}
     .theta small{display:block; font-family:var(--body); font-weight:400; font-size:15px; color:var(--graphite); margin-top:4px}
-    .pt{margin:10px 0; font-size:18px}
+    .pt{margin:10px 0; font-size:18px; line-height:2.4}
     .vals{list-style:none; margin:0; padding:0; display:grid; gap:6px}
     .vals li{display:grid; grid-template-columns:96px 70px 1fr; align-items:baseline; gap:8px; padding:6px 10px;
       border:2px solid transparent; border-radius:6px; font-variant-numeric:tabular-nums}
@@ -114,8 +114,10 @@
     .vals li[data-fn="sin"] b{color:var(--sin)}
     .vals li[data-fn="cos"] b{color:var(--cos)}
     .vals li[data-fn="tan"] b{color:var(--tan)}
-    .rad{white-space:nowrap}
-    .rc{border-top:.09em solid currentColor; padding:.06em .04em 0 .02em; margin-left:-.06em}
+    /* radical: the bar is the top border of the radicand, raised to meet the top of the √ */
+    .rad{display:inline-flex; align-items:baseline; white-space:nowrap}
+    .rc{display:inline-block; line-height:1; border-top:max(1.5px, .075em) solid currentColor;
+      padding:.04em .06em 0 .04em; margin-left:-.04em; position:relative; top:.02em}
     .frac{display:inline-flex; flex-direction:column; align-items:center; vertical-align:middle;
       font-size:.82em; line-height:1.15; margin:0 .12em}
     .frac > span{display:block; padding:0 .15em}
