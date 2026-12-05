@@ -1,0 +1,676 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>TVM Solver - Henderson Mathematics</title>
+  <meta name="description" content="Time value of money (TVM) solver for annuities, loans and investments. Works like the TI-84 TVM Solver." />
+  <link rel="icon" href="../grapher/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet" />
+  <style>
+    :root{
+      --paper:#fbfcfd;
+      --grid:#d9e8f1;
+      --grid-major:#bcd5e4;
+      --ink:#16233f;
+      --graphite:#4a5568;
+      --curve:#1f6fd1;
+      --red:#d6312b;
+      --green:#1d7a46;
+      --highlight:#fff3a8;
+      --display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+      --body:"Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    }
+    *{box-sizing:border-box}
+    html{-webkit-text-size-adjust:100%}
+    body{
+      margin:0; min-height:100vh;
+      font-family:var(--body); font-size:17px; line-height:1.45;
+      color:var(--ink); background-color:var(--paper);
+      background-image:
+        linear-gradient(var(--grid-major) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+        linear-gradient(var(--grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+      background-size:120px 120px,120px 120px,24px 24px,24px 24px;
+      background-position:-1px -1px;
+    }
+    .wrap{width:min(1120px, 100% - 32px); margin:0 auto; padding:28px 0 40px}
+    a{color:var(--curve)}
+    .crumb{font-weight:700; font-size:15px; text-decoration:none; color:var(--graphite)}
+    .crumb:hover{color:var(--ink); text-decoration:underline}
+    header{display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:12px 24px;
+      padding-bottom:16px; margin:8px 0 22px; border-bottom:3px solid var(--ink)}
+    h1{margin:0; font-family:var(--display); font-weight:800; font-size:clamp(36px,5.5vw,58px); line-height:.95; letter-spacing:-.03em}
+    .sub{margin:8px 0 0; color:var(--graphite)}
+    h2{margin:0 0 12px; font-family:var(--display); font-weight:700; font-size:22px; letter-spacing:-.01em}
+
+    .card{background:#fff; border:2px solid var(--ink); border-radius:6px; box-shadow:6px 6px 0 var(--ink); padding:20px}
+    .layout{display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,1fr); gap:24px; align-items:start}
+    .stack{display:grid; gap:24px}
+
+    /* ---------- examples ---------- */
+    .examples{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:16px}
+    .examples span{font-weight:700; font-size:15px; color:var(--graphite); margin-right:2px}
+
+    button{font-family:var(--body); font-weight:700; font-size:16px; color:var(--ink); cursor:pointer;
+      background:var(--paper); border:2px solid var(--ink); border-radius:4px; padding:7px 12px; min-height:40px;
+      transition:transform .1s ease, box-shadow .1s ease, background .15s ease}
+    button:hover{background:var(--highlight); transform:translate(-2px,-2px); box-shadow:3px 3px 0 var(--ink)}
+    button:active{transform:none; box-shadow:none}
+    button:focus-visible, input:focus-visible, select:focus-visible{outline:3px solid var(--red); outline-offset:2px}
+    button.chip{font-size:14px; min-height:34px; padding:4px 10px; border-radius:20px}
+    button.solve{background:var(--curve); border-color:var(--curve); color:#fff; min-width:86px}
+    button.solve:hover{background:var(--highlight); color:var(--ink); border-color:var(--ink)}
+    button.pm{min-width:40px; padding:7px 0; font-size:18px; line-height:1}
+    button.quiet{background:transparent}
+
+    /* ---------- solver rows ---------- */
+    .rows{display:grid; gap:8px}
+    .row{display:grid; grid-template-columns:minmax(0,1fr) 190px 86px; gap:10px; align-items:center;
+      padding:8px 10px; border-radius:6px; border:2px solid transparent; transition:background .3s}
+    .row.solved{background:var(--highlight); border-color:var(--ink)}
+    .row.solved .tag{display:inline-block}
+    .lab b{font-family:var(--display); font-size:22px; font-weight:800; letter-spacing:-.01em; margin-right:6px}
+    .lab small{display:block; color:var(--graphite); font-size:14px; line-height:1.25}
+    .tag{display:none; font-size:12px; font-weight:700; background:var(--ink); color:#fff; padding:1px 7px; border-radius:10px; vertical-align:3px}
+    .field{display:flex; gap:6px}
+    input[type=text], select{width:100%; min-width:0; font-family:var(--body); font-size:18px; color:var(--ink);
+      background:#fff; border:2px solid var(--ink); border-radius:4px; padding:7px 10px; min-height:40px}
+    input[type=text]{text-align:right; font-variant-numeric:tabular-nums}
+    input.bad{border-color:var(--red); background:#fdecea}
+    .row.sel{grid-template-columns:minmax(0,1fr) 276px}
+    .mode{display:flex; border:2px solid var(--ink); border-radius:4px; overflow:hidden}
+    .mode button{flex:1; border:0; border-radius:0; min-height:36px; box-shadow:none; transform:none}
+    .mode button+button{border-left:2px solid var(--ink)}
+    .mode button[aria-pressed=true]{background:var(--ink); color:#fff}
+    .divider{height:2px; background:var(--grid-major); margin:6px 0}
+
+    .msg{margin:14px 0 0; padding:10px 12px; border-radius:6px; border:2px solid var(--red); background:#fdecea; font-weight:700; display:none}
+    .msg.show{display:block}
+    .tools{display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; justify-content:space-between}
+
+    /* ---------- results ---------- */
+    .answer{font-family:var(--display); font-weight:800; font-size:clamp(30px,4vw,42px); letter-spacing:-.02em; line-height:1.05; margin:2px 0 6px}
+    .answer .v{color:var(--curve)}
+    .explain{margin:0 0 14px; color:var(--graphite)}
+    .stats{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:0 0 14px; padding:0; list-style:none}
+    .stats li{border:2px solid var(--ink); border-radius:6px; padding:8px 10px; background:var(--paper)}
+    .stats small{display:block; font-size:13px; color:var(--graphite); font-weight:700}
+    .stats strong{font-size:19px; font-variant-numeric:tabular-nums}
+    .chart{width:100%; height:auto; display:block; border:2px solid var(--ink); border-radius:6px; background:#fff}
+    .chart text{font-family:var(--body); font-size:12px; fill:var(--graphite)}
+    .chart .ttl{font-weight:700; fill:var(--ink); font-size:13px}
+    .empty{color:var(--graphite); margin:0}
+
+    /* ---------- sign guide ---------- */
+    .guide p{margin:0 0 10px}
+    .guide table{width:100%; border-collapse:collapse; font-size:15px; margin:4px 0 10px}
+    .guide th, .guide td{border:1px solid var(--grid-major); padding:6px 8px; text-align:left; vertical-align:top}
+    .guide th{background:var(--paper)}
+    .neg{color:var(--red); font-weight:700}
+    .pos{color:var(--green); font-weight:700}
+    .conv .mode button{white-space:nowrap; padding:6px 10px}
+    .conv{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:6px; font-size:15px}
+
+    /* ---------- schedule ---------- */
+    .schedhead{display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px}
+    .schedhead h2{margin:0}
+    .tablewrap{max-height:460px; overflow:auto; border:2px solid var(--ink); border-radius:6px}
+    table.sched{width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; font-size:15px}
+    table.sched th{position:sticky; top:0; background:var(--ink); color:#fff; text-align:right; padding:8px 10px; font-weight:700}
+    table.sched th:first-child, table.sched td:first-child{text-align:center}
+    table.sched td{text-align:right; padding:6px 10px; border-top:1px solid var(--grid)}
+    table.sched tr:nth-child(even) td{background:#f4f8fb}
+    table.sched tfoot td{font-weight:700; border-top:2px solid var(--ink); background:var(--paper)}
+
+    footer{margin-top:36px; padding-top:12px; border-top:1px solid var(--grid-major); font-size:15px; color:var(--graphite);
+      display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px}
+
+    @media (max-width:900px){ .layout{grid-template-columns:1fr} }
+    @media (max-width:520px){
+      body{font-size:16px}
+      .card{padding:14px; box-shadow:4px 4px 0 var(--ink)}
+      .row{grid-template-columns:1fr auto; padding:8px 6px}
+      .row .field{grid-column:1 / -1; grid-row:2}
+      .row .solve{grid-column:2; grid-row:1; min-width:72px; min-height:34px; padding:4px 10px}
+      .row.sel{grid-template-columns:1fr}
+      .stats{gap:6px}
+      .stats li{padding:6px 7px}
+      .stats small{font-size:11px}
+      .stats strong{font-size:15px}
+      table.sched{font-size:13px}
+      table.sched th, table.sched td{padding:6px 5px}
+    }
+    @media print{
+      body{background:#fff}
+      .card{box-shadow:none}
+      .examples, .tools, button.solve, button.pm, .crumb, .schedhead button{display:none}
+      .tablewrap{max-height:none; overflow:visible}
+    }
+    @media (prefers-reduced-motion:reduce){ button, .row{transition:none} }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <a class="crumb" href="../">← Henderson Mathematics</a>
+  <header>
+    <div>
+      <h1>TVM Solver</h1>
+      <p class="sub">Time value of money: annuities, loans, mortgages and investments. Works like the TI-84.</p>
+    </div>
+  </header>
+
+  <div class="layout">
+    <section class="card" aria-labelledby="h-solver">
+      <h2 id="h-solver">Enter four values, then solve for the fifth</h2>
+      <div class="examples">
+        <span>Try an example:</span>
+        <button class="chip" data-ex="save">Savings plan</button>
+        <button class="chip" data-ex="lump">Lump sum</button>
+        <button class="chip" data-ex="car">Car loan</button>
+        <button class="chip" data-ex="mort">Mortgage</button>
+      </div>
+
+      <div class="rows">
+        <div class="row" id="row-N">
+          <label class="lab" for="N"><b>N</b><span class="tag">solved</span><small>Total number of payments</small></label>
+          <div class="field"><input type="text" id="N" inputmode="decimal" autocomplete="off" /></div>
+          <button class="solve" data-solve="N">Solve</button>
+        </div>
+        <div class="row" id="row-I">
+          <label class="lab" for="I"><b>I%</b><span class="tag">solved</span><small>Annual interest rate, as a percent</small></label>
+          <div class="field"><input type="text" id="I" inputmode="decimal" autocomplete="off" /></div>
+          <button class="solve" data-solve="I">Solve</button>
+        </div>
+        <div class="row" id="row-PV">
+          <label class="lab" for="PV"><b>PV</b><span class="tag">solved</span><small>Present value: the amount at the start</small></label>
+          <div class="field"><button class="pm" data-pm="PV" title="Change sign" aria-label="Change the sign of PV">±</button><input type="text" id="PV" inputmode="decimal" autocomplete="off" /></div>
+          <button class="solve" data-solve="PV">Solve</button>
+        </div>
+        <div class="row" id="row-PMT">
+          <label class="lab" for="PMT"><b>PMT</b><span class="tag">solved</span><small>Regular payment or deposit</small></label>
+          <div class="field"><button class="pm" data-pm="PMT" title="Change sign" aria-label="Change the sign of PMT">±</button><input type="text" id="PMT" inputmode="decimal" autocomplete="off" /></div>
+          <button class="solve" data-solve="PMT">Solve</button>
+        </div>
+        <div class="row" id="row-FV">
+          <label class="lab" for="FV"><b>FV</b><span class="tag">solved</span><small>Future value: the amount at the end</small></label>
+          <div class="field"><button class="pm" data-pm="FV" title="Change sign" aria-label="Change the sign of FV">±</button><input type="text" id="FV" inputmode="decimal" autocomplete="off" /></div>
+          <button class="solve" data-solve="FV">Solve</button>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="row sel">
+          <label class="lab" for="PY"><b>P/Y</b><small>Payments per year</small></label>
+          <select id="PY"></select>
+        </div>
+        <div class="row sel">
+          <label class="lab" for="CY"><b>C/Y</b><small>Compounding periods per year</small></label>
+          <select id="CY"></select>
+        </div>
+        <div class="row sel">
+          <span class="lab"><b>PMT:</b><small>Payments at the end or the beginning of each period</small></span>
+          <div class="mode" role="group" aria-label="Payment timing">
+            <button id="m-end" aria-pressed="true">END</button>
+            <button id="m-begin" aria-pressed="false">BEGIN</button>
+          </div>
+        </div>
+      </div>
+
+      <p class="msg" id="msg" role="alert"></p>
+
+      <div class="tools">
+        <button class="quiet" id="clear">Clear all</button>
+        <button class="quiet" id="share" title="Copy a link to this exact problem">Copy link to this problem</button>
+      </div>
+    </section>
+
+    <div class="stack">
+      <section class="card" aria-labelledby="h-res" aria-live="polite">
+        <h2 id="h-res">Result</h2>
+        <div id="result"><p class="empty">Fill in four of N, I%, PV, PMT and FV, then press <b>Solve</b> beside the one you want.</p></div>
+      </section>
+
+      <section class="card guide" aria-labelledby="h-signs">
+        <h2 id="h-signs">Watch the signs</h2>
+        <div id="guide"></div>
+        <div class="conv">
+          <span>Sign rule:</span>
+          <div class="mode" role="group" aria-label="Sign rule">
+            <button id="c-ti" aria-pressed="true">TI-84 (cash flow)</button>
+            <button id="c-bal" aria-pressed="false">Account balance</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <section class="card" id="schedcard" style="margin-top:24px; display:none" aria-labelledby="h-sched">
+    <div class="schedhead">
+      <h2 id="h-sched">Payment schedule</h2>
+      <div class="mode" role="group" aria-label="Schedule view">
+        <button id="v-pay" aria-pressed="true">Each payment</button>
+        <button id="v-year" aria-pressed="false">Each year</button>
+      </div>
+    </div>
+    <div class="tablewrap"><table class="sched" id="sched"></table></div>
+  </section>
+
+  <footer>
+    <span>Henderson Mathematics</span>
+    <span>Mr. Bossé</span>
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var FREQ = [[1,"Annually"],[2,"Semi-annually"],[4,"Quarterly"],[6,"Every 2 months"],[12,"Monthly"],[24,"Semi-monthly"],[26,"Bi-weekly"],[52,"Weekly"],[365,"Daily"]];
+  var KEYS = ["N","I","PV","PMT","FV"];
+  var state = { begin:false, conv:"ti", view:"pay", solved:null };
+
+  try { var saved = localStorage.getItem("tvm-conv"); if (saved === "bal") state.conv = "bal"; } catch(e) {}
+
+  ["PY","CY"].forEach(function(id){
+    FREQ.forEach(function(f){
+      var o = document.createElement("option"); o.value = f[0]; o.textContent = f[1] + " (" + f[0] + ")"; $(id).appendChild(o);
+    });
+    $(id).value = "12";
+  });
+  // Like the TI-84: changing P/Y sets C/Y to match. C/Y can then be changed on its own.
+  $("PY").addEventListener("change", function(){ $("CY").value = $("PY").value; clearSolved(); });
+  $("CY").addEventListener("change", clearSolved);
+
+  /* ---------- number helpers ---------- */
+  function parse(id){
+    var s = $(id).value.replace(/[\s,$%]/g, "").replace(/[−–]/g, "-");
+    if (s === "" || s === "-") return null;
+    var v = Number(s);
+    return isFinite(v) ? v : NaN;
+  }
+  function money(v){
+    var s = Math.abs(v).toLocaleString("en-CA", {minimumFractionDigits:2, maximumFractionDigits:2});
+    return (v < -0.004 ? "−$" : "$") + s;
+  }
+  function plain(v, d){ return (Math.round(v * Math.pow(10,d)) / Math.pow(10,d)).toString(); }
+  function fmtInput(key, v){
+    if (key === "N") return plain(v, 4);
+    if (key === "I") return plain(v, 4);
+    return (Math.round(v * 100) / 100).toFixed(2);
+  }
+
+  /* ---------- the maths (TI-84 cash-flow form) ----------
+     i  = rate per payment period = (1 + I/(100·C/Y))^(C/Y ÷ P/Y) − 1
+     0  = PV(1+i)^N + PMT·(1 + i·k)·((1+i)^N − 1)/i + FV      k = 1 for BEGIN, 0 for END */
+  function rate(I, PY, CY){ return Math.pow(1 + I/100/CY, CY/PY) - 1; }
+  function annualFromRate(i, PY, CY){ return 100 * CY * (Math.pow(1 + i, PY/CY) - 1); }
+  function f(N, i, PV, PMT, FV, k){
+    if (Math.abs(i) < 1e-12) return PV + PMT*N + FV;
+    var A = Math.pow(1+i, N);
+    return PV*A + PMT*(1+i*k)*(A-1)/i + FV;
+  }
+  function solve(key, v, PY, CY, k){
+    var i = v.I == null ? null : rate(v.I, PY, CY);
+    var A, G, small = i != null && Math.abs(i) < 1e-12;
+    switch (key){
+      case "FV":
+        if (small) return -(v.PV + v.PMT*v.N);
+        A = Math.pow(1+i, v.N); G = 1 + i*k;
+        return -(v.PV*A + v.PMT*G*(A-1)/i);
+      case "PV":
+        if (small) return -(v.FV + v.PMT*v.N);
+        A = Math.pow(1+i, v.N); G = 1 + i*k;
+        return -(v.FV + v.PMT*G*(A-1)/i) / A;
+      case "PMT":
+        if (v.N === 0) throw "N can't be 0 when solving for PMT.";
+        if (small) return -(v.PV + v.FV) / v.N;
+        A = Math.pow(1+i, v.N); G = 1 + i*k;
+        return -(v.PV*A + v.FV) * i / (G*(A-1));
+      case "N":
+        if (small){
+          if (v.PMT === 0) throw "With 0% interest and no payment, the money never changes. Check your values.";
+          return -(v.PV + v.FV) / v.PMT;
+        }
+        G = 1 + i*k;
+        var top = v.PMT*G - v.FV*i, bot = v.PMT*G + v.PV*i;
+        if (bot === 0 || top / bot <= 0) throw "No answer for N. Check the signs: money you pay out is negative and money you receive is positive.";
+        return Math.log(top / bot) / Math.log(1+i);
+      case "I":
+        return solveRate(v, PY, CY, k);
+    }
+  }
+  function solveRate(v, PY, CY, k){
+    var g = function(i){ return f(v.N, i, v.PV, v.PMT, v.FV, k); };
+    // Find a sign change on a grid of per-period rates, then bisect it. Avoids the wandering of plain Newton's method.
+    var grid = [], x;
+    for (x = -0.99; x < 0; x += 0.01) grid.push(x);
+    for (x = 0; x <= 0.05; x += 0.0005) grid.push(x);
+    for (x = 0.05; x <= 2; x += 0.01) grid.push(x);
+    var best = null, prev = grid[0], gp = g(prev);
+    for (var n = 1; n < grid.length; n++){
+      var cur = grid[n], gc = g(cur);
+      if (isFinite(gp) && isFinite(gc) && (gp === 0 || gp*gc < 0)){
+        var lo = prev, hi = cur, glo = gp;
+        for (var it = 0; it < 200; it++){
+          var mid = (lo + hi) / 2, gm = g(mid);
+          if (glo * gm <= 0) hi = mid; else { lo = mid; glo = gm; }
+        }
+        var root = (lo + hi) / 2;
+        if (best === null || Math.abs(root) < Math.abs(best) || root >= 0 && best < 0) best = root;
+        if (root >= 0) break;
+      }
+      prev = cur; gp = gc;
+    }
+    if (best === null) throw "No interest rate works with these values. Check the signs: money you pay out is negative and money you receive is positive.";
+    return annualFromRate(best, PY, CY);
+  }
+
+  /* ---------- sign conventions ----------
+     TI-84: money you pay out is negative, money you receive is positive.
+     Account balance: FV = PV(1+i)^N + PMT·s. Deposits and savings are positive, debt is negative.
+     Going from one to the other flips the signs of PV and PMT; FV stays the same. */
+  function toTI(v){
+    if (state.conv === "bal"){ if (v.PV != null) v.PV = -v.PV; if (v.PMT != null) v.PMT = -v.PMT; }
+    return v;
+  }
+  function fromTI(key, x){ return (state.conv === "bal" && (key === "PV" || key === "PMT")) ? -x : x; }
+
+  /* ---------- solving from the page ---------- */
+  function read(){
+    var v = {}; KEYS.forEach(function(k){ v[k] = parse(k); });
+    return v;
+  }
+  function showMsg(t){ $("msg").textContent = t; $("msg").classList.toggle("show", !!t); }
+  function clearSolved(){
+    KEYS.forEach(function(k){ $("row-" + k).classList.remove("solved"); });
+    state.solved = null;
+  }
+
+  function doSolve(key){
+    showMsg("");
+    KEYS.forEach(function(k){ $(k).classList.remove("bad"); });
+    var v = read(), missing = [];
+    KEYS.forEach(function(k){
+      if (k === key) return;
+      if (v[k] === null) missing.push(k === "I" ? "I%" : k);
+      else if (isNaN(v[k])) { $(k).classList.add("bad"); missing.push((k === "I" ? "I%" : k) + " (not a number)"); }
+    });
+    if (missing.length){ showMsg("Enter a value for " + missing.join(", ") + " first. Use 0 if there is none."); return; }
+    if (key !== "N" && v.N < 0){ showMsg("N must be positive."); $("N").classList.add("bad"); return; }
+    var PY = +$("PY").value, CY = +$("CY").value, k = state.begin ? 1 : 0;
+    var x;
+    try { x = solve(key, toTI(v), PY, CY, k); }
+    catch(err){ showMsg(String(err)); return; }
+    if (!isFinite(x)){ showMsg("No answer with these values. Check that they make sense together."); return; }
+    x = fromTI(key, x);
+    $(key).value = fmtInput(key, x);
+    clearSolved();
+    state.solved = key;
+    $("row-" + key).classList.add("solved");
+    render();
+  }
+
+  /* ---------- results, chart and schedule ---------- */
+  function schedule(v, PY, CY, k){
+    var i = rate(v.I, PY, CY), rows = [], B = v.PV, n = Math.ceil(v.N - 1e-9), totI = 0, totP = 0;
+    for (var p = 1; p <= n && p <= 5000; p++){
+      var start = B, pay = v.PMT;
+      if (p > v.N + 1e-9) break;
+      var int;
+      if (k){ B += pay; int = B * i; B += int; }
+      else { int = B * i; B += int + pay; }
+      totI += int; totP += pay;
+      rows.push({p:p, start:start, pay:pay, int:int, end:B});
+    }
+    return {rows:rows, totI:totI, totP:totP};
+  }
+
+  function render(){
+    var v = read(), PY = +$("PY").value, CY = +$("CY").value, k = state.begin ? 1 : 0;
+    if (!state.solved || KEYS.some(function(x){ return v[x] === null || isNaN(v[x]); })){
+      $("schedcard").style.display = "none"; return;
+    }
+    var key = state.solved, ti = toTI(Object.assign({}, v));
+    var names = {N:"N", I:"I%", PV:"PV", PMT:"PMT", FV:"FV"};
+    var shown;
+    if (key === "N") shown = plain(v.N, 4);
+    else if (key === "I") shown = plain(v.I, 4) + "%";
+    else shown = money(v[key]);
+
+    var perYear = FREQ.filter(function(f){ return f[0] === PY; })[0];
+    var unit = perYear ? perYear[1].toLowerCase() : "per period";
+    var years = v.N / PY;
+    var explain = "";
+    if (key === "N"){
+      var whole = Math.ceil(v.N - 1e-6);
+      explain = "That is about " + plain(years, 2) + " years of " + (perYear ? perYear[1].toLowerCase() : "") + " payments." +
+        (Math.abs(v.N - Math.round(v.N)) > 1e-6 ? " Since N isn't a whole number, it takes " + whole + " payments, and the last one is smaller." : "");
+    } else if (key === "I"){
+      explain = "Annual rate, compounded " + compName(CY) + ".";
+    } else {
+      explain = plain(years, 2) + " years, " + compName(CY) + " compounding, " + (state.begin ? "payments at the beginning of each period." : "payments at the end of each period.");
+    }
+
+    var totalPay = Math.abs(v.PMT) * v.N;
+    var sum = ti.PV + ti.PMT * v.N + ti.FV;   // net cash flow = interest
+    var html = '<div class="answer">' + names[key] + ' = <span class="v">' + shown + '</span></div>' +
+      '<p class="explain">' + explain + '</p>' +
+      '<ul class="stats">' +
+        '<li><small>Total of payments</small><strong>' + money(totalPay) + '</strong></li>' +
+        '<li><small>Total interest</small><strong>' + money(Math.abs(sum)) + '</strong></li>' +
+        '<li><small>Rate per payment</small><strong>' + plain(rate(v.I, PY, CY) * 100, 4) + '%</strong></li>' +
+      '</ul>';
+
+    var sch = (v.N > 0 && v.N <= 5000) ? schedule(ti, PY, CY, k) : null;
+    if (sch && sch.rows.length) html += chart(ti, sch);
+    $("result").innerHTML = html;
+
+    if (sch && sch.rows.length){ $("schedcard").style.display = ""; table(sch, PY); }
+    else $("schedcard").style.display = "none";
+  }
+  function compName(CY){
+    var f = FREQ.filter(function(x){ return x[0] === CY; })[0];
+    return f ? f[1].toLowerCase() : CY + " times a year";
+  }
+
+  function chart(v, sch){
+    // Balance (in the account-value sense: positive = money you have or owe) over time
+    var W = 560, H = 230, L = 64, R = 14, T = 28, Bm = 34;
+    var sign = (Math.abs(v.PV) > 1e-9 ? (v.PV < 0 ? -1 : 1) : (v.PMT < 0 ? -1 : 1));
+    var pts = [[0, v.PV * sign]].concat(sch.rows.map(function(r){ return [r.p, r.end * sign]; }));
+    var xmax = pts[pts.length-1][0] || 1;
+    var ys = pts.map(function(p){ return p[1]; });
+    var ymin = Math.min(0, Math.min.apply(null, ys)), ymax = Math.max(0, Math.max.apply(null, ys));
+    if (ymax - ymin < 1) ymax = ymin + 1;
+    var step = niceStep((ymax - ymin) / 4);
+    ymin = Math.floor(ymin / step) * step; ymax = Math.ceil(ymax / step) * step;
+    var X = function(x){ return L + (W - L - R) * x / xmax; };
+    var Y = function(y){ return T + (H - T - Bm) * (1 - (y - ymin) / (ymax - ymin)); };
+    var s = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Graph of the balance after each payment">';
+    s += '<text class="ttl" x="' + L + '" y="18">Balance after each payment</text>';
+    for (var y = ymin; y <= ymax + step/2; y += step){
+      s += '<line x1="' + L + '" x2="' + (W-R) + '" y1="' + Y(y) + '" y2="' + Y(y) + '" stroke="' + (Math.abs(y) < step/2 ? '#16233f' : '#d9e8f1') + '" stroke-width="' + (Math.abs(y) < step/2 ? 1.5 : 1) + '"/>';
+      s += '<text x="' + (L-6) + '" y="' + (Y(y)+4) + '" text-anchor="end">' + shortMoney(y) + '</text>';
+    }
+    var xs = niceStep(xmax / 5);
+    for (var x = 0; x <= xmax + 1e-9; x += xs){
+      s += '<text x="' + X(x) + '" y="' + (H-12) + '" text-anchor="middle">' + plain(x, 0) + '</text>';
+    }
+    var d = pts.map(function(p, n){ return (n ? "L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1); }).join(" ");
+    s += '<path d="' + d + '" fill="none" stroke="#1f6fd1" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>';
+    var last = pts[pts.length-1];
+    s += '<circle cx="' + X(0) + '" cy="' + Y(pts[0][1]) + '" r="4" fill="#fff" stroke="#1f6fd1" stroke-width="2.5"/>';
+    s += '<circle cx="' + X(last[0]) + '" cy="' + Y(last[1]) + '" r="4" fill="#fff" stroke="#1f6fd1" stroke-width="2.5"/>';
+    return s + '</svg>';
+  }
+  function niceStep(raw){
+    if (raw <= 0) return 1;
+    var p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p;
+    return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p;
+  }
+  function shortMoney(y){
+    var a = Math.abs(y), sgn = y < 0 ? "−" : "";
+    if (a >= 1e6) return sgn + "$" + plain(a/1e6, 2) + "M";
+    if (a >= 1e3) return sgn + "$" + plain(a/1e3, 1) + "k";
+    return sgn + "$" + plain(a, 0);
+  }
+
+  function table(sch, PY){
+    var rows = sch.rows, out = [];
+    var head = state.view === "year"
+      ? "<thead><tr><th>Year</th><th>Payments</th><th>Interest</th><th>Balance at end</th></tr></thead>"
+      : "<thead><tr><th>#</th><th>Payment</th><th>Interest</th><th>Balance</th></tr></thead>";
+    var sgnBal = (Math.abs(rows[0].start) > 1e-9 ? (rows[0].start < 0 ? -1 : 1) : (rows[0].pay < 0 ? -1 : 1));
+    if (state.view === "year"){
+      for (var s = 0; s < rows.length; s += PY){
+        var chunk = rows.slice(s, s + PY), pay = 0, int = 0;
+        chunk.forEach(function(r){ pay += r.pay; int += r.int; });
+        out.push("<tr><td>" + (s/PY + 1) + "</td><td>" + money(Math.abs(pay)) + "</td><td>" + money(Math.abs(int)) + "</td><td>" + money(chunk[chunk.length-1].end * sgnBal) + "</td></tr>");
+      }
+    } else {
+      rows.forEach(function(r){
+        out.push("<tr><td>" + r.p + "</td><td>" + money(Math.abs(r.pay)) + "</td><td>" + money(Math.abs(r.int)) + "</td><td>" + money(r.end * sgnBal) + "</td></tr>");
+      });
+    }
+    var foot = "<tfoot><tr><td>Total</td><td>" + money(Math.abs(sch.totP)) + "</td><td>" + money(Math.abs(sch.totI)) + "</td><td></td></tr></tfoot>";
+    $("sched").innerHTML = head + "<tbody>" + out.join("") + "</tbody>" + foot;
+  }
+
+  /* ---------- sign guide ---------- */
+  function guide(){
+    var ti = state.conv === "ti";
+    var P = function(t){ return '<span class="pos">' + t + '</span>'; }, M = function(t){ return '<span class="neg">' + t + '</span>'; };
+    $("guide").innerHTML = ti
+      ? '<p>Think about the money from <b>your</b> point of view. Money you pay out is ' + M("negative") + '. Money you receive is ' + P("positive") + '. This matches the TVM Solver on a TI-83 or TI-84.</p>' +
+        '<table><tr><th></th><th>PV</th><th>PMT</th><th>FV</th></tr>' +
+        '<tr><th>Saving or investing</th><td>' + M("−") + ' or 0 (you deposit it)</td><td>' + M("−") + ' (you deposit)</td><td>' + P("+") + ' (you get it back)</td></tr>' +
+        '<tr><th>Loan or mortgage</th><td>' + P("+") + ' (you receive the loan)</td><td>' + M("−") + ' (you pay)</td><td>0 when paid off</td></tr>' +
+        '<tr><th>Withdrawing from savings</th><td>' + M("−") + ' (you deposit it)</td><td>' + P("+") + ' (you receive)</td><td>0 when used up</td></tr></table>'
+      : '<p>Think about the account balance. Money in the account is ' + P("positive") + '. Money you owe is ' + M("negative") + '. Deposits and loan payments are ' + P("positive") + ' because they add to the balance.</p>' +
+        '<table><tr><th></th><th>PV</th><th>PMT</th><th>FV</th></tr>' +
+        '<tr><th>Saving or investing</th><td>' + P("+") + ' or 0</td><td>' + P("+") + ' (deposits)</td><td>' + P("+") + '</td></tr>' +
+        '<tr><th>Loan or mortgage</th><td>' + M("−") + ' (debt)</td><td>' + P("+") + ' (payments)</td><td>0 when paid off</td></tr>' +
+        '<tr><th>Withdrawing from savings</th><td>' + P("+") + '</td><td>' + M("−") + ' (withdrawals)</td><td>0 when used up</td></tr></table>';
+    $("c-ti").setAttribute("aria-pressed", ti);
+    $("c-bal").setAttribute("aria-pressed", !ti);
+  }
+  function setConv(c){
+    if (c === state.conv) return;
+    // Switching rules flips the signs of PV and PMT so the problem stays the same.
+    ["PV","PMT"].forEach(function(k){
+      var x = parse(k);
+      if (x !== null && !isNaN(x) && x !== 0) $(k).value = fmtInput(k, -x);
+    });
+    state.conv = c;
+    try { localStorage.setItem("tvm-conv", c); } catch(e) {}
+    guide(); render();
+  }
+
+  /* ---------- examples (written in TI-84 signs) ---------- */
+  var EX = {
+    save:{N:120, I:4.5, PV:0, PMT:-200, FV:null, PY:12, CY:12, begin:false, solve:"FV"},
+    lump:{N:32, I:3, PV:-5000, PMT:0, FV:null, PY:4, CY:4, begin:false, solve:"FV"},
+    car:{N:60, I:6.9, PV:25000, PMT:null, FV:0, PY:12, CY:12, begin:false, solve:"PMT"},
+    mort:{N:300, I:5.2, PV:400000, PMT:null, FV:0, PY:12, CY:2, begin:false, solve:"PMT"}
+  };
+  function load(e){
+    KEYS.forEach(function(k){
+      var x = e[k];
+      if (x != null && (k === "PV" || k === "PMT") && state.conv === "bal" && x !== 0) x = -x;
+      $(k).value = x == null ? "" : String(x);
+    });
+    $("PY").value = String(e.PY); $("CY").value = String(e.CY);
+    setBegin(e.begin);
+    doSolve(e.solve);
+  }
+
+  function setBegin(b){
+    state.begin = b;
+    $("m-end").setAttribute("aria-pressed", !b);
+    $("m-begin").setAttribute("aria-pressed", b);
+  }
+
+  /* ---------- link to a problem ---------- */
+  function writeHash(){
+    var p = [];
+    KEYS.forEach(function(k){ if ($(k).value.trim() !== "") p.push(k + "=" + encodeURIComponent($(k).value.trim())); });
+    p.push("PY=" + $("PY").value, "CY=" + $("CY").value);
+    if (state.begin) p.push("BEGIN=1");
+    if (state.conv === "bal") p.push("sign=bal");
+    if (state.solved) p.push("solve=" + state.solved);
+    return location.href.split("#")[0] + "#" + p.join("&");
+  }
+  function readHash(){
+    if (!location.hash || location.hash.length < 2) return false;
+    var q = {};
+    location.hash.slice(1).split("&").forEach(function(s){ var a = s.split("="); q[a[0]] = decodeURIComponent(a[1] || ""); });
+    if (q.sign === "bal") state.conv = "bal"; else if (q.sign === undefined && "PY" in q) state.conv = "ti";
+    KEYS.forEach(function(k){ if (q[k] !== undefined) $(k).value = q[k]; });
+    if (q.PY) $("PY").value = q.PY;
+    if (q.CY) $("CY").value = q.CY;
+    setBegin(q.BEGIN === "1");
+    guide();
+    if (q.solve && KEYS.indexOf(q.solve) >= 0) doSolve(q.solve);
+    return true;
+  }
+
+  /* ---------- wiring ---------- */
+  document.querySelectorAll("[data-solve]").forEach(function(b){
+    b.addEventListener("click", function(){ doSolve(b.getAttribute("data-solve")); });
+  });
+  document.querySelectorAll("[data-pm]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var id = b.getAttribute("data-pm"), s = $(id).value.trim();
+      $(id).value = s === "" ? "-" : (s.charAt(0) === "-" ? s.slice(1) : "-" + s);
+      $(id).focus(); onEdit(id);
+    });
+  });
+  document.querySelectorAll("[data-ex]").forEach(function(b){
+    b.addEventListener("click", function(){ load(EX[b.getAttribute("data-ex")]); });
+  });
+  function onEdit(id){
+    $(id).classList.remove("bad");
+    if (state.solved === id) clearSolved();
+    if (state.solved) render(); // keep the summary in step when other values change
+  }
+  KEYS.forEach(function(k){
+    $(k).addEventListener("input", function(){ onEdit(k); });
+    $(k).addEventListener("keydown", function(e){
+      if (e.key === "Enter"){ // Enter in an empty box solves for that box
+        e.preventDefault();
+        var empty = KEYS.filter(function(x){ return $(x).value.trim() === ""; });
+        doSolve($(k).value.trim() === "" ? k : (empty.length === 1 ? empty[0] : k));
+      }
+    });
+  });
+  $("m-end").addEventListener("click", function(){ setBegin(false); render(); });
+  $("m-begin").addEventListener("click", function(){ setBegin(true); render(); });
+  $("c-ti").addEventListener("click", function(){ setConv("ti"); });
+  $("c-bal").addEventListener("click", function(){ setConv("bal"); });
+  $("v-pay").addEventListener("click", function(){ state.view = "pay"; $("v-pay").setAttribute("aria-pressed", true); $("v-year").setAttribute("aria-pressed", false); render(); });
+  $("v-year").addEventListener("click", function(){ state.view = "year"; $("v-pay").setAttribute("aria-pressed", false); $("v-year").setAttribute("aria-pressed", true); render(); });
+  $("clear").addEventListener("click", function(){
+    KEYS.forEach(function(k){ $(k).value = ""; $(k).classList.remove("bad"); });
+    $("PY").value = "12"; $("CY").value = "12"; setBegin(false); clearSolved(); showMsg("");
+    $("result").innerHTML = '<p class="empty">Fill in four of N, I%, PV, PMT and FV, then press <b>Solve</b> beside the one you want.</p>';
+    $("schedcard").style.display = "none";
+    history.replaceState(null, "", location.pathname);
+  });
+  $("share").addEventListener("click", function(){
+    var url = writeHash(), btn = $("share");
+    history.replaceState(null, "", url);
+    var done = function(){ btn.textContent = "Link copied"; setTimeout(function(){ btn.textContent = "Copy link to this problem"; }, 1800); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, function(){ prompt("Copy this link:", url); });
+    else prompt("Copy this link:", url);
+  });
+
+  guide();
+  if (!readHash()) load(EX.save);
+})();
+</script>
+</body>
+</html>
