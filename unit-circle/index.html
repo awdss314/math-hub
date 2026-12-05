@@ -114,6 +114,8 @@
     .vals li[data-fn="sin"] b{color:var(--sin)}
     .vals li[data-fn="cos"] b{color:var(--cos)}
     .vals li[data-fn="tan"] b{color:var(--tan)}
+    .rad{white-space:nowrap}
+    .rc{border-top:.09em solid currentColor; padding:.06em .04em 0 .02em; margin-left:-.06em}
     .quad{margin:12px 0 0; padding:8px 12px; border-left:4px solid var(--ink); background:var(--paper); font-size:16px}
 
 
@@ -324,13 +326,46 @@
     ctx.font = (bold ? '700 ' : '') + size + 'px ' + FONT;
     ctx.textAlign = align; ctx.textBaseline = base;
     // keep every label inside the canvas (matters on small phone screens)
-    const tw = ctx.measureText(txt).width, cw = ctx.canvas.clientWidth;
+    const tw = ctx.measureText(txt).width + (txt.match(/√/g) || []).length, cw = ctx.canvas.clientWidth;
     const left = align === 'left' ? x : align === 'right' ? x - tw : x - tw / 2;
     x += Math.max(0, 2 - left) - Math.max(0, left + tw - (cw - 2));
     ctx.lineJoin = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = '#fff';
-    ctx.strokeText(txt, x, y);
-    ctx.fillStyle = color; ctx.fillText(txt, x, y);
+    if (!txt.includes('√')){
+      ctx.strokeText(txt, x, y);
+      ctx.fillStyle = color; ctx.fillText(txt, x, y);
+      return;
+    }
+    // radicals: draw piece by piece so a bar can run over the whole radicand
+    const pieces = txt.split(/(√\d+)/).filter(Boolean);
+    let cx = x - (align === 'left' ? 0 : align === 'right' ? tw : tw / 2);
+    ctx.textAlign = 'left';
+    const bars = [];
+    for (const pc of pieces){
+      if (pc[0] === '√'){
+        const rw = ctx.measureText('√').width, num = pc.slice(1), nw = ctx.measureText(num).width;
+        ctx.strokeText('√', cx, y); ctx.strokeText(num, cx + rw, y);
+        const m = ctx.measureText('√');
+        bars.push([cx + rw * .82, cx + rw + nw + 1, y - m.actualBoundingBoxAscent + Math.max(1, size * .06)]);
+        cx += rw + nw + 1;
+      } else { ctx.strokeText(pc, cx, y); cx += ctx.measureText(pc).width; }
+    }
+    cx = x - (align === 'left' ? 0 : align === 'right' ? tw : tw / 2);
+    ctx.fillStyle = color;
+    for (const pc of pieces){
+      if (pc[0] === '√'){
+        const rw = ctx.measureText('√').width, num = pc.slice(1);
+        ctx.fillText('√', cx, y); ctx.fillText(num, cx + rw, y);
+        cx += rw + ctx.measureText(num).width + 1;
+      } else { ctx.fillText(pc, cx, y); cx += ctx.measureText(pc).width; }
+    }
+    const lw = Math.max(1.2, size * .08);
+    for (const [a, b, yy] of bars){
+      ctx.beginPath(); ctx.moveTo(a, yy); ctx.lineTo(b, yy); ctx.lineCap = 'butt';
+      ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.stroke();
+    }
   }
+  // HTML version: put a bar over the number under each radical
+  const radHTML = t => String(t).replace(/√(\d+)/g, '<span class="rad">√<span class="rc">$1</span></span>');
   function arrowHead(ctx, x, y, ang, size, color){
     ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
     ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-size, -size * .55); ctx.lineTo(-size, size * .55); ctx.closePath();
@@ -617,10 +652,10 @@
       }
       return fmt(num, 4);
     };
-    $('sinOut').innerHTML = show('sin', v.sin);
-    $('cosOut').innerHTML = show('cos', v.cos);
-    $('tanOut').innerHTML = show('tan', v.tan);
-    $('ptOut').innerHTML = 'P(x, y) = (' + (ex ? ex.cos : fmt(v.cos, 4)) + ', ' + (ex ? ex.sin : fmt(v.sin, 4)) + ')' + '<span class="small">  r = 1</span>';
+    $('sinOut').innerHTML = radHTML(show('sin', v.sin));
+    $('cosOut').innerHTML = radHTML(show('cos', v.cos));
+    $('tanOut').innerHTML = radHTML(show('tan', v.tan));
+    $('ptOut').innerHTML = radHTML('P(x, y) = (' + (ex ? ex.cos : fmt(v.cos, 4)) + ', ' + (ex ? ex.sin : fmt(v.sin, 4)) + ')' + '<span class="small">  r = 1</span>');
     document.querySelectorAll('.vals li').forEach(li => li.classList.toggle('on', li.dataset.fn === S.fn));
 
     const r = norm(S.theta);
