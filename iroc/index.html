@@ -220,9 +220,9 @@ function render(){
   L.push(`${lab} = <span class="frac"><span>${f2} − ${f1.startsWith("−")?"("+f1+")":f1}</span><span>${x2S} − ${aS.startsWith("−")?"("+aS+")":aS}</span></span>`);
   L.push(`${lab} = <span class="frac"><span>${dy}</span><span>${dx}</span></span>`);
   L.push(`${lab} = ${num(m,dp)}`);
-  if(tiny)L.push(`∴ the slope of the tangent at x = ${aS} is about ${num(Math.round(m*100)/100,2)}`);
+  if(tiny)L.push(`<b class="tan">∴ the slope of the tangent at x = ${aS} is about ${num(Math.round(m*100)/100,2)}</b>`);
   $("mLab").textContent=tiny?"Instantaneous rate of change (x₂ very close to x₁)":"Average rate of change (slope of secant PQ)";
-  $("mBig").textContent=isNaN(m)?"—":lab+" ≈ "+num(m,4);
+  $("mBig").textContent=isNaN(m)?"—":lab+" ≈ "+num(m,4);$("mBig").style.color=tiny?"var(--tan)":"var(--sec)";
   $("steps").innerHTML=L.join("<br>");
   $("pts").innerHTML=`P(${aS}, ${num(fa,4)}) &nbsp; Q(${num(x2,6)}, ${num(fq,4)})`;
  }
@@ -235,7 +235,7 @@ function table(){
   return`<tr><td${c}>${num(h)}</td><td${c}>${iv(a,a+h)}</td><td${c}>${num(r,6)}</td><td${c}>${iv(a-h,a)}</td><td${c}>${num(l,6)}</td></tr>`}).join("");
  const t=tangentSlope(),aS=fmtA(a);
  $("verdict").innerHTML=isNaN(F(a))?`f(${aS}) is undefined, so there is no rate of change at x = ${aS}.`:
-  t.ok?`Both sides approach <b>${num(t.m,4)}</b>, so the instantaneous rate of change at x = ${aS} is approximately <b>${num(t.m,4)}</b>.`:
+  t.ok?`Both sides approach <b>${num(t.m,4)}</b>, so the slope of the tangent (the instantaneous rate of change) at x = ${aS} is approximately <b>${num(t.m,4)}</b>.`:
   `The slopes from the right (≈ ${num(t.r,4)}) and from the left (≈ ${num(t.l,4)}) don't approach the same value, so there is no single instantaneous rate of change at x = ${aS}.`;
 }
 
