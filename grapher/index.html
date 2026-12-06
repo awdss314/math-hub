@@ -176,8 +176,8 @@ fieldset{border:0;padding:0;margin:0;display:grid;gap:10px}
 .sw{display:inline-block;width:14px;height:4px;border-radius:2px}
 .reg{border:1px solid var(--line);border-left:4px solid var(--c);border-radius:8px;padding:8px 10px;margin-top:6px;font-variant-numeric:tabular-nums}.reg b{display:block;font-family:"Space Grotesk",Inter,sans-serif;font-size:16px;font-weight:600}.reg span{color:var(--mut);font-size:14px;margin-right:12px}
 .fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:.86em;line-height:1.12;margin:0 1px}.fr>span:first-child{border-bottom:1px solid currentColor;padding:0 2px}
-.rad{white-space:nowrap}.rc{border-top:1.4px solid currentColor;padding:0 1px 0 1px;margin-left:-.5px}
-.xv{display:inline-flex;flex-direction:column;vertical-align:middle;line-height:1.2}.xv small{color:var(--mut);font-size:.8em}
+math{font-size:1.08em;math-style:normal}math mfrac{font-size:1em}
+.xv{display:inline-flex;flex-direction:column;vertical-align:middle;line-height:1.2}.xv small{color:var(--mut);font-size:.8em;margin-top:4px}
 .feat{grid-column:1;padding:16px}
 .feat h2{font-size:22px;margin-bottom:8px}
 table{border-collapse:collapse;width:100%}
@@ -217,11 +217,13 @@ function frac(v,maxD){
   return null}
 const negs=s=>s.replace(/^-/,MI);
 const dec=v=>{let s=String(Math.round(v*100)/100);if(s==='-0')s='0';return negs(s)};
+const EXR=new Map();const regE=(v,t)=>{if(t&&isFinite(v))EXR.set(v.toFixed(9),t)};
 function fmtNum(v,ap){
   if(v===Infinity)return '∞';if(v===-Infinity)return MI+'∞';if(!isFinite(v))return '?';
   if(Math.abs(v)<1e-10)return '0';
-  const f=frac(v,64);if(f)return negs(f[1]===1?String(f[0]):f[0]+'/'+f[1]);
-  const g=frac(v*v,64);
+  const r=EXR.get(v.toFixed(9));if(r)return r;
+  const f=frac(v,1000);if(f)return negs(f[1]===1?String(f[0]):f[0]+'/'+f[1]);
+  const g=frac(v*v,1000);
   if(g&&g[0]>0&&g[0]*g[1]<1e6){const n=g[0]*g[1];let k=1,m=n;for(let i=Math.floor(Math.sqrt(n));i>1;i--){if(n%(i*i)===0){k=i;m=n/(i*i);break}}
     if(m>1){const gg=gcd(k,g[1]),kk=k/gg,q=g[1]/gg;return (v<0?MI:'')+(kk===1?'':kk)+'√'+m+(q===1?'':'/'+q)}}
   return (ap?'≈ ':'')+dec(v)}
@@ -317,8 +319,17 @@ function rootStr(o){return VX(o.ex?exS(o.ex):null,o.x)}
 /* typeset: stacked fractions and radicals with a bar over the radicand */
 const ATOM='\\([^()<>]*\\)|\\d*(?:\\.\\d+)?n?π|\\d+(?:\\.\\d+)?(?:√\\d+)?|√\\d+';
 const FRX=new RegExp('('+ATOM+')\\/('+ATOM+')','g');
-function mathHTML(h){const un=t=>t[0]==='('&&t[t.length-1]===')'?t.slice(1,-1):t;
-  return String(h).replace(FRX,(m,a,b)=>'<span class="fr"><span>'+un(a)+'</span><span>'+un(b)+'</span></span>').replace(/√(\d+)/g,'<span class="rad">√<span class="rc">$1</span></span>')}
+const unP=t=>t[0]==='('&&t[t.length-1]===')'?t.slice(1,-1):t;
+function mTok(t){let o='',i=0;while(i<t.length){const c=t[i];
+    if(c===' '){i++;continue}
+    if(c==='√'){let j=i+1;while(j<t.length&&/\d/.test(t[j]))j++;o+='<msqrt><mn>'+t.slice(i+1,j)+'</mn></msqrt>';i=j;continue}
+    if(/[\d.]/.test(c)){let j=i;while(j<t.length&&/[\d.]/.test(t[j]))j++;o+='<mn>'+t.slice(i,j)+'</mn>';i=j;continue}
+    if(/[a-zπ]/i.test(c)){o+='<mi>'+c+'</mi>';i++;continue}
+    if(/[−+=(),]/.test(c)){o+='<mo>'+c+'</mo>';i++;continue}
+    if(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(c)){o+='<mn mathsize="70%">'+c+'</mn>';i++;continue}
+    o+='<mtext>'+c+'</mtext>';i++}return o}
+function mathHTML(h){h=String(h).replace(FRX,(m,a,b)=>'<math><mfrac><mrow>'+mTok(unP(a))+'</mrow><mrow>'+mTok(unP(b))+'</mrow></mfrac></math>');
+  return h.split(/(<math>[\s\S]*?<\/math>)/).map(seg=>seg.startsWith('<math>')?seg:seg.replace(/√(\d+)/g,'<math><msqrt><mn>$1</mn></msqrt></math>')).join('')}
 function factStr(P,fp){P=trim(P);if(!fp.exact||P.length<2)return null;let prod=1;const parts=[];
   for(const r of fp.roots){if(!r.ex||r.ex.s)continue;const {p,q}=r.ex;prod*=Math.pow(q,r.m);
     let s=p===0?'x':'('+(q===1?'':q)+'x'+(p>0?' − '+p:' + '+(-p))+')';if(r.m>1)s+=sup(r.m);parts.push(s)}
@@ -449,7 +460,8 @@ function analyzeRational(N,D,r,label){
   Nr=trim(Nr);Dr=trim(Dr);const fr=x=>pev(Nr,x)/pev(Dr,x);holes.forEach(h=>{h.y=fr(h.x)});
   const REG=new Map(),regX=o=>{if(o&&o.ex)REG.set(o.x.toFixed(9),o.ex)};[...nR,...dR].forEach(regX);
   const exXY=x=>{const ex=REG.get(x.toFixed(9))||(Number.isInteger(x)?{p:x,q:1}:null);return {xs:ex?exS(ex):null,ys:ex?exY(Nr,Dr,ex):null}};
-  const tag=p=>{const e=exXY(p.x);p.xs=e.xs;p.ys=e.ys;return p};holes.forEach(tag);
+  const tag=p=>{const e=exXY(p.x);p.xs=e.xs;p.ys=e.ys;regE(p.x,e.xs);regE(p.y,e.ys);return p};holes.forEach(tag);
+  for(const [k,ex] of REG){const x=+k;regE(x,exS(ex));const y=fr(x);if(isFinite(y))regE(y,exY(Nr,Dr,ex))}
   const isHole=x=>holes.some(h=>Math.abs(h.x-x)<1e-9),vas=dR.filter(o=>o.m>0),zeros=nR.filter(o=>o.m>0&&!isHole(o.x));
   const dom=domOf(r,{}),inD=x=>x>=dom.a-1e-12&&x<=dom.b+1e-12;
   const F=x=>(!inD(x)||isHole(x))?NaN:fr(x);
@@ -518,6 +530,15 @@ function ineq(fNode,gNode,rel,r,fA){const h=toRat({o:'-',a:fNode,b:gNode}),HA=an
 /* ---------- calculus analysis (MCV4U curve sketching) ---------- */
 const sgn=v=>v>0?'+':v<0?MI:'0';
 let CEX=null;
+function mParseR(t){const out=[],re=/√(\d+)/g;let l=0,m;while((m=re.exec(t))){if(m.index>l)out.push({t:'s',s:t.slice(l,m.index)});out.push({t:'r',n:m[1]});l=re.lastIndex}if(l<t.length)out.push({t:'s',s:t.slice(l)});return out}
+function mParse(t){const out=[],re=new RegExp(FRX.source,'g');let l=0,m;while((m=re.exec(t))){if(m.index>l)out.push(...mParseR(t.slice(l,m.index)));out.push({t:'f',a:mParseR(unP(m[1])),b:mParseR(unP(m[2]))});l=re.lastIndex}if(l<t.length)out.push(...mParseR(t.slice(l)));return out}
+const mFont=(sz,wt)=>(wt||600)+' '+sz+'px Inter,system-ui,sans-serif';
+function mW(it,sz,wt){let w=0;for(const o of it){ctx.font=mFont(sz,wt);if(o.t==='s')w+=ctx.measureText(o.s).width;else if(o.t==='r')w+=ctx.measureText(o.n).width+sz*0.72+3;else w+=Math.max(mW(o.a,sz*0.8,wt),mW(o.b,sz*0.8,wt))+4}return w}
+function mDraw(it,x,y,sz,col,wt){ctx.textAlign='left';for(const o of it){ctx.font=mFont(sz,wt);ctx.fillStyle=col;
+    if(o.t==='s'){ctx.fillText(o.s,x,y);x+=ctx.measureText(o.s).width}
+    else if(o.t==='r'){const w=ctx.measureText(o.n).width,h=sz*0.74,a=sz*0.72;ctx.strokeStyle=col;ctx.lineWidth=Math.max(1.1,sz/11);ctx.lineJoin='round';ctx.beginPath();
+      ctx.moveTo(x+0.5,y-h*0.42);ctx.lineTo(x+a*0.28,y-h*0.55);ctx.lineTo(x+a*0.55,y+1);ctx.lineTo(x+a*0.9,y-h-2.5);ctx.lineTo(x+a+w+2,y-h-2.5);ctx.stroke();ctx.fillText(o.n,x+a+1,y);x+=a+w+3}
+    else{const s2=sz*0.8,wa=mW(o.a,s2,wt),wb=mW(o.b,s2,wt),Wd=Math.max(wa,wb)+4,by=y-sz*0.33;mDraw(o.a,x+(Wd-wa)/2,by-3,s2,col,wt);mDraw(o.b,x+(Wd-wb)/2,by+s2*0.98,s2,col,wt);ctx.fillStyle=col;ctx.fillRect(x+1,by-0.6,Wd-2,1.2);x+=Wd}}}
 const sxv=v=>v===-Infinity?MI+'∞':v===Infinity?'+∞':(CEX&&CEX(v).xs)||exactStr(v)||dec(v);
 const fracH=(n,d)=>d?'<span class="frac"><span>'+n+'</span><span>'+d+'</span></span>':n;
 const linLab=(p,q)=>p===0?'x':'('+(q===1?'':q)+'x'+(p>0?' − '+p:' + '+(-p))+')';
@@ -781,7 +802,7 @@ function makeBuilder(){const b0=makeBase();if(!S.isx)return b0;
     let fit=a.fit;if(!w&&fit&&pts.length&&pts.length<=4)fit={x0:Math.min(fit.x0,...pts.map(p=>p.x-1)),x1:Math.max(fit.x1,...pts.map(p=>p.x+1)),y0:Math.min(fit.y0,...pts.map(p=>p.y-1)),y1:Math.max(fit.y1,...pts.map(p=>p.y+1))};
     const txt=pts.length?pts.map(p=>'POI '+ptStr(p.x,p.y)).join('<br>'):'none in view (pan or zoom out to search further)';
     return {...a,isxG:G,fit,pts:[...a.pts,...pts],rows:[a.rows[0],gRow,['Points of intersection (in view)','<b>'+txt+'</b>'],...a.rows.slice(1)]}}}
-function compute(refit){let b=null,msg='';try{b=makeBuilder()}catch(e){msg=e.message||'Check the input'}
+function compute(refit){let b=null,msg='';EXR.clear();try{b=makeBuilder()}catch(e){msg=e.message||'Check the input'}
   $('err').textContent=msg;if(b){B=b;if(refit){PIN.clear();const a=B(null);if(a.fit)fitTo(a.fit)}}save();render()}
 function syncUI(){document.querySelectorAll('#tabs .btn').forEach(b=>b.classList.toggle('on',b.dataset.t===S.tab));
   ['poly','exp','log','trig','comb'].forEach(t=>$('p_'+t).hidden=t!==S.tab);
@@ -930,7 +951,7 @@ function render(){if(!B)return;const win={x0:ix(0),x1:ix(W)};try{A=B(win)}catch(
   ctx.font='600 13px Inter,system-ui,sans-serif';const hit=b=>b[0]<2||b[1]<2||b[0]+b[2]>W-2||b[1]+b[3]>H-2||obs.some(o=>b[0]<o[0]+o[2]&&b[0]+b[2]>o[0]&&b[1]<o[1]+o[3]&&b[1]+b[3]>o[1]);
   const onCurve=b=>CP.some(p=>p.X>b[0]-4&&p.X<b[0]+b[2]+4&&p.Y>b[1]-4&&p.Y<b[1]+b[3]+4);
   let hidden=0;const shown=labels.filter(L=>PIN.has(L.key)||(L.as?S.asLab:S.ptLab));shown.forEach(L=>{if(PIN.has(L.key))L.p=-1});shown.sort((a,b)=>a.p-b.p);
-  for(const L of shown){const tag=L.k!=='pt';ctx.font=(tag?'700 14px':'600 13px')+' Inter,system-ui,sans-serif';const w=ctx.measureText(L.t).width+(tag?12:4),h=tag?22:16;let C=[];
+  for(const L of shown){const tag=L.k!=='pt',IT=mParse(L.t),hasF=IT.some(o=>o.t==='f'),hasR=IT.some(o=>o.t==='r'||(o.t==='f'&&[...o.a,...o.b].some(q=>q.t==='r'))),SZ=tag?14:13,WT=tag?700:600;const w=mW(IT,SZ,WT)+(tag?12:6),h=(tag?22:16)+(hasF?14:hasR?3:0);let C=[];
     if(L.k==='pt')C=[[8,-8-h],[-8-w,-8-h],[8,8],[-8-w,8],[-w/2,-12-h],[-w/2,12],[10,-h/2],[-10-w,-h/2],[14,-22-h],[-14-w,-22-h],[14,22],[-14-w,22]].map(([dx,dy])=>[L.x+dx,L.y+dy]);
     else if(L.k==='va'){for(let y=10;y<H-h-4;y+=26)C.push([L.x+6,y],[L.x-6-w,y])}
     else if(L.k==='ha'){for(const fr of [1,0,0.75,0.25,0.5])C.push([fr===1?W-w-8:fr===0?8:W*fr-w/2,L.y-h-5],[fr===1?W-w-8:fr===0?8:W*fr-w/2,L.y+5])}
@@ -938,8 +959,9 @@ function render(){if(!B)return;const win={x0:ix(0),x1:ix(W)};try{A=B(win)}catch(
     const B=C.map(([x,y])=>[x,y,w,h]);let pos=B.find(b=>!hit(b)&&!onCurve(b))||B.find(b=>!hit(b));
     if(!pos&&(tag||PIN.has(L.key)))pos=B.find(b=>b[0]>=2&&b[0]+b[2]<=W-2&&b[1]>=2&&b[1]+b[3]<=H-2)||B[0];
     if(!pos){hidden++;continue}obs.push(pos);
-    if(tag){ctx.fillStyle='#fff';ctx.strokeStyle=L.col;ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect?ctx.roundRect(pos[0],pos[1],pos[2],pos[3],5):ctx.rect(pos[0],pos[1],pos[2],pos[3]);ctx.fill();ctx.stroke();ctx.fillStyle=L.col;ctx.textAlign='left';ctx.fillText(L.t,pos[0]+6,pos[1]+15.5)}
-    else halo(L.t,pos[0]+2,pos[1]+12.5,L.col,'left')}
+    const bl=pos[1]+pos[3]/2+SZ*0.36+(hasF?2:hasR?1:0);
+    if(tag){ctx.fillStyle='#fff';ctx.strokeStyle=L.col;ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect?ctx.roundRect(pos[0],pos[1],pos[2],pos[3],5):ctx.rect(pos[0],pos[1],pos[2],pos[3]);ctx.fill();ctx.stroke();mDraw(IT,pos[0]+6,bl,SZ,L.col,WT)}
+    else{ctx.fillStyle='rgba(255,255,255,0.88)';ctx.fillRect(pos[0],pos[1],pos[2],pos[3]);mDraw(IT,pos[0]+3,bl,SZ,L.col,WT)}}
   $('note').textContent=hidden?hidden+' label'+(hidden>1?'s':'')+' hidden to avoid overlap. Zoom in, or tap a dot to show its label.':'Tap a dot or asymptote to show its label · drag to pan · pinch to zoom';
   {const on=S.calc&&!(S.data&&!S.dataF);$('calcCard').hidden=!on;if(on){const h=A.calc||'<p>Not available for this function.</p>';if(h!==lastCalc){$('calcOut').innerHTML=mathHTML(h);lastCalc=h}}}
   const html=A.rows.map(([k,v])=>'<tr><td>'+esc(k)+'</td><td>'+mathHTML(String(v).replace(/= ≈ /g,'≈ '))+'</td></tr>').join('');if(html!==lastRows){$('feat').innerHTML=html;lastRows=html}
