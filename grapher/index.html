@@ -420,7 +420,7 @@ function ivRows(o){const {a,b,aT,bT}=o.dom;const inD=x=>x>a+1e-12&&x<b-1e-12;
     const s=[ends[0],...[...m.values()].sort((u,v)=>u.x-v.x),ends[1]];const out=[];for(let i=0;i<s.length-1;i++)out.push([s[i],s[i+1]]);return out}
   const lim=(n,side)=>n.k==='-inf'?o.limInf(-1):n.k==='+inf'?o.limInf(1):n.k==='va'?o.vaLim(n.x,side):n.k==='hole'?n.y:o.F(n.x);
   const mid=(L,R)=>{const l=L.x,r=R.x;if(!isFinite(l)&&!isFinite(r))return 0;if(!isFinite(l))return r-1;if(!isFinite(r))return l+1;return (l+r)/2};
-  const fl=x=>x===-Infinity?MI+'∞':x===Infinity?'∞':fx(x);
+  const fl=x=>x===-Infinity?MI+'∞':x===Infinity?'∞':VX(null,x);
   const iv=(L,R)=>(L.k==='end'?'[':'(')+fl(L.x)+', '+fl(R.x)+(R.k==='end'?']':')');
   const join=a=>a.length?'x ∈ '+a.join(' ∪ '):'none';
   const VA=o.vas.map(x=>({x,k:'va'})),HO=o.holes.map(h=>({x:h.x,k:'hole',y:h.y}));
@@ -514,7 +514,7 @@ function ineq(fNode,gNode,rel,r,fA){const h=toRat({o:'-',a:fNode,b:gNode}),HA=an
   segs.forEach((g,i)=>{if(!sel[i]){cur=null;return}if(cur&&g.L.k==='zero'&&!strict)cur.R=g.R;else{cur={L:g.L,R:g.R};pieces.push(cur)}});
   if(!strict)for(let j=1;j<P.length-1;j++)if(P[j].k==='zero'&&!sel[j-1]&&!sel[j])pieces.push({L:P[j],R:P[j]});
   pieces.sort((u,v)=>u.L.x-v.L.x);
-  const cl=n=>(n.k==='zero'&&!strict)||n.k==='end',fl=x=>x===-Infinity?MI+'∞':x===Infinity?'∞':fx(x,true);
+  const cl=n=>(n.k==='zero'&&!strict)||n.k==='end',fl=x=>x===-Infinity?MI+'∞':x===Infinity?'∞':VX(null,x);
   const pstr=pc=>pc.L===pc.R?'{'+fl(pc.L.x)+'}':(cl(pc.L)&&isFinite(pc.L.x)?'[':'(')+fl(pc.L.x)+', '+fl(pc.R.x)+(cl(pc.R)&&isFinite(pc.R.x)?']':')');
   const sol=pieces.length?'x ∈ '+pieces.map(pstr).join(' ∪ '):'no solution';
   const gz=isZero(toRat(gNode).n),gF=compile(gNode,1),hl=gz?'f(x)':'f(x) − g(x)';
@@ -539,7 +539,7 @@ function mDraw(it,x,y,sz,col,wt){ctx.textAlign='left';for(const o of it){ctx.fon
     else if(o.t==='r'){const w=ctx.measureText(o.n).width,h=sz*0.74,a=sz*0.72;ctx.strokeStyle=col;ctx.lineWidth=Math.max(1.1,sz/11);ctx.lineJoin='round';ctx.beginPath();
       ctx.moveTo(x+0.5,y-h*0.42);ctx.lineTo(x+a*0.28,y-h*0.55);ctx.lineTo(x+a*0.55,y+1);ctx.lineTo(x+a*0.9,y-h-2.5);ctx.lineTo(x+a+w+2,y-h-2.5);ctx.stroke();ctx.fillText(o.n,x+a+1,y);x+=a+w+3}
     else{const s2=sz*0.8,wa=mW(o.a,s2,wt),wb=mW(o.b,s2,wt),Wd=Math.max(wa,wb)+4,by=y-sz*0.33;mDraw(o.a,x+(Wd-wa)/2,by-3,s2,col,wt);mDraw(o.b,x+(Wd-wb)/2,by+s2*0.98,s2,col,wt);ctx.fillStyle=col;ctx.fillRect(x+1,by-0.6,Wd-2,1.2);x+=Wd}}}
-const sxv=v=>v===-Infinity?MI+'∞':v===Infinity?'+∞':(CEX&&CEX(v).xs)||exactStr(v)||dec(v);
+const sxv=v=>v===-Infinity?MI+'∞':v===Infinity?'+∞':VX(CEX?CEX(v).xs:null,v);
 const fracH=(n,d)=>d?'<span class="frac"><span>'+n+'</span><span>'+d+'</span></span>':n;
 const linLab=(p,q)=>p===0?'x':'('+(q===1?'':q)+'x'+(p>0?' − '+p:' + '+(-p))+')';
 const powLab=(l,m)=>m===1?l:l+sup(m);
@@ -631,7 +631,7 @@ function expAnalysis(P,r){const {a,b,k,d,c}=P;if(!(b>0)||b===1)throw Error('The 
   const pts=[-1,0,1].map(X=>({x:X/k+d,y:a*Math.pow(b,X)+c,kind:'pt'}));zeros.forEach(x=>pts.push({x,y:0,kind:'zero'}));pts.push({x:0,y:F0(0),kind:'yint'});
   if(r){if(dom.aT==='closed')pts.push({x:dom.a,y:F0(dom.a),kind:'end'});if(dom.bT==='closed')pts.push({x:dom.b,y:F0(dom.b),kind:'end'})}
   const rows=[['Function',eqExp(P)],['Base points mapped','(x, y) → (x/k + d, a·y + c): '+pts.filter(p=>p.kind==='pt').map(p=>ptStr(p.x,p.y)).join(', ')],['Horizontal asymptote','y = '+fx(c)]];
-  let zs='none';if(zeros.length){const ex=fmtNum(zeros[0]);zs='x = '+(/≈|\./.test(fmtNum(zeros[0],true))&&!/√/.test(ex)?(d?fmtNum(d)+' + ':'')+'log<sub>'+fmtNum(b)+'</sub>('+fmtNum(v)+')'+(k!==1?' ÷ '+(k<0?'('+fmtNum(k)+')':fmtNum(k)):'')+' ≈ '+dec(zeros[0]):ex)}
+  let zs='none';if(zeros.length){const ex=fmtNum(zeros[0]);zs='x = '+(/≈|\./.test(fmtNum(zeros[0],true))&&!/√/.test(ex)?(d?fmtNum(d)+' + ':'')+'log<sub>'+fmtNum(b)+'</sub>('+fmtNum(v)+')'+(k!==1?' ÷ '+(k<0?'('+fmtNum(k)+')':fmtNum(k)):'')+' ≈ '+dec(zeros[0]):VX(null,zeros[0]))}
   rows.push(['Zero (x-intercept)',zs],['y-intercept',ptStr(0,F0(0))]);
   stdRows(ivRows({F:F0,dom,vas:[],holes:[],crits:[],zeros,limInf,dsign:()=>Math.sign(a*g)}),rows);
   return {calc:S.calc?calcExp(P,F0,dom):'',F,vas:[],has:[c],holes:[],pts,rows,dom,fit:fitFrom([0,d,...pts.map(p=>p.x)],[0,c,...pts.map(p=>p.y)])}}
@@ -645,7 +645,7 @@ function logAnalysis(P,r){const {a,b,k,d,c}=P;if(!(b>0)||b===1)throw Error('The 
   if(r){if(dom.aT==='closed')pts.push({x:dom.a,y:F0(dom.a),kind:'end'});if(dom.bT==='closed')pts.push({x:dom.b,y:F0(dom.b),kind:'end'})}
   const vaIn=dom.aT==='va'||dom.bT==='va';
   const rows=[['Function',eqLog(P)],['Base points mapped','(x, y) → (x/k + d, a·y + c): '+pts.filter(p=>p.kind==='pt').map(p=>ptStr(p.x,p.y)).join(', ')],
-    ['Vertical asymptote',vaIn?'x = '+fx(d):'none in this domain'],['Zero (x-intercept)',inD(zx)?'x = '+fx(zx,true):'none'],['y-intercept',inD(0)?ptStr(0,F0(0)):'none']];
+    ['Vertical asymptote',vaIn?'x = '+fx(d):'none in this domain'],['Zero (x-intercept)',inD(zx)?'x = '+VX(null,zx):'none'],['y-intercept',inD(0)?ptStr(0,F0(0)):'none']];
   stdRows(ivRows({F:F0,dom,vas:[],holes:[],crits:[],zeros:inD(zx)?[zx]:[],limInf,vaLim,dsign:()=>Math.sign(a*k/L)}),rows);
   return {calc:S.calc?calcLog(P,F0,dom):'',F,vas:vaIn?[d]:[],has:[],holes:[],pts:pts.filter(p=>inD(p.x)),rows,dom,fit:fitFrom([0,d,...pts.map(p=>p.x)],[0,c,...pts.map(p=>p.y)])}}
 
@@ -678,8 +678,8 @@ function trigAnalysis(P,r,win){const {fn,a,k,d,c}=P;if(!a||!k)throw Error('a and
     return xs.map(x=>'x = '+(Math.abs(x)<1e-10?'':fx(x,true)+' + ')+per(Pz)).join(', ')+', n ∈ ℤ'};
   const rows=[['Function',eqTrig(P)]];
   if(fn==='sin'||fn==='cos')rows.push(['Amplitude',fmtNum(Math.abs(a))]);else rows.push(['Vertical stretch',fmtNum(Math.abs(a))+(a<0?' (with reflection in the x-axis)':'')]);
-  rows.push(['Period',fx(Px)],['Phase shift',d?fx(Math.abs(d))+(d>0?' right':' left'):'none'],['Vertical shift',c?fmtNum(Math.abs(c))+(c>0?' up':' down'):'none']);
-  if(fn==='sin'||fn==='cos')rows.push(['Midline','y = '+fmtNum(c)],['Maximum value',fmtNum(c+Math.abs(a))],['Minimum value',fmtNum(c-Math.abs(a))]);
+  rows.push(['Period',VX(null,Px)],['Phase shift',d?VX(null,Math.abs(d))+(d>0?' right':' left'):'none'],['Vertical shift',c?fmtNum(Math.abs(c))+(c>0?' up':' down'):'none']);
+  if(fn==='sin'||fn==='cos')rows.push(['Midline','y = '+VX(null,c)],['Maximum value',VX(null,c+Math.abs(a))],['Minimum value',VX(null,c-Math.abs(a))]);
   if(recip)rows.push(['Local max / min values',fmtNum(c-Math.abs(a))+' (max), '+fmtNum(c+Math.abs(a))+' (min)']);
   rows.push(['Zeros',zth.length?gen(zth,zp/R):'none']);
   if(sp.va!==undefined)rows.push(['Vertical asymptotes',gen([sp.va],U)]);
@@ -721,7 +721,7 @@ function numericAnalysis(node,src,r,win){const deg=S.unit==='deg',trig=hasTrig(n
     const tol=i=>1e-9*(1+Math.abs(ys[i]));
     let pi=-1;for(let i=1;i<N;i++){const b=sc[i];if(!fin(b)){pi=-1;continue}if(Math.abs(b)<tol(i))continue;const a=pi>=0?sc[pi]:NaN,i0=pi;pi=i;if(!fin(a)||a*b>0)continue;if(Math.abs(ys[i])>1e5)continue;
       let lo=xs[i0],hi=xs[i],gl=g(lo);if(!fin(gl))continue;for(let j=0;j<60;j++){const m=(lo+hi)/2,gm=g(m);if(!fin(gm))break;if(gl*gm<=0)hi=m;else{lo=m;gl=gm}}
-      const x=(lo+hi)/2,y=F(x);if(fin(y)&&!VA.some(v=>Math.abs(v-x)<1e-3*(1+Math.abs(v)))&&!holes.some(h=>Math.abs(h.x-x)<1e-4)){if(!E.some(e=>e.dne&&Math.abs(e.x-x)<(x1-x0)/300))IP.push({x:nice(x),y:nice(y),kind:'infl'})}}}
+      const x=(lo+hi)/2,y=F(x);if(fin(y)&&!VA.some(v=>Math.abs(v-x)<1e-3*(1+Math.abs(v)))&&!holes.some(h=>Math.abs(h.x-x)<1e-4)){if(!E.some(e=>e.dne&&Math.abs(e.x-x)<(x1-x0)/300)){let xs=x;const g5=frac(Math.round(x*1e5)/1e5,64);if(g5&&Math.abs(g5[0]/g5[1]-x)<2e-5*(1+Math.abs(x)))xs=g5[0]/g5[1];else xs=nice(x);if(trig&&!deg){const q=frac(x/Math.PI,24);if(q&&Math.abs(q[0]/q[1]*Math.PI-x)<2e-5)xs=q[0]/q[1]*Math.PI}const ys=F(xs);IP.push({x:xs,y:fin(ys)?nice(ys):nice(y),kind:'infl'})}}}}
   const has=[];const hl=s=>{const a=f(s*1e6),b=f(s*1e7);if(fin(a)&&fin(b)&&Math.abs(a-b)<1e-4*(1+Math.abs(b))){const g=frac(Math.round(b*1e5)/1e5,64);return g?g[0]/g[1]:b}return null};
   if(!r){const p=hl(1),q=hl(-1);if(p!==null)has.push(p);if(q!==null&&(p===null||Math.abs(p-q)>1e-6))has.push(q)}
   const pts=[...Z.map(x=>({x,y:0,kind:'zero'})),...E,...IP];const y0=F(0);if(fin(y0)&&0>=x0&&0<=x1)pts.push({x:0,y:nice(y0),kind:'yint'});
