@@ -558,14 +558,14 @@ function eqLog(P){return 'y = '+aS(P.a)+(aS(P.a)&&aS(P.a)!==MI?' ':'')+'log'+(P.
 function eqTrig(P){return 'y = '+aS(P.a)+P.fn+'('+kxd(P.k,P.d)+')'+cS(P.c)}
 
 /* ---------- state, inputs ---------- */
-const S={tab:'poly',unit:'rad',fn:'sin',names:false,guides:true,restrict:false,isx:false};
+const S={tab:'poly',unit:'rad',fn:'sin',names:true,guides:true,restrict:false,isx:false};
 const DEF={isx_g:'x + 1',rel:'',poly_g:'0',poly_e:'(x + 2)^2(x - 1)(x - 3)',comb_e:'x^2 sin(x)',e_a:'1',e_b:'2',e_k:'1',e_d:'0',e_c:'0',l_a:'1',l_b:'2',l_k:'1',l_d:'0',l_c:'0',t_a:'2',t_k:'2',t_d:'π/4',t_c:'1',dom_lo:'-2π',dom_hi:'2π'};
 const EX={poly:[['Examples…',''],['Quartic in factored form','(x + 2)^2(x - 1)(x - 3)'],['Cubic in standard form','x^3 - 2x^2 - 5x + 6'],['Quartic with irrational zeros','x^4 - 5x^2 + 4x'],['Reciprocal of a quadratic','1/(x^2 - 4)'],['Rational with a hole','(2x^2 - 8)/(x^2 - x - 6)'],['Linear over linear','(3x + 1)/(x - 2)'],['Oblique asymptote','(x^2 + 1)/(x - 1)'],['Line with a hole','(x^2 - x - 6)/(x - 3)'],['Reciprocal of linear','1/(2x - 5)'],['Inequality: x³ − 4x ≥ 0','INEQ:x^3 - 4x|≥|0'],['Inequality: (x + 1)/(x − 2) < 3','INEQ:(x + 1)/(x - 2)|<|3'],['Inequality: x² − 2 > x','INEQ:x^2 - 2|>|x']],
   comb:[['Examples…',''],['Product: x² sin x','x^2 sin(x)'],['Sum: sin x + cos 2x','sin(x) + cos(2x)'],['Damped wave','2^(-x) sin(4x)'],['Difference: 2^x − x²','2^x - x^2'],['Composition: log(x² − 4)','log(x^2 - 4)'],['Quotient with a hole: sin x / x','sin(x)/x'],['Composition: sin(x²)','sin(x^2)'],['Sum: x + 1/x','x + 1/x']]};
 const IDS=Object.keys(DEF);
-try{const s=JSON.parse(localStorage.getItem('mhf4u-grapher')||'null');if(s){Object.assign(S,s.S||{});IDS.forEach(i=>{if(s.v&&s.v[i]!=null)DEF[i]=s.v[i]})}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem('mhf4u-grapher')||'null');if(s){Object.assign(S,s.S||{});if(!s.n2)S.names=true;IDS.forEach(i=>{if(s.v&&s.v[i]!=null)DEF[i]=s.v[i]})}}catch(e){}
 IDS.forEach(i=>{$(i).value=DEF[i]});$('restrict').checked=S.restrict;$('isx').checked=!!S.isx;$('names').checked=S.names;$('guides').checked=S.guides;
-function save(){try{const v={};IDS.forEach(i=>v[i]=$(i).value);localStorage.setItem('mhf4u-grapher',JSON.stringify({S,v}))}catch(e){}}
+function save(){try{const v={};IDS.forEach(i=>v[i]=$(i).value);localStorage.setItem('mhf4u-grapher',JSON.stringify({S,v,n2:1}))}catch(e){}}
 for(const k of ['poly','comb']){$(k+'_ex').innerHTML=EX[k].map(([t,v])=>'<option value="'+esc(v)+'">'+esc(t)+'</option>').join('');
   $(k+'_ex').addEventListener('change',e=>{const v=e.target.value;if(v){if(v.startsWith('INEQ:')){const [f,r,g]=v.slice(5).split('|');$(k+'_e').value=f;$('rel').value=r;$('poly_g').value=g}else{$(k+'_e').value=v;if(k==='poly')$('rel').value=''}compute(true)}e.target.selectedIndex=0})}
 
