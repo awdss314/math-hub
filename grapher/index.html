@@ -147,7 +147,7 @@ fieldset{border:0;padding:0;margin:0;display:grid;gap:10px}
     <label class="chk"><input type="checkbox" id="ptLab"> Show all point labels</label>
     <label class="chk"><input type="checkbox" id="asLab"> Show all asymptote labels</label>
     <label class="chk"><input type="checkbox" id="infl"> Show points of inflection</label>
-    <label class="chk"><input type="checkbox" id="calc"> Calculus analysis (f′ and f″ sign charts)</label>
+    <label class="chk"><input type="checkbox" id="calc"> Calculus Analysis (f′ and f″ sign charts)</label>
     <label class="chk"><input type="checkbox" id="names"> Name each point (x-int, max, hole…)</label>
     <label class="chk"><input type="checkbox" id="guides"> Guides (midline, related sin/cos curve)</label>
   </div>
@@ -175,6 +175,9 @@ fieldset{border:0;padding:0;margin:0;display:grid;gap:10px}
 .dtab td:nth-child(3){width:44px}.dtab .del{min-width:34px;min-height:34px;border:0;background:none;color:var(--mut);font-size:18px;cursor:pointer}
 .sw{display:inline-block;width:14px;height:4px;border-radius:2px}
 .reg{border:1px solid var(--line);border-left:4px solid var(--c);border-radius:8px;padding:8px 10px;margin-top:6px;font-variant-numeric:tabular-nums}.reg b{display:block;font-family:"Space Grotesk",Inter,sans-serif;font-size:16px;font-weight:600}.reg span{color:var(--mut);font-size:14px;margin-right:12px}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:.86em;line-height:1.12;margin:0 1px}.fr>span:first-child{border-bottom:1px solid currentColor;padding:0 2px}
+.rad{white-space:nowrap}.rc{border-top:1.4px solid currentColor;padding:0 1px 0 1px;margin-left:-.5px}
+.xv{display:inline-flex;flex-direction:column;vertical-align:middle;line-height:1.2}.xv small{color:var(--mut);font-size:.8em}
 .feat{grid-column:1;padding:16px}
 .feat h2{font-size:22px;margin-bottom:8px}
 table{border-collapse:collapse;width:100%}
@@ -193,10 +196,10 @@ td:first-child{color:var(--mut);font-weight:500;width:12em}
 <style>
 #calcCard h3{font-size:18px;color:var(--co2);margin:18px 0 6px}#calcCard p{margin:4px 0 8px}
 .ders{display:flex;flex-wrap:wrap;gap:10px 28px;background:var(--zone);border-radius:8px;padding:10px 12px;font-family:"Space Grotesk",Inter,sans-serif;font-size:17px}
-.cch th{white-space:nowrap}.cch td:first-child,.cch th:first-child{font-weight:600;background:var(--zone);text-align:center}.cch tr.dr td{font-weight:600}.cch tr.fr td{color:var(--co2)}
+.cch th{white-space:nowrap}.cch td:first-child,.cch th:first-child{font-weight:600;background:var(--zone);text-align:center}.cch tr.dr td{font-weight:600}.cch tr.frw td{color:var(--co2)}
 .sum{margin:10px 0 4px 16px;display:grid;gap:3px}
 </style>
-<section class="feat card" id="calcCard" hidden><h2>Calculus analysis</h2><div id="calcOut"></div></section>
+<section class="feat card" id="calcCard" hidden><h2>Calculus Analysis</h2><div id="calcOut"></div></section>
 </main>
 <div id="ov" hidden><div class="box"><img id="ovimg" alt="Graph image"><div class="row"><span class="hint" style="flex:1">Right-click or long-press the picture to copy or save it.</span><button class="btn" id="ovx">Close</button></div></div></div>
 
@@ -290,7 +293,32 @@ function factorPoly(p){p=trim(p);const roots=[];let left=p,exact=false;
 function fmtSurd([a,b,m,c]){let g=gcd(gcd(a,b),c);if(c<0)g=-g;a/=g;b/=g;c/=g;
   const bs=(Math.abs(b)===1?'':Math.abs(b))+'√'+m;let s=a?String(a)+(b<0?' − ':' + ')+bs:(b<0?'-':'')+bs;
   if(c!==1)s=a?'('+s+')/'+c:s+'/'+c;return s.replace(/-/g,MI)}
-function rootStr(o){if(o.ex&&o.ex.s)return fmtSurd(o.ex.s)+' ≈ '+dec(o.x);return fx(o.x,true)}
+/* exact arithmetic in Q(√m) for values at rational and quadratic-surd x */
+const bgc=(a,b)=>{a=a<0n?-a:a;b=b<0n?-b:b;while(b){[a,b]=[b,a%b]}return a};
+const QR=(n,d=1n)=>{if(d<0n){n=-n;d=-d}const g=bgc(n,d)||1n;return {n:n/g,d:d/g}};
+const Qa=(x,y)=>QR(x.n*y.d+y.n*x.d,x.d*y.d),Qm=(x,y)=>QR(x.n*y.n,x.d*y.d),Qn=x=>({n:-x.n,d:x.d});
+const toQ=v=>{const f=frac(v,100000);return f?QR(BigInt(f[0]),BigInt(f[1])):null};
+function qEval(P,x,m){const M=QR(BigInt(m));let a=QR(0n),b=QR(0n);for(let i=P.length-1;i>=0;i--){const c=toQ(P[i]);if(!c)return null;const na=Qa(Qa(Qm(a,x.a),Qm(Qm(b,x.b),M)),c),nb=Qa(Qm(a,x.b),Qm(b,x.a));a=na;b=nb}return {a,b}}
+function qDiv(u,v,m){const M=QR(BigInt(m)),den=Qa(Qm(v.a,v.a),Qn(Qm(Qm(v.b,v.b),M)));if(den.n===0n)return null;const ca=v.a,cb=Qn(v.b);
+  const na=Qa(Qm(u.a,ca),Qm(Qm(u.b,cb),M)),nb=Qa(Qm(u.a,cb),Qm(u.b,ca)),inv=QR(den.d,den.n);return {a:Qm(na,inv),b:Qm(nb,inv)}}
+const qRat=r=>{const t=r.d===1n?String(r.n):r.n+'/'+r.d;return t.replace('-',MI)};
+function qStr(e,m){if(e.b.n===0n||m===1)return qRat(m===1?Qa(e.a,e.b):e.a);const L=e.a.d*e.b.d/bgc(e.a.d,e.b.d);return fmtSurd([Number(e.a.n*(L/e.a.d)),Number(e.b.n*(L/e.b.d)),m,Number(L)])}
+function exS(ex){if(!ex)return null;if(ex.s)return fmtSurd(ex.s);return qRat(QR(BigInt(ex.p),BigInt(ex.q)))}
+function exObj(ex){if(!ex)return null;if(ex.s){const [A,B,M,C]=ex.s;return {x:{a:QR(BigInt(A),BigInt(C)),b:QR(BigInt(B),BigInt(C))},m:M}}return {x:{a:QR(BigInt(ex.p),BigInt(ex.q)),b:QR(0n)},m:1}}
+function exY(Nr,Dr,ex){const o=exObj(ex);if(!o)return null;const n=qEval(Nr,o.x,o.m),d=qEval(Dr,o.x,o.m);if(!n||!d)return null;const q=qDiv(n,d,o.m);return q?qStr(q,o.m):null}
+/* display: exact value with its approximation underneath */
+const exactStr=v=>{if(!isFinite(v))return null;if(PI_AXIS){const t=fmtPi(v);if(t)return t}const t=fmtNum(v,true);return t.startsWith('≈')?null:t};
+const isIntS=t=>/^−?\d+$/.test(t);
+function VX(xs,v){if(xs==null)xs=exactStr(v);if(xs==null)return '≈ '+dec(v);if(isIntS(xs))return xs;return '<span class="xv"><span>'+xs+'</span><small>≈ '+dec(v)+'</small></span>'}
+function PT(x,y,xs,ys){if(xs==null)xs=exactStr(x);if(ys==null)ys=exactStr(y);
+  if(xs==null||ys==null)return '≈ ('+(xs!=null&&isIntS(xs)?xs:dec(x))+', '+(ys!=null&&isIntS(ys)?ys:dec(y))+')';
+  if(isIntS(xs)&&isIntS(ys))return '('+xs+', '+ys+')';return '<span class="xv"><span>('+xs+', '+ys+')</span><small>≈ ('+dec(x)+', '+dec(y)+')</small></span>'}
+function rootStr(o){return VX(o.ex?exS(o.ex):null,o.x)}
+/* typeset: stacked fractions and radicals with a bar over the radicand */
+const ATOM='\\([^()<>]*\\)|\\d*(?:\\.\\d+)?n?π|\\d+(?:\\.\\d+)?(?:√\\d+)?|√\\d+';
+const FRX=new RegExp('('+ATOM+')\\/('+ATOM+')','g');
+function mathHTML(h){const un=t=>t[0]==='('&&t[t.length-1]===')'?t.slice(1,-1):t;
+  return String(h).replace(FRX,(m,a,b)=>'<span class="fr"><span>'+un(a)+'</span><span>'+un(b)+'</span></span>').replace(/√(\d+)/g,'<span class="rad">√<span class="rc">$1</span></span>')}
 function factStr(P,fp){P=trim(P);if(!fp.exact||P.length<2)return null;let prod=1;const parts=[];
   for(const r of fp.roots){if(!r.ex||r.ex.s)continue;const {p,q}=r.ex;prod*=Math.pow(q,r.m);
     let s=p===0?'x':'('+(q===1?'':q)+'x'+(p>0?' − '+p:' + '+(-p))+')';if(r.m>1)s+=sup(r.m);parts.push(s)}
@@ -402,7 +430,7 @@ function ivRows(o){const {a,b,aT,bT}=o.dom;const inD=x=>x>a+1e-12&&x<b-1e-12;
   return {domain,range,inc,decr,pos:join(pos),neg:join(neg),end:eb.join(' and ')}}
 const stdRows=(R,rows)=>{rows.push(['Domain',R.domain],['Range',R.range],['Increasing',R.inc],['Decreasing',R.decr],['Positive',R.pos],['Negative',R.neg]);if(R.end)rows.push(['End behaviour',R.end])};
 const ptL=(x,y)=>'('+fx(x)+', '+fx(y)+')';
-const ptStr=(x,y)=>'('+fx(x,true)+', '+fx(y,true)+')';
+const ptStr=(x,y,xs,ys)=>PT(x,y,xs,ys);
 
 /* ---------- families ---------- */
 function domOf(r,nat){let d={a:-Infinity,b:Infinity,aT:'inf',bT:'inf',...nat};
@@ -419,12 +447,16 @@ function analyzeRational(N,D,r,label){
   for(const q of dR){const p=nR.find(o=>Math.abs(o.x-q.x)<1e-7*(1+Math.abs(q.x)));if(!p)continue;const m=Math.min(p.m,q.m);
     for(let i=0;i<m;i++){Nr=pdivr(Nr,q.x);Dr=pdivr(Dr,q.x)}p.m-=m;q.m-=m;if(q.m===0)holes.push({x:q.x,ex:q.ex})}
   Nr=trim(Nr);Dr=trim(Dr);const fr=x=>pev(Nr,x)/pev(Dr,x);holes.forEach(h=>{h.y=fr(h.x)});
+  const REG=new Map(),regX=o=>{if(o&&o.ex)REG.set(o.x.toFixed(9),o.ex)};[...nR,...dR].forEach(regX);
+  const exXY=x=>{const ex=REG.get(x.toFixed(9))||(Number.isInteger(x)?{p:x,q:1}:null);return {xs:ex?exS(ex):null,ys:ex?exY(Nr,Dr,ex):null}};
+  const tag=p=>{const e=exXY(p.x);p.xs=e.xs;p.ys=e.ys;return p};holes.forEach(tag);
   const isHole=x=>holes.some(h=>Math.abs(h.x-x)<1e-9),vas=dR.filter(o=>o.m>0),zeros=nR.filter(o=>o.m>0&&!isHole(o.x));
   const dom=domOf(r,{}),inD=x=>x>=dom.a-1e-12&&x<=dom.b+1e-12;
   const F=x=>(!inD(x)||isHole(x))?NaN:fr(x);
   const G=padd(pmul(pder(Nr),Dr),pscale(pmul(Nr,pder(Dr)),-1));
   const gR=isZero(G)?[]:factorPoly(G).roots.filter(o=>!vas.some(v=>Math.abs(v.x-o.x)<1e-9));
-  const ext=[];for(const o of gR){if(isHole(o.x)||!inD(o.x))continue;if(o.m%2===1){const h=1e-5*(1+Math.abs(o.x));ext.push({x:o.x,y:fr(o.x),kind:Math.sign(pev(G,o.x-h))>0?'max':'min'})}}
+  const ext=[];for(const o of gR){if(isHole(o.x)||!inD(o.x))continue;if(o.m%2===1){const h=1e-5*(1+Math.abs(o.x));regX(o);ext.push(tag({x:o.x,y:fr(o.x),kind:Math.sign(pev(G,o.x-h))>0?'max':'min'}))}}
+  gR.forEach(regX);
   const dn=dg(Nr),dd=dg(Dr),lr=Nr[dn]/Dr[dd];
   const limInf=s=>dn<dd?0:dn===dd?lr:Math.sign(lr)*(s>0?1:((dn-dd)%2?-1:1))*Infinity;
   const vaLim=(x,side)=>{const h=1e-6*(1+Math.abs(x));return Math.sign(pev(Nr,x+side*h)*pev(Dr,x+side*h))*Infinity};
@@ -441,19 +473,19 @@ function analyzeRational(N,D,r,label){
     rows.push(['Simplified','f(x) = '+g+', x ≠ '+holes.map(h=>rootStr(h)).join(', ')])}
   const beh=m=>m===1?'crosses':m%2===0?'touches (bounces)':'crosses, flattening';
   rows.push(['Zeros (x-intercepts)',zeros.length?zeros.map(o=>'x = '+rootStr(o)+(o.m>1?' (order '+o.m+')':'')+(poly?' — '+beh(o.m):'')).join('<br>'):'none']);
-  rows.push(['y-intercept',yOK?ptStr(0,fr(0)):isHole(0)?'none (hole at x = 0)':'none']);
+  rows.push(['y-intercept',yOK?ptStr(0,fr(0),'0',exXY(0).ys):isHole(0)?'none (hole at x = 0)':'none']);
   if(!poly){rows.push(['Vertical asymptotes',vas.length?vas.map(v=>'x = '+rootStr(v)).join(', '):'none']);
-    rows.push([obl?'Oblique asymptote':'Horizontal asymptote',obl?'y = '+esc(polyStr([obl.b,obl.m])):has.length?'y = '+fx(has[0]):'none (degree of numerator is more than 1 above the denominator)']);
-    rows.push(['Holes',holes.length?holes.map(h=>ptStr(h.x,h.y)).join(', '):'none'])}
+    rows.push([obl?'Oblique asymptote':'Horizontal asymptote',obl?'y = '+esc(polyStr([obl.b,obl.m])):has.length?'y = '+VX(null,has[0]):'none (degree of numerator is more than 1 above the denominator)']);
+    rows.push(['Holes',holes.length?holes.map(h=>ptStr(h.x,h.y,h.xs,h.ys)).join(', '):'none'])}
   const K=padd(pmul(pder(G),Dr),pscale(pmul(G,pder(Dr)),-2));const infl=[];
-  if(!isZero(K)&&dg(K)>0)for(const o of factorPoly(K).roots){if(o.m%2!==1||isHole(o.x)||!inD(o.x)||(r&&(Math.abs(o.x-dom.a)<1e-9||Math.abs(o.x-dom.b)<1e-9))||vas.some(v=>Math.abs(v.x-o.x)<1e-9))continue;const y=fr(o.x);if(isFinite(y))infl.push({x:o.x,y,kind:'infl',ex:o.ex})}
+  if(!isZero(K)&&dg(K)>0)for(const o of factorPoly(K).roots){if(o.m%2!==1||isHole(o.x)||!inD(o.x)||(r&&(Math.abs(o.x-dom.a)<1e-9||Math.abs(o.x-dom.b)<1e-9))||vas.some(v=>Math.abs(v.x-o.x)<1e-9))continue;regX(o);const y=fr(o.x);if(isFinite(y))infl.push(tag({x:o.x,y,kind:'infl',ex:o.ex}))}
   infl.forEach(q=>pts.push(q));
   const mx=ext.filter(e=>e.kind==='max'),mn=ext.filter(e=>e.kind==='min');
-  rows.push(['Local maximum',mx.length?mx.map(e=>ptStr(e.x,e.y)).join(', '):'none'],['Local minimum',mn.length?mn.map(e=>ptStr(e.x,e.y)).join(', '):'none'],['Points of inflection',infl.length?infl.map(q=>'Infl. Pt. '+ptStr(q.x,q.y)+(q.ex&&q.ex.s?', where x = '+fmtSurd(q.ex.s):'')).join('<br>'):'none']);
+  rows.push(['Local maximum',mx.length?mx.map(e=>ptStr(e.x,e.y,e.xs,e.ys)).join(', '):'none'],['Local minimum',mn.length?mn.map(e=>ptStr(e.x,e.y,e.xs,e.ys)).join(', '):'none'],['Points of inflection',infl.length?infl.map(q=>'Infl. Pt. '+ptStr(q.x,q.y,q.xs,q.ys)).join('<br>'):'none']);
   stdRows(ivRows({F,dom,vas:vas.map(v=>v.x),holes,crits:gR.map(o=>o.x),zeros:zeros.map(o=>o.x),limInf,vaLim,dsign:x=>Math.sign(pev(G,x))}),rows);
   const xs=[0,...zeros.map(o=>o.x),...gR.map(o=>o.x),...holes.map(h=>h.x),...vas.map(v=>v.x)];if(r)xs.push(dom.a,dom.b);
   const ys=[0,...pts.map(p=>p.y),...holes.map(h=>h.y),...has];if(obl)xs.forEach(x=>ys.push(obl.m*x+obl.b));
-  const calc=S.calc?calcRational(Nr,Dr,G,K,vas.map(v=>v.x),holes,dom,fr):'';
+  CEX=exXY;const calc=S.calc?calcRational(Nr,Dr,G,K,vas.map(v=>v.x),holes,dom,fr):'';CEX=null;
   return {calc,F,vas:vas.map(v=>v.x),has,obl,holes,pts,rows,dom,Nr,Dr,zr:zeros,fit:fitFrom(xs,ys,poly?4:8,poly?4:6)}}
 
 function factorCols(P){const fp=factorPoly(P);P=trim(P);if(!fp.exact||P.length<2)return {c:P[P.length-1],list:fp.exact?[]:null};let prod=1;const list=[];
@@ -485,7 +517,8 @@ function ineq(fNode,gNode,rel,r,fA){const h=toRat({o:'-',a:fNode,b:gNode}),HA=an
   return {pieces,cl,G:gz?null:gF,isect,rows}}
 /* ---------- calculus analysis (MCV4U curve sketching) ---------- */
 const sgn=v=>v>0?'+':v<0?MI:'0';
-const sxv=v=>v===-Infinity?MI+'∞':v===Infinity?'+∞':fx(v);
+let CEX=null;
+const sxv=v=>v===-Infinity?MI+'∞':v===Infinity?'+∞':(CEX&&CEX(v).xs)||exactStr(v)||dec(v);
 const fracH=(n,d)=>d?'<span class="frac"><span>'+n+'</span><span>'+d+'</span></span>':n;
 const linLab=(p,q)=>p===0?'x':'('+(q===1?'':q)+'x'+(p>0?' − '+p:' + '+(-p))+')';
 const powLab=(l,m)=>m===1?l:l+sup(m);
@@ -513,20 +546,20 @@ function chart(o){/* o: dom, nodes[{x,k}], rows[{lab,f,den}], dLab, dS(x), mode 
   for(let i=0;i<P.length-1;i++){const t=mid(P[i],P[i+1]);cols.push({iv:1,L:P[i],R:P[i+1],t,s:Math.sign(o.dS(t))});if(i<P.length-2)cols.push({n:P[i+1]})}
   cols.forEach((c,i)=>{if(c.n){c.ls=cols[i-1].s;c.rs=cols[i+1].s}});
   const ivl=c=>(c.L.k==='closed'?'[':'(')+sxv(c.L.x)+', '+sxv(c.R.x)+(c.R.k==='closed'?']':')');
-  const head='<tr><th></th>'+cols.map(c=>'<th>'+(c.iv?ivl(c):'x = '+fx(c.n.x))+'</th>').join('')+'</tr>';
+  const head='<tr><th></th>'+cols.map(c=>'<th>'+(c.iv?ivl(c):'x = '+VX(CEX?CEX(c.n.x).xs:null,c.n.x))+'</th>').join('')+'</tr>';
   const cell=(row,c)=>{if(c.iv)return sgn(row.f(c.t));const v=row.f(c.n.x);if(c.n.k==='va'&&row.den&&(!isFinite(v)||Math.abs(v)<1e-9))return 'VA';return Math.abs(v)<1e-9?'0':sgn(v)};
   const dcell=c=>c.iv?sgn(c.s):c.n.k==='va'?'VA':c.n.k==='hole'?'hole':c.n.k==='dne'?'dne':'0';
   const fcell=c=>{if(c.iv)return o.mode==='inc'?(c.s>0?'↗':c.s<0?'↘':'constant'):(c.s>0?'CU':c.s<0?'CD':'linear');if(c.n.k==='va')return 'VA';if(c.n.k==='hole')return 'hole';
     if(o.mode==='inc')return c.ls>0&&c.rs<0?'loc max':c.ls<0&&c.rs>0?'loc min':c.n.k==='dne'?'cusp':'—';if(c.n.k==='dne')return 'dne';return c.ls*c.rs<0?'POI':'—'};
   const body=o.rows.map(r=>'<tr><td>'+esc(r.lab)+'</td>'+cols.map(c=>'<td>'+cell(r,c)+'</td>').join('')+'</tr>').join('')+
-    '<tr class="dr"><td>'+o.dLab+'</td>'+cols.map(c=>'<td>'+dcell(c)+'</td>').join('')+'</tr><tr class="fr"><td>f(x)</td>'+cols.map(c=>'<td>'+fcell(c)+'</td>').join('')+'</tr>';
+    '<tr class="dr"><td>'+o.dLab+'</td>'+cols.map(c=>'<td>'+dcell(c)+'</td>').join('')+'</tr><tr class="frw"><td>f(x)</td>'+cols.map(c=>'<td>'+fcell(c)+'</td>').join('')+'</tr>';
   const runs=[];for(const c of cols){if(!c.iv)continue;const p=runs[runs.length-1];if(p&&p.s===c.s&&c.L.k==='crit')p.R=c.R;else runs.push({L:c.L,R:c.R,s:c.s})}
   const list=s=>{const r=runs.filter(q=>q.s===s).map(q=>ivl(q));return r.length?r.join(' ∪ '):'none'};
   const pts=cols.filter(c=>c.n&&(c.n.k==='crit'||c.n.k==='dne')).map(c=>({x:c.n.x,t:fcell(c)}));
   return {html:'<div class="scroll"><table class="ich cch">'+head+body+'</table></div>',pos:list(1),neg:list(-1),pts}}
-const fAt=(F,x)=>{const y=F(x),ex=fx(x),ey=fx(y),ap=/\d\.\d/.test(ex+ey);return 'f('+ex+') '+(ap?'≈ ':'= ')+ey+' → '+(ap?'≈ ':'')+'('+ex+', '+ey+')'};
+const fAt=(F,x)=>{const y=F(x),e=CEX?CEX(x):{},xs=e.xs??exactStr(x),ys=e.ys??exactStr(y);if(xs==null||ys==null)return 'f('+dec(x)+') ≈ '+dec(y)+' → '+PT(x,y,xs,ys);return 'f('+xs+') = '+ys+' → '+PT(x,y,xs,ys)};
 function calcHTML(o){/* o: F, dom, d1 {expr, rows, zeros[x], zeroTxt}, d2 {...}, vas, holes, dS1, dS2, note */
-  const dn=o.dne||[];const dneTxt=(o.vas.length||o.holes.length||dn.length)?[...dn.map(x=>'x = '+fx(x,true)+' (cusp or corner)'),...o.vas.map(x=>'x = '+fx(x)+' (VA, not in domain)'),...o.holes.map(h=>'x = '+fx(h.x)+' (hole, not in domain)')].join(', '):'';
+  const dn=o.dne||[];const xv=x=>VX(CEX?CEX(x).xs:null,x);const dneTxt=(o.vas.length||o.holes.length||dn.length)?[...dn.map(x=>'x = '+xv(x)+' (cusp or corner)'),...o.vas.map(x=>'x = '+xv(x)+' (VA, not in domain)'),...o.holes.map(h=>'x = '+xv(h.x)+' (hole, not in domain)')].join(', '):'';
   const nodes=z=>[...z.map(x=>({x,k:'crit'})),...dn.map(x=>({x,k:'dne'})),...o.vas.map(x=>({x,k:'va'})),...o.holes.map(h=>({x:h.x,k:'hole'}))];
   const C1=chart({dom:o.dom,nodes:nodes(o.d1.zeros),rows:o.d1.rows||[],dLab:'f′(x)',dS:o.dS1,mode:'inc'});
   const C2=chart({dom:o.dom,nodes:nodes(o.d2.zeros),rows:o.d2.rows||[],dLab:'f″(x)',dS:o.dS2,mode:'conc'});
@@ -565,12 +598,12 @@ function calcTrig(P,r){if(S.unit==='deg')return '<p>Switch the angle units to <b
   const T=trigAnalysis(P,R,{x0:R.lo,x1:R.hi}),F=T.F;
   const inn=x=>x>R.lo+1e-9&&x<R.hi-1e-9;
   const z1=T.pts.filter(p=>(p.kind==='max'||p.kind==='min')&&inn(p.x)).map(p=>p.x),z2=T.pts.filter(p=>p.kind==='infl'&&inn(p.x)).map(p=>p.x);
-  const zt=(z,dd)=>z.length?dd+' = 0: '+z.map(x=>'x = '+fx(x)).join(', '):dd+'(x) = 0 has no solution in this interval.';
+  const zt=(z,dd)=>z.length?dd+' = 0: '+z.map(x=>'x = '+VX(null,x)).join(', '):dd+'(x) = 0 has no solution in this interval.';
   return calcHTML({F,dom,vas:T.vas.filter(inn),holes:[],note:r?'':'Shown for one cycle, x ∈ '+(dom.aT==='va'?'(':'[')+fx(dom.a)+', '+fx(dom.b)+(dom.bT==='va'?')':']')+'. Tick “Restrict the domain” to choose another interval.',
     d1:{expr:ex[0],zeros:z1,zeroTxt:zt(z1,'f′')},d2:{expr:ex[1],zeros:z2,zeroTxt:zt(z2,'f″')},dS1:nd1(F),dS2:nd2(F)})}
 function calcNumeric(F,x0,x1,E,IP,VA,holes,DN){const dom={a:x0,b:x1,aT:'open',bT:'open'};
   return calcHTML({F,dom,vas:VA,holes,dne:DN,note:'Found numerically for the visible window, x from '+fx(x0,true).replace('≈ ','')+' to '+fx(x1,true).replace('≈ ','')+'. Pan or zoom to change it.',
-    d1:{expr:'',zeros:E.map(e=>e.x),zeroTxt:E.length?'f′ = 0: '+E.map(e=>'x = '+fx(e.x,true)).join(', '):''},d2:{expr:'',zeros:IP.map(q=>q.x),zeroTxt:IP.length?'f″ = 0: '+IP.map(q=>'x = '+fx(q.x,true)).join(', '):''},dS1:nd1(F),dS2:nd2(F)})}
+    d1:{expr:'',zeros:E.map(e=>e.x),zeroTxt:E.length?'f′ = 0: '+E.map(e=>'x = '+VX(null,e.x)).join(', '):''},d2:{expr:'',zeros:IP.map(q=>q.x),zeroTxt:IP.length?'f″ = 0: '+IP.map(q=>'x = '+VX(null,q.x)).join(', '):''},dS1:nd1(F),dS2:nd2(F)})}
 function expAnalysis(P,r){const {a,b,k,d,c}=P;if(!(b>0)||b===1)throw Error('The base b must be positive and not 1');if(!a||!k)throw Error('a and k cannot be 0');
   const L=Math.log(b),g=k*L,F0=x=>a*Math.exp(g*(x-d))+c,dom=domOf(r,{}),F=x=>(x<dom.a-1e-12||x>dom.b+1e-12)?NaN:F0(x);
   const limInf=s=>g*s>0?Math.sign(a)*Infinity:c;const zeros=[];const v=-c/a;if(v>0)zeros.push(d+Math.log(v)/g);
@@ -887,8 +920,8 @@ function render(){if(!B)return;const win={x0:ix(0),x1:ix(W)};try{A=B(win)}catch(
   if(S.tov){for(let i=0;i<5;i++){let x=NaN,txt='';const raw=$('tv'+i).value.trim();
       if(raw){try{x=cval(raw,'x')}catch(e){txt='check x'}}
       const y=isFinite(x)?TV.F(x):NaN;
-      if(!txt)txt=!raw?'':!isFinite(y)?(TV.holes.some(h=>Math.abs(h.x-x)<1e-9)?'undefined (hole)':'undefined'):fmtNum(y,true);
-      const c=$('ty'+i);if(c.textContent!==txt)c.textContent=txt;
+      if(!txt)txt=!raw?'':!isFinite(y)?(TV.holes.some(h=>Math.abs(h.x-x)<1e-9)?'undefined (hole)':'undefined'):VX(null,y);
+      const c=$('ty'+i),th=mathHTML(txt);if(c.innerHTML!==th)c.innerHTML=th;
       if(S.tovPlot&&isFinite(y)&&inV(x,y)){const px=X(x),py=Y(y),key='t'+i+':'+x.toFixed(6);ctx.fillStyle='#d9730d';ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.beginPath();ctx.rect(px-4.5,py-4.5,9,9);ctx.fill();ctx.stroke();
         obs.push([px-5,py-5,10,10]);HITS.push({t:'p',X:px,Y:py,key});labels.push({t:ptL(x,y),k:'pt',x:px,y:py,col:'#b35c00',p:6,key})}}}
   for(const p of pm.values()){const px=X(p.x),py=Y(p.y);if(p.kind==='end'){ctx.fillStyle=BLUE;ctx.beginPath();ctx.arc(px,py,4.5,0,7);ctx.fill()}else{ctx.fillStyle=INK;ctx.beginPath();ctx.arc(px,py,3.8,0,7);ctx.fill()}
@@ -908,9 +941,9 @@ function render(){if(!B)return;const win={x0:ix(0),x1:ix(W)};try{A=B(win)}catch(
     if(tag){ctx.fillStyle='#fff';ctx.strokeStyle=L.col;ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect?ctx.roundRect(pos[0],pos[1],pos[2],pos[3],5):ctx.rect(pos[0],pos[1],pos[2],pos[3]);ctx.fill();ctx.stroke();ctx.fillStyle=L.col;ctx.textAlign='left';ctx.fillText(L.t,pos[0]+6,pos[1]+15.5)}
     else halo(L.t,pos[0]+2,pos[1]+12.5,L.col,'left')}
   $('note').textContent=hidden?hidden+' label'+(hidden>1?'s':'')+' hidden to avoid overlap. Zoom in, or tap a dot to show its label.':'Tap a dot or asymptote to show its label · drag to pan · pinch to zoom';
-  {const on=S.calc&&!(S.data&&!S.dataF);$('calcCard').hidden=!on;if(on){const h=A.calc||'<p>Not available for this function.</p>';if(h!==lastCalc){$('calcOut').innerHTML=h;lastCalc=h}}}
-  const html=A.rows.map(([k,v])=>'<tr><td>'+esc(k)+'</td><td>'+String(v).replace(/= ≈ /g,'≈ ')+'</td></tr>').join('');if(html!==lastRows){$('feat').innerHTML=html;lastRows=html}
-  const e=(S.data&&!S.dataF)?['','Data list &amp; regression']:TV.rows[0];$('eq').innerHTML=e?e[1]:''}
+  {const on=S.calc&&!(S.data&&!S.dataF);$('calcCard').hidden=!on;if(on){const h=A.calc||'<p>Not available for this function.</p>';if(h!==lastCalc){$('calcOut').innerHTML=mathHTML(h);lastCalc=h}}}
+  const html=A.rows.map(([k,v])=>'<tr><td>'+esc(k)+'</td><td>'+mathHTML(String(v).replace(/= ≈ /g,'≈ '))+'</td></tr>').join('');if(html!==lastRows){$('feat').innerHTML=html;lastRows=html}
+  const e=(S.data&&!S.dataF)?['','Data list &amp; regression']:TV.rows[0];$('eq').innerHTML=e?mathHTML(e[1]):''}
 let raf=0;const req=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;render()})};
 function size(){const r=fig.getBoundingClientRect();dpr=window.devicePixelRatio||1;const w=Math.round(r.width),h=Math.round(r.height);if(w===W&&h===H&&cv.width===Math.round(w*dpr))return false;
   const kx=W?w/W:1,ky=H?h/H:1;W=w;H=h;cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);return {kx,ky}}
