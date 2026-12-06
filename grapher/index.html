@@ -196,7 +196,7 @@ td:first-child{color:var(--mut);font-weight:500;width:12em}
 <style>
 #calcCard h3{font-size:18px;color:var(--co2);margin:18px 0 6px}#calcCard p{margin:4px 0 8px}
 .ders{display:flex;flex-wrap:wrap;gap:10px 28px;background:var(--zone);border-radius:8px;padding:10px 12px;font-family:"Space Grotesk",Inter,sans-serif;font-size:17px}
-.cch th{white-space:nowrap}.cch td:first-child,.cch th:first-child{font-weight:600;background:var(--zone);text-align:center}.cch tr.dr td{font-weight:600}.cch tr.frw td{color:var(--co2)}
+.cch{width:max-content;min-width:100%}.cch th{white-space:nowrap}.cch td:first-child{white-space:nowrap;padding:5px 10px}.cch td:first-child,.cch th:first-child{font-weight:600;background:var(--zone);text-align:center}.cch tr.dr td{font-weight:600}.cch tr.frw td{color:var(--co2)}
 .sum{margin:10px 0 4px 16px;display:grid;gap:3px}
 </style>
 <section class="feat card" id="calcCard" hidden><h2>Calculus Analysis</h2><div id="calcOut"></div></section>
@@ -288,6 +288,7 @@ function factorPoly(p){p=trim(p);const roots=[];let left=p,exact=false;
       left=A.map(Number);const n=A.length-1;
       if(n===2){const [c,b,a]=A;const D=b*b-4n*a*c;if(D>0n){const Dn=Number(D),s=surd(Dn);
         for(const sg of [-1,1]){const x=(-Number(b)+sg*Math.sqrt(Dn))/(2*Number(a));roots.push({x,m:1,ex:{s:[-Number(b),sg*s.k,s.m,2*Number(a)]}})}}}
+      else if(n===3&&cubeShift(A))roots.push(cubeShift(A));
       else if(n>=3)numericInto(left,roots);
     }else numericInto(left,roots)}
   else numericInto(left,roots);
@@ -300,14 +301,32 @@ const bgc=(a,b)=>{a=a<0n?-a:a;b=b<0n?-b:b;while(b){[a,b]=[b,a%b]}return a};
 const QR=(n,d=1n)=>{if(d<0n){n=-n;d=-d}const g=bgc(n,d)||1n;return {n:n/g,d:d/g}};
 const Qa=(x,y)=>QR(x.n*y.d+y.n*x.d,x.d*y.d),Qm=(x,y)=>QR(x.n*y.n,x.d*y.d),Qn=x=>({n:-x.n,d:x.d});
 const toQ=v=>{const f=frac(v,100000);return f?QR(BigInt(f[0]),BigInt(f[1])):null};
-function qEval(P,x,m){const M=QR(BigInt(m));let a=QR(0n),b=QR(0n);for(let i=P.length-1;i>=0;i--){const c=toQ(P[i]);if(!c)return null;const na=Qa(Qa(Qm(a,x.a),Qm(Qm(b,x.b),M)),c),nb=Qa(Qm(a,x.b),Qm(b,x.a));a=na;b=nb}return {a,b}}
-function qDiv(u,v,m){const M=QR(BigInt(m)),den=Qa(Qm(v.a,v.a),Qn(Qm(Qm(v.b,v.b),M)));if(den.n===0n)return null;const ca=v.a,cb=Qn(v.b);
-  const na=Qa(Qm(u.a,ca),Qm(Qm(u.b,cb),M)),nb=Qa(Qm(u.a,cb),Qm(u.b,ca)),inv=QR(den.d,den.n);return {a:Qm(na,inv),b:Qm(nb,inv)}}
+const Qd=(x,y)=>QR(x.n*y.d,x.d*y.n),Q0=()=>QR(0n);
+function fMul(u,v,k,M){const r=Array(2*k-1).fill(0).map(Q0);for(let i=0;i<k;i++)for(let j=0;j<k;j++)r[i+j]=Qa(r[i+j],Qm(u[i],v[j]));for(let i=2*k-2;i>=k;i--)r[i-k]=Qa(r[i-k],Qm(r[i],M));return r.slice(0,k)}
+function fEval(P,x,k,M){let s=Array(k).fill(0).map(Q0);for(let i=P.length-1;i>=0;i--){const c=toQ(P[i]);if(!c)return null;s=fMul(s,x,k,M);s[0]=Qa(s[0],c)}return s}
+function fInv(u,k,M){const A=[];for(let j=0;j<k;j++){const e=Array(k).fill(0).map(Q0);e[j]=QR(1n);A.push(fMul(u,e,k,M))}
+  const m=Array.from({length:k},(_,r)=>[...A.map(col=>col[r]),r===0?QR(1n):Q0()]);
+  for(let c=0;c<k;c++){let p=c;while(p<k&&m[p][c].n===0n)p++;if(p===k)return null;[m[c],m[p]]=[m[p],m[c]];
+    for(let r=0;r<k;r++)if(r!==c&&m[r][c].n!==0n){const f=Qd(m[r][c],m[c][c]);for(let q=c;q<=k;q++)m[r][q]=Qa(m[r][q],Qn(Qm(f,m[c][q])))}}
+  return m.map((row,r)=>Qd(row[k],row[r]))}
 const qRat=r=>{const t=r.d===1n?String(r.n):r.n+'/'+r.d;return t.replace('-',MI)};
-function qStr(e,m){if(e.b.n===0n||m===1)return qRat(m===1?Qa(e.a,e.b):e.a);const L=e.a.d*e.b.d/bgc(e.a.d,e.b.d);return fmtSurd([Number(e.a.n*(L/e.a.d)),Number(e.b.n*(L/e.b.d)),m,Number(L)])}
-function exS(ex){if(!ex)return null;if(ex.s)return fmtSurd(ex.s);return qRat(QR(BigInt(ex.p),BigInt(ex.q)))}
-function exObj(ex){if(!ex)return null;if(ex.s){const [A,B,M,C]=ex.s;return {x:{a:QR(BigInt(A),BigInt(C)),b:QR(BigInt(B),BigInt(C))},m:M}}return {x:{a:QR(BigInt(ex.p),BigInt(ex.q)),b:QR(0n)},m:1}}
-function exY(Nr,Dr,ex){const o=exObj(ex);if(!o)return null;const n=qEval(Nr,o.x,o.m),d=qEval(Dr,o.x,o.m);if(!n||!d)return null;const q=qDiv(n,d,o.m);return q?qStr(q,o.m):null}
+const blcm=(a,b)=>a/bgc(a,b)*b;
+function cubeFree(N){/* N = j^3 r with r cube-free (BigInt, N>0) */let j=1n,r=N;for(let i=2n;i*i*i<=r;i++){while(r%(i*i*i)===0n){r/=i*i*i;j*=i}}return [j,r]}
+function fStr(e,k,m){if(k===1||e.slice(1).every(q=>q.n===0n))return qRat(e[0]);
+  if(k===2){const L=blcm(e[0].d,e[1].d);return fmtSurd([Number(e[0].n*(L/e[0].d)),Number(e[1].n*(L/e[1].d)),m,Number(L)])}
+  const [j2,r2]=cubeFree(BigInt(m)*BigInt(m));const c2=Qm(e[2],QR(j2));
+  const L=blcm(blcm(e[0].d,e[1].d),c2.d);let A=e[0].n*(L/e[0].d),B=e[1].n*(L/e[1].d),C=c2.n*(L/c2.d),g=bgc(bgc(bgc(A,B),C),L);A/=g;B/=g;C/=g;const D=L/g;
+  const terms=[];if(A!==0n)terms.push([A,'']);if(B!==0n)terms.push([B,'∛'+m]);if(C!==0n)terms.push([C,r2===1n?'':'∛'+r2]);
+  let t=terms.map(([c,rad],i)=>{const neg=c<0n,a=neg?-c:c,body=(a===1n&&rad?'':String(a))+rad;return i===0?(neg?MI:'')+body:(neg?' − ':' + ')+body}).join('');
+  if(D!==1n)t=terms.length>1?'('+t+')/'+D:t+'/'+D;return t}
+function cubeShift(A){/* a x^3 + b x^2 + c x + d with 3ac = b^2: root h + cbrt(R) */const [d,c,b,a]=A;if(3n*a*c!==b*b)return null;
+  const h=QR(-b,3n*a),R=Qd(Qn(Qa(QR(d),Qm(QR(a),Qm(h,Qm(h,h))))),QR(a));if(R.n===0n)return null;
+  const sg=R.n<0n?-1n:1n,N=(sg*R.n)*R.d*R.d,[j,m]=cubeFree(N);if(m===1n)return null;const sc=QR(sg*j,R.d);
+  const x=Number(h.n)/Number(h.d)+Number(sc.n)/Number(sc.d)*Math.cbrt(Number(m));return {x,m:1,ex:{c:{h,s:sc,m:Number(m)}}}}
+function exS(ex){if(!ex)return null;if(ex.s)return fmtSurd(ex.s);if(ex.c)return fStr([ex.c.h,ex.c.s,Q0()],3,ex.c.m);return qRat(QR(BigInt(ex.p),BigInt(ex.q)))}
+function exObj(ex){if(!ex)return null;if(ex.s){const [A,B,M,C]=ex.s;return {x:[QR(BigInt(A),BigInt(C)),QR(BigInt(B),BigInt(C))],k:2,m:M}}
+  if(ex.c)return {x:[ex.c.h,ex.c.s,Q0()],k:3,m:ex.c.m};return {x:[QR(BigInt(ex.p),BigInt(ex.q))],k:1,m:1}}
+function exY(Nr,Dr,ex){const o=exObj(ex);if(!o)return null;const M=QR(BigInt(o.m)),n=fEval(Nr,o.x,o.k,M),d=fEval(Dr,o.x,o.k,M);if(!n||!d)return null;const iv=fInv(d,o.k,M);return iv?fStr(fMul(n,iv,o.k,M),o.k,o.m):null}
 /* display: exact value with its approximation underneath */
 const exactStr=v=>{if(!isFinite(v))return null;if(PI_AXIS){const t=fmtPi(v);if(t)return t}const t=fmtNum(v,true);return t.startsWith('≈')?null:t};
 const isIntS=t=>/^−?\d+$/.test(t);
@@ -317,21 +336,21 @@ function PT(x,y,xs,ys){if(xs==null)xs=exactStr(x);if(ys==null)ys=exactStr(y);
   if(isIntS(xs)&&isIntS(ys))return '('+xs+', '+ys+')';return '<span class="xv"><span>('+xs+', '+ys+')</span><small>≈ ('+dec(x)+', '+dec(y)+')</small></span>'}
 function rootStr(o){return VX(o.ex?exS(o.ex):null,o.x)}
 /* typeset: stacked fractions and radicals with a bar over the radicand */
-const ATOM='\\([^()<>]*\\)|\\d*(?:\\.\\d+)?n?π|\\d+(?:\\.\\d+)?(?:√\\d+)?|√\\d+';
+const ATOM='\\([^()<>]*\\)|\\d*(?:\\.\\d+)?n?π|\\d+(?:\\.\\d+)?(?:[√∛]\\d+)?|[√∛]\\d+';
 const FRX=new RegExp('('+ATOM+')\\/('+ATOM+')','g');
 const unP=t=>t[0]==='('&&t[t.length-1]===')'?t.slice(1,-1):t;
 function mTok(t){let o='',i=0;while(i<t.length){const c=t[i];
     if(c===' '){i++;continue}
-    if(c==='√'){let j=i+1;while(j<t.length&&/\d/.test(t[j]))j++;o+='<msqrt><mn>'+t.slice(i+1,j)+'</mn></msqrt>';i=j;continue}
+    if(c==='√'||c==='∛'){let j=i+1;while(j<t.length&&/\d/.test(t[j]))j++;o+=c==='√'?'<msqrt><mn>'+t.slice(i+1,j)+'</mn></msqrt>':'<mroot><mn>'+t.slice(i+1,j)+'</mn><mn>3</mn></mroot>';i=j;continue}
     if(/[\d.]/.test(c)){let j=i;while(j<t.length&&/[\d.]/.test(t[j]))j++;o+='<mn>'+t.slice(i,j)+'</mn>';i=j;continue}
     if(/[a-zπ]/i.test(c)){o+='<mi>'+c+'</mi>';i++;continue}
     if(/[−+=(),]/.test(c)){o+='<mo>'+c+'</mo>';i++;continue}
     if(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(c)){o+='<mn mathsize="70%">'+c+'</mn>';i++;continue}
     o+='<mtext>'+c+'</mtext>';i++}return o}
 function mathHTML(h){h=String(h).replace(FRX,(m,a,b)=>'<math><mfrac><mrow>'+mTok(unP(a))+'</mrow><mrow>'+mTok(unP(b))+'</mrow></mfrac></math>');
-  return h.split(/(<math>[\s\S]*?<\/math>)/).map(seg=>seg.startsWith('<math>')?seg:seg.replace(/√(\d+)/g,'<math><msqrt><mn>$1</mn></msqrt></math>')).join('')}
+  return h.split(/(<math>[\s\S]*?<\/math>)/).map(seg=>seg.startsWith('<math>')?seg:seg.replace(/√(\d+)/g,'<math><msqrt><mn>$1</mn></msqrt></math>').replace(/∛(\d+)/g,'<math><mroot><mn>$1</mn><mn>3</mn></mroot></math>')).join('')}
 function factStr(P,fp){P=trim(P);if(!fp.exact||P.length<2)return null;let prod=1;const parts=[];
-  for(const r of fp.roots){if(!r.ex||r.ex.s)continue;const {p,q}=r.ex;prod*=Math.pow(q,r.m);
+  for(const r of fp.roots){if(!r.ex||r.ex.s||r.ex.c)continue;const {p,q}=r.ex;prod*=Math.pow(q,r.m);
     let s=p===0?'x':'('+(q===1?'':q)+'x'+(p>0?' − '+p:' + '+(-p))+')';if(r.m>1)s+=sup(r.m);parts.push(s)}
   const L=trim(fp.left);const c=P[P.length-1]/(prod*(L.length>1?L[L.length-1]:1));if(L.length>1)parts.push('('+polyStr(L)+')');
   let cs=fmtNum(c);if(cs==='1')cs='';else if(cs===MI+'1')cs=MI;else if(/[\/√≈]/.test(cs))cs='('+cs+')';
@@ -501,7 +520,7 @@ function analyzeRational(N,D,r,label){
   return {calc,F,vas:vas.map(v=>v.x),has,obl,holes,pts,rows,dom,Nr,Dr,zr:zeros,fit:fitFrom(xs,ys,poly?4:8,poly?4:6)}}
 
 function factorCols(P){const fp=factorPoly(P);P=trim(P);if(!fp.exact||P.length<2)return {c:P[P.length-1],list:fp.exact?[]:null};let prod=1;const list=[];
-  for(const r of fp.roots){if(!r.ex||r.ex.s)continue;const {p,q}=r.ex,m=r.m;prod*=Math.pow(q,m);list.push({lab:(p===0?'x':'('+(q===1?'':q)+'x'+(p>0?' − '+p:' + '+(-p))+')')+(m>1?sup(m):''),f:x=>Math.pow(q*x-p,m)})}
+  for(const r of fp.roots){if(!r.ex||r.ex.s||r.ex.c)continue;const {p,q}=r.ex,m=r.m;prod*=Math.pow(q,m);list.push({lab:(p===0?'x':'('+(q===1?'':q)+'x'+(p>0?' − '+p:' + '+(-p))+')')+(m>1?sup(m):''),f:x=>Math.pow(q*x-p,m)})}
   const L=trim(fp.left);if(L.length>1)list.push({lab:'('+polyStr(L)+')',f:x=>pev(L,x)});return {c:P[P.length-1]/(prod*(L.length>1?L[L.length-1]:1)),list}}
 function ineq(fNode,gNode,rel,r,fA){const h=toRat({o:'-',a:fNode,b:gNode}),HA=analyzeRational(h.n,h.d,r);
   const strict=rel==='<'||rel==='>',want=(rel==='>'||rel==='≥')?1:-1,{a,b,aT,bT}=HA.dom;
@@ -530,14 +549,14 @@ function ineq(fNode,gNode,rel,r,fA){const h=toRat({o:'-',a:fNode,b:gNode}),HA=an
 /* ---------- calculus analysis (MCV4U curve sketching) ---------- */
 const sgn=v=>v>0?'+':v<0?MI:'0';
 let CEX=null;
-function mParseR(t){const out=[],re=/√(\d+)/g;let l=0,m;while((m=re.exec(t))){if(m.index>l)out.push({t:'s',s:t.slice(l,m.index)});out.push({t:'r',n:m[1]});l=re.lastIndex}if(l<t.length)out.push({t:'s',s:t.slice(l)});return out}
+function mParseR(t){const out=[],re=/([√∛])(\d+)/g;let l=0,m;while((m=re.exec(t))){if(m.index>l)out.push({t:'s',s:t.slice(l,m.index)});out.push({t:'r',n:m[2],c:m[1]==='∛'});l=re.lastIndex}if(l<t.length)out.push({t:'s',s:t.slice(l)});return out}
 function mParse(t){const out=[],re=new RegExp(FRX.source,'g');let l=0,m;while((m=re.exec(t))){if(m.index>l)out.push(...mParseR(t.slice(l,m.index)));out.push({t:'f',a:mParseR(unP(m[1])),b:mParseR(unP(m[2]))});l=re.lastIndex}if(l<t.length)out.push(...mParseR(t.slice(l)));return out}
 const mFont=(sz,wt)=>(wt||600)+' '+sz+'px Inter,system-ui,sans-serif';
 function mW(it,sz,wt){let w=0;for(const o of it){ctx.font=mFont(sz,wt);if(o.t==='s')w+=ctx.measureText(o.s).width;else if(o.t==='r')w+=ctx.measureText(o.n).width+sz*0.72+3;else w+=Math.max(mW(o.a,sz*0.8,wt),mW(o.b,sz*0.8,wt))+4}return w}
 function mDraw(it,x,y,sz,col,wt){ctx.textAlign='left';for(const o of it){ctx.font=mFont(sz,wt);ctx.fillStyle=col;
     if(o.t==='s'){ctx.fillText(o.s,x,y);x+=ctx.measureText(o.s).width}
     else if(o.t==='r'){const w=ctx.measureText(o.n).width,h=sz*0.74,a=sz*0.72;ctx.strokeStyle=col;ctx.lineWidth=Math.max(1.1,sz/11);ctx.lineJoin='round';ctx.beginPath();
-      ctx.moveTo(x+0.5,y-h*0.42);ctx.lineTo(x+a*0.28,y-h*0.55);ctx.lineTo(x+a*0.55,y+1);ctx.lineTo(x+a*0.9,y-h-2.5);ctx.lineTo(x+a+w+2,y-h-2.5);ctx.stroke();ctx.fillText(o.n,x+a+1,y);x+=a+w+3}
+      if(o.c){ctx.save();ctx.font=mFont(sz*0.55,wt);ctx.fillText('3',x,y-h*0.5);ctx.restore()}ctx.moveTo(x+0.5,y-h*0.42);ctx.lineTo(x+a*0.28,y-h*0.55);ctx.lineTo(x+a*0.55,y+1);ctx.lineTo(x+a*0.9,y-h-2.5);ctx.lineTo(x+a+w+2,y-h-2.5);ctx.stroke();ctx.fillText(o.n,x+a+1,y);x+=a+w+3}
     else{const s2=sz*0.8,wa=mW(o.a,s2,wt),wb=mW(o.b,s2,wt),Wd=Math.max(wa,wb)+4,by=y-sz*0.33;mDraw(o.a,x+(Wd-wa)/2,by-3,s2,col,wt);mDraw(o.b,x+(Wd-wb)/2,by+s2*0.98,s2,col,wt);ctx.fillStyle=col;ctx.fillRect(x+1,by-0.6,Wd-2,1.2);x+=Wd}}}
 const sxv=v=>v===-Infinity?MI+'∞':v===Infinity?'+∞':VX(CEX?CEX(v).xs:null,v);
 const fracH=(n,d)=>d?'<span class="frac"><span>'+n+'</span><span>'+d+'</span></span>':n;
@@ -545,7 +564,7 @@ const linLab=(p,q)=>p===0?'x':'('+(q===1?'':q)+'x'+(p>0?' − '+p:' + '+(-p))+')
 const powLab=(l,m)=>m===1?l:l+sup(m);
 function polyParts(P){P=trim(P);const fp=factorPoly(P);if(P.length<2)return {c:P[0],f:[],roots:[]};
   if(!fp.exact)return {c:1,f:[{lab:'('+polyStr(P)+')',m:1,poly:P}],roots:fp.roots.map(r=>({...r}))};
-  let prod=1;const f=[];for(const r of fp.roots){if(!r.ex||r.ex.s)continue;prod*=Math.pow(r.ex.q,r.m);f.push({p:r.ex.p,q:r.ex.q,m:r.m})}
+  let prod=1;const f=[];for(const r of fp.roots){if(!r.ex||r.ex.s||r.ex.c)continue;prod*=Math.pow(r.ex.q,r.m);f.push({p:r.ex.p,q:r.ex.q,m:r.m})}
   const L=trim(fp.left);if(L.length>1)f.push({lab:'('+polyStr(L)+')',m:1,poly:L});
   return {c:P[P.length-1]/(prod*(L.length>1?L[L.length-1]:1)),f,roots:fp.roots.map(r=>({...r}))}}
 function ratParts(Num,Dr,pw){const N=polyParts(Num),D=dg(Dr)>0?polyParts(Dr):{c:trim(Dr)[0],f:[],roots:[]};
