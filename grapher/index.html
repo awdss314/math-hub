@@ -146,6 +146,7 @@ fieldset{border:0;padding:0;margin:0;display:grid;gap:10px}
     <p class="hint" style="margin:0 0 4px">Tap any dot or asymptote on the graph to show or hide its label.</p>
     <label class="chk"><input type="checkbox" id="ptLab"> Show all point labels</label>
     <label class="chk"><input type="checkbox" id="asLab"> Show all asymptote labels</label>
+    <label class="chk"><input type="checkbox" id="infl"> Show points of inflection</label>
     <label class="chk"><input type="checkbox" id="names"> Name each point (x-int, max, hole…)</label>
     <label class="chk"><input type="checkbox" id="guides"> Guides (midline, related sin/cos curve)</label>
   </div>
@@ -414,8 +415,11 @@ function analyzeRational(N,D,r,label){
   if(!poly){rows.push(['Vertical asymptotes',vas.length?vas.map(v=>'x = '+rootStr(v)).join(', '):'none']);
     rows.push([obl?'Oblique asymptote':'Horizontal asymptote',obl?'y = '+esc(polyStr([obl.b,obl.m])):has.length?'y = '+fx(has[0]):'none (degree of numerator is more than 1 above the denominator)']);
     rows.push(['Holes',holes.length?holes.map(h=>ptStr(h.x,h.y)).join(', '):'none'])}
+  const K=padd(pmul(pder(G),Dr),pscale(pmul(G,pder(Dr)),-2));const infl=[];
+  if(!isZero(K)&&dg(K)>0)for(const o of factorPoly(K).roots){if(o.m%2!==1||isHole(o.x)||!inD(o.x)||(r&&(Math.abs(o.x-dom.a)<1e-9||Math.abs(o.x-dom.b)<1e-9))||vas.some(v=>Math.abs(v.x-o.x)<1e-9))continue;const y=fr(o.x);if(isFinite(y))infl.push({x:o.x,y,kind:'infl',ex:o.ex})}
+  infl.forEach(q=>pts.push(q));
   const mx=ext.filter(e=>e.kind==='max'),mn=ext.filter(e=>e.kind==='min');
-  rows.push(['Local maximum',mx.length?mx.map(e=>ptStr(e.x,e.y)).join(', '):'none'],['Local minimum',mn.length?mn.map(e=>ptStr(e.x,e.y)).join(', '):'none']);
+  rows.push(['Local maximum',mx.length?mx.map(e=>ptStr(e.x,e.y)).join(', '):'none'],['Local minimum',mn.length?mn.map(e=>ptStr(e.x,e.y)).join(', '):'none'],['Points of inflection',infl.length?infl.map(q=>'Infl. Pt. '+ptStr(q.x,q.y)+(q.ex&&q.ex.s?', where x = '+fmtSurd(q.ex.s):'')).join('<br>'):'none']);
   stdRows(ivRows({F,dom,vas:vas.map(v=>v.x),holes,crits:gR.map(o=>o.x),zeros:zeros.map(o=>o.x),limInf,vaLim,dsign:x=>Math.sign(pev(G,x))}),rows);
   const xs=[0,...zeros.map(o=>o.x),...gR.map(o=>o.x),...holes.map(h=>h.x),...vas.map(v=>v.x)];if(r)xs.push(dom.a,dom.b);
   const ys=[0,...pts.map(p=>p.y),...holes.map(h=>h.y),...has];if(obl)xs.forEach(x=>ys.push(obl.m*x+obl.b));
@@ -484,7 +488,7 @@ function trigAnalysis(P,r,win){const {fn,a,k,d,c}=P;if(!a||!k)throw Error('a and
     const n0=Math.ceil((lo-th)/per-1e-9),n1=Math.floor((hi-th)/per+1e-9);if(n1-n0>400)return out;for(let n=n0;n<=n1;n++)out.push((th+n*per)/k+d);return out};
   const vas=sp.va!==undefined?en(sp.va,U,W0,W1):[];
   const recip=['csc','sec'].includes(fn),pts=[],ext=[];
-  for(const [th,Y] of sp.pts)for(const x of en(th,sp.P,W0,W1)){let kind='pt';if(Y&&(fn==='sin'||fn==='cos'||recip)){const up=recip?(a*Y<0):(a*Y>0);kind=up?'max':'min'}const p={x,y:a*Y+c,kind};pts.push(p);if(kind!=='pt')ext.push(x)}
+  for(const [th,Y] of sp.pts)for(const x of en(th,sp.P,W0,W1)){let kind=(!Y&&!recip)?'infl':'pt';if(Y&&(fn==='sin'||fn==='cos'||recip)){const up=recip?(a*Y<0):(a*Y>0);kind=up?'max':'min'}const p={x,y:a*Y+c,kind};pts.push(p);if(kind!=='pt')ext.push(x)}
   const v=-c/a,ph=[];const zp=(fn==='tan'||fn==='cot')?Math.PI:2*Math.PI;
   if(fn==='sin'&&Math.abs(v)<=1)ph.push(Math.asin(v),Math.PI-Math.asin(v));
   if(fn==='cos'&&Math.abs(v)<=1)ph.push(Math.acos(v),-Math.acos(v));
@@ -507,8 +511,8 @@ function trigAnalysis(P,r,win){const {fn,a,k,d,c}=P;if(!a||!k)throw Error('a and
   rows.push(['Zeros',zth.length?gen(zth,zp/R):'none']);
   if(sp.va!==undefined)rows.push(['Vertical asymptotes',gen([sp.va],U)]);
   rows.push(['y-intercept',isFinite(y0)&&Math.abs(y0)<1e9?ptStr(0,y0):'none']);
-  const ptsIn=pts.filter(p=>p.kind!=='pt'&&p.kind!=='end'&&p.kind!=='yint'&&p.kind!=='zero');
-  rows.push(['Max / min points (in view)',ptsIn.length?ptsIn.slice(0,8).map(p=>p.kind+' '+ptStr(p.x,p.y)).join(', ')+(ptsIn.length>8?' …':''):'none']);
+  const ptsIn=pts.filter(p=>p.kind==='max'||p.kind==='min');const ipIn=pts.filter(p=>p.kind==='infl');
+  rows.push(['Max / min points (in view)',ptsIn.length?ptsIn.slice(0,8).map(p=>p.kind+' '+ptStr(p.x,p.y)).join(', ')+(ptsIn.length>8?' …':''):'none'],['Points of inflection (in view)',ipIn.length?ipIn.slice(0,8).map(p=>'Infl. Pt. '+ptStr(p.x,p.y)).join(', ')+(ipIn.length>8?' …':''):'none']);
   if(!r){const vaA=sp.va!==undefined?(()=>{let x=sp.va/k+d;x=((x%vs)+vs)%vs;return x})():null;
     rows.push(['Domain',vaA===null?'x ∈ (−∞, ∞)':'{x ∈ ℝ | x ≠ '+(Math.abs(vaA)<1e-10?'':fx(vaA)+' + ')+per(vs)+', n ∈ ℤ}']);
     const lo=c-Math.abs(a),hi=c+Math.abs(a);
@@ -539,14 +543,20 @@ function numericAnalysis(node,src,r,win){const deg=S.unit==='deg',trig=hasTrig(n
   for(const x of cand){if(fin(F(x)))continue;const h=1e-6*(1+Math.abs(x)),l=F(x-h),rr=F(x+h);if(fin(l)&&fin(rr)&&Math.abs(l-rr)<1e-3*(1+Math.abs(l)))holes.push({x,y:nice((l+rr)/2)})}
   const ded=a=>{a=a.map(nice).sort((p,q)=>p-q);return a.filter((x,i)=>!i||Math.abs(x-a[i-1])>1e-6*(1+Math.abs(x)))};
   const Z=ded(zeros).filter(x=>!holes.some(h=>Math.abs(h.x-x)<1e-6)),VA=ded(vas),E=ext.filter(e=>!holes.some(h=>Math.abs(h.x-e.x)<1e-4)).map(e=>({...e,x:nice(e.x),y:nice(e.y)}));
+  const IP=[];{const g=x=>{const h=1e-3*(1+Math.abs(x));return F(x-h)-2*F(x)+F(x+h)};const sc=xs.map((x,i)=>i&&i<N&&fin(ys[i-1])&&fin(ys[i])&&fin(ys[i+1])?ys[i-1]-2*ys[i]+ys[i+1]:NaN);
+    const tol=i=>1e-9*(1+Math.abs(ys[i]));
+    let pi=-1;for(let i=1;i<N;i++){const b=sc[i];if(!fin(b)){pi=-1;continue}if(Math.abs(b)<tol(i))continue;const a=pi>=0?sc[pi]:NaN,i0=pi;pi=i;if(!fin(a)||a*b>0)continue;if(Math.abs(ys[i])>1e5)continue;
+      let lo=xs[i0],hi=xs[i],gl=g(lo);if(!fin(gl))continue;for(let j=0;j<60;j++){const m=(lo+hi)/2,gm=g(m);if(!fin(gm))break;if(gl*gm<=0)hi=m;else{lo=m;gl=gm}}
+      const x=(lo+hi)/2,y=F(x);if(fin(y)&&!VA.some(v=>Math.abs(v-x)<1e-3*(1+Math.abs(v)))&&!holes.some(h=>Math.abs(h.x-x)<1e-4))IP.push({x:nice(x),y:nice(y),kind:'infl'})}}
   const has=[];const hl=s=>{const a=f(s*1e6),b=f(s*1e7);if(fin(a)&&fin(b)&&Math.abs(a-b)<1e-4*(1+Math.abs(b))){const g=frac(Math.round(b*1e5)/1e5,64);return g?g[0]/g[1]:b}return null};
   if(!r){const p=hl(1),q=hl(-1);if(p!==null)has.push(p);if(q!==null&&(p===null||Math.abs(p-q)>1e-6))has.push(q)}
-  const pts=[...Z.map(x=>({x,y:0,kind:'zero'})),...E];const y0=F(0);if(fin(y0)&&0>=x0&&0<=x1)pts.push({x:0,y:nice(y0),kind:'yint'});
+  const pts=[...Z.map(x=>({x,y:0,kind:'zero'})),...E,...IP];const y0=F(0);if(fin(y0)&&0>=x0&&0<=x1)pts.push({x:0,y:nice(y0),kind:'yint'});
   if(r){[dom.a,dom.b].forEach(x=>{const y=F(x);if(fin(y))pts.push({x,y,kind:'end'})})}
   const L=a=>a.length?a:['none'];
   const rows=[['Function','f(x) = '+esc(src)],['Method','Found numerically in the visible window: pan or zoom to search further.'],
     ['Zeros (in view)',L(Z.map(x=>'x = '+fx(x,true))).join(', ')],['y-intercept',fin(y0)?ptStr(0,y0):holes.some(h=>h.x===0)?'none (hole at x = 0)':'none'],
     ['Local maximum (in view)',L(E.filter(e=>e.kind==='max').map(e=>ptStr(e.x,e.y))).join(', ')],['Local minimum (in view)',L(E.filter(e=>e.kind==='min').map(e=>ptStr(e.x,e.y))).join(', ')],
+    ['Points of inflection (in view)',L(IP.map(q=>'Infl. Pt. '+ptStr(q.x,q.y))).join(', ')],
     ['Vertical asymptotes (in view)',L(VA.map(x=>'x = '+fx(x,true))).join(', ')],['Horizontal asymptotes',L(has.map(y=>'y = '+fx(y,true))).join(', ')],['Holes (in view)',L(holes.map(h=>ptStr(h.x,h.y))).join(', ')]];
   let fit=null;if(!win){const v=ys.filter(fin).sort((p,q)=>p-q);const lo=v.length?v[Math.floor(v.length*0.04)]:-5,hi=v.length?v[Math.floor(v.length*0.96)]:5;fit=fitFrom([x0,x1,...Z,...VA],[lo,hi,0,...E.map(e=>e.y)],4,4)}
   return {F,vas:VA,has,holes,pts,rows,dom,pi:trig&&!deg,degAxis:trig&&deg,jump:true,fit}}
@@ -561,14 +571,14 @@ function eqLog(P){return 'y = '+aS(P.a)+(aS(P.a)&&aS(P.a)!==MI?' ':'')+'log'+(P.
 function eqTrig(P){return 'y = '+aS(P.a)+P.fn+'('+kxd(P.k,P.d)+')'+cS(P.c)}
 
 /* ---------- state, inputs ---------- */
-const S={tab:'poly',unit:'rad',fn:'sin',names:true,ptLab:false,asLab:false,guides:true,restrict:false,isx:false};
+const S={tab:'poly',unit:'rad',fn:'sin',names:true,infl:true,ptLab:false,asLab:false,guides:true,restrict:false,isx:false};
 const PIN=new Set();let HITS=[];
 const DEF={isx_g:'x + 1',rel:'',poly_g:'0',poly_e:'(x + 2)^2(x - 1)(x - 3)',comb_e:'x^2 sin(x)',e_a:'1',e_b:'2',e_k:'1',e_d:'0',e_c:'0',l_a:'1',l_b:'2',l_k:'1',l_d:'0',l_c:'0',t_a:'2',t_k:'2',t_d:'π/4',t_c:'1',dom_lo:'-2π',dom_hi:'2π'};
 const EX={poly:[['Examples…',''],['Quartic in factored form','(x + 2)^2(x - 1)(x - 3)'],['Cubic in standard form','x^3 - 2x^2 - 5x + 6'],['Quartic with irrational zeros','x^4 - 5x^2 + 4x'],['Reciprocal of a quadratic','1/(x^2 - 4)'],['Rational with a hole','(2x^2 - 8)/(x^2 - x - 6)'],['Linear over linear','(3x + 1)/(x - 2)'],['Oblique asymptote','(x^2 + 1)/(x - 1)'],['Line with a hole','(x^2 - x - 6)/(x - 3)'],['Reciprocal of linear','1/(2x - 5)'],['Inequality: x³ − 4x ≥ 0','INEQ:x^3 - 4x|≥|0'],['Inequality: (x + 1)/(x − 2) < 3','INEQ:(x + 1)/(x - 2)|<|3'],['Inequality: x² − 2 > x','INEQ:x^2 - 2|>|x']],
   comb:[['Examples…',''],['Product: x² sin x','x^2 sin(x)'],['Sum: sin x + cos 2x','sin(x) + cos(2x)'],['Damped wave','2^(-x) sin(4x)'],['Difference: 2^x − x²','2^x - x^2'],['Composition: log(x² − 4)','log(x^2 - 4)'],['Quotient with a hole: sin x / x','sin(x)/x'],['Composition: sin(x²)','sin(x^2)'],['Sum: x + 1/x','x + 1/x']]};
 const IDS=Object.keys(DEF);
 try{const s=JSON.parse(localStorage.getItem('mhf4u-grapher')||'null');if(s){Object.assign(S,s.S||{});if(!s.n2)S.names=true;IDS.forEach(i=>{if(s.v&&s.v[i]!=null)DEF[i]=s.v[i]})}}catch(e){}
-IDS.forEach(i=>{$(i).value=DEF[i]});$('restrict').checked=S.restrict;$('isx').checked=!!S.isx;$('names').checked=S.names;$('ptLab').checked=S.ptLab;$('asLab').checked=S.asLab;$('guides').checked=S.guides;
+IDS.forEach(i=>{$(i).value=DEF[i]});$('restrict').checked=S.restrict;$('isx').checked=!!S.isx;$('names').checked=S.names;$('infl').checked=S.infl!==false;$('ptLab').checked=S.ptLab;$('asLab').checked=S.asLab;$('guides').checked=S.guides;
 function save(){try{const v={};IDS.forEach(i=>v[i]=$(i).value);localStorage.setItem('mhf4u-grapher',JSON.stringify({S,v,n2:1}))}catch(e){}}
 for(const k of ['poly','comb']){$(k+'_ex').innerHTML=EX[k].map(([t,v])=>'<option value="'+esc(v)+'">'+esc(t)+'</option>').join('');
   $(k+'_ex').addEventListener('change',e=>{const v=e.target.value;if(v){if(v.startsWith('INEQ:')){const [f,r,g]=v.slice(5).split('|');$(k+'_e').value=f;$('rel').value=r;$('poly_g').value=g}else{$(k+'_e').value=v;if(k==='poly')$('rel').value=''}compute(true)}e.target.selectedIndex=0})}
@@ -635,6 +645,7 @@ let tmr;IDS.forEach(i=>$(i).addEventListener(i==='rel'?'change':'input',()=>{cle
 $('restrict').addEventListener('change',e=>{S.restrict=e.target.checked;syncUI();compute(true)});
 $('isx').addEventListener('change',e=>{S.isx=e.target.checked;syncUI();compute(true)});
 $('names').addEventListener('change',e=>{S.names=e.target.checked;save();render()});
+$('infl').addEventListener('change',e=>{S.infl=e.target.checked;save();render()});
 $('ptLab').addEventListener('change',e=>{S.ptLab=e.target.checked;save();render()});
 $('asLab').addEventListener('change',e=>{S.asLab=e.target.checked;save();render()});
 $('guides').addEventListener('change',e=>{S.guides=e.target.checked;compute(false)});
@@ -698,12 +709,12 @@ function render(){if(!B)return;const win={x0:ix(0),x1:ix(W)};try{A=B(win)}catch(
     obs.push([0,yb-8,W,16].map((v,i)=>i===0?v:v).slice(0,4))}
   if(A.isxG)curve(A.isxG,{col:'#1f8a4c',lw:2.4,arrows:true,jump:true});
   CP=[];curve(A.F,{vas:A.vas,dom:A.dom,col:BLUE,lw:2.6,arrows:true,jump:A.jump,rec:true});
-  const NM={isect:'POI',zero:'x-int',yint:'y-int',max:'max',min:'min',end:'endpoint',pt:'',hole:'hole'};
+  const NM={infl:'Infl. Pt.',isect:'POI',zero:'x-int',yint:'y-int',max:'max',min:'min',end:'endpoint',pt:'',hole:'hole'};
   const inV=(x,y)=>{const p=X(x),q=Y(y);return p>=-1&&p<=W+1&&q>=-1&&q<=H+1};
-  const pm=new Map();for(const p of A.pts){if(!isFinite(p.y)||!inV(p.x,p.y))continue;const key=p.x.toFixed(7)+','+p.y.toFixed(7);if(pm.has(key)){const o=pm.get(key);if(o.kind==='pt')o.kind=p.kind;else if(p.kind!=='pt'&&o.kind!==p.kind)o.n2=p.kind}else pm.set(key,{...p})}
-  const pr={isect:2,hole:1,zero:2,yint:2,max:3,min:3,end:3,pt:4};
+  const pm=new Map();for(const p of A.pts){if(p.kind==='infl'&&S.infl===false)continue;if(!isFinite(p.y)||!inV(p.x,p.y))continue;const key=p.x.toFixed(7)+','+p.y.toFixed(7);if(pm.has(key)){const o=pm.get(key);if(o.kind==='pt')o.kind=p.kind;else if(p.kind!=='pt'&&o.kind!==p.kind)o.n2=p.kind}else pm.set(key,{...p})}
+  const pr={infl:3,isect:2,hole:1,zero:2,yint:2,max:3,min:3,end:3,pt:4};
   for(const p of pm.values()){const px=X(p.x),py=Y(p.y);if(p.kind==='end'){ctx.fillStyle=BLUE;ctx.beginPath();ctx.arc(px,py,4.5,0,7);ctx.fill()}else{ctx.fillStyle=INK;ctx.beginPath();ctx.arc(px,py,3.8,0,7);ctx.fill()}
-    obs.push([px-5,py-5,10,10]);const nm=[NM[p.kind],p.n2&&NM[p.n2]].filter(Boolean).join(' & ');labels.push({t:((S.names||p.kind==='isect'||p.n2==='isect')&&nm?(S.names?nm:'POI')+' ':'')+ptL(p.x,p.y),k:'pt',x:px,y:py,col:INK,p:1+pr[p.kind],key:'p'+p.x.toFixed(6)+','+p.y.toFixed(6)});HITS.push({t:'p',X:px,Y:py,key:'p'+p.x.toFixed(6)+','+p.y.toFixed(6)})}
+    obs.push([px-5,py-5,10,10]);const nm=[NM[p.kind],p.n2&&NM[p.n2]].filter(Boolean).join(' & ');const ipk=p.kind==='infl'||p.n2==='infl';labels.push({t:((S.names||p.kind==='isect'||p.n2==='isect'||ipk)&&nm?(S.names?nm:(p.kind==='isect'||p.n2==='isect')?'POI':'Infl. Pt.')+' ':'')+ptL(p.x,p.y),k:'pt',x:px,y:py,col:INK,p:1+pr[p.kind],key:'p'+p.x.toFixed(6)+','+p.y.toFixed(6)});HITS.push({t:'p',X:px,Y:py,key:'p'+p.x.toFixed(6)+','+p.y.toFixed(6)})}
   for(const h of A.holes){if(!isFinite(h.y)||!inV(h.x,h.y))continue;const px=X(h.x),py=Y(h.y);ctx.fillStyle='#fff';ctx.strokeStyle=BLUE;ctx.lineWidth=2.2;ctx.beginPath();ctx.arc(px,py,5.5,0,7);ctx.fill();ctx.stroke();obs.push([px-6,py-6,12,12]);labels.push({t:(S.names?'hole ':'')+ptL(h.x,h.y),k:'pt',x:px,y:py,col:BLUE,p:1,key:'h'+h.x.toFixed(6)});HITS.push({t:'p',X:px,Y:py,key:'h'+h.x.toFixed(6)})}
   ctx.font='600 13px Inter,system-ui,sans-serif';const hit=b=>b[0]<2||b[1]<2||b[0]+b[2]>W-2||b[1]+b[3]>H-2||obs.some(o=>b[0]<o[0]+o[2]&&b[0]+b[2]>o[0]&&b[1]<o[1]+o[3]&&b[1]+b[3]>o[1]);
   const onCurve=b=>CP.some(p=>p.X>b[0]-4&&p.X<b[0]+b[2]+4&&p.Y>b[1]-4&&p.Y<b[1]+b[3]+4);
