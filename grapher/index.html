@@ -143,6 +143,8 @@ fieldset{border:0;padding:0;margin:0;display:grid;gap:10px}
     <p class="hint">Solves f(x) = g(x). Exact for polynomial and rational functions; otherwise found numerically in the visible window.</p></div></div>
 
   <div><span class="lab">Display</span>
+    <span class="lab" style="font-size:12px">Coordinates on the graph</span>
+    <div class="seg" id="lblBox" style="margin-bottom:8px"><button class="btn" data-l="ex">Exact</button><button class="btn" data-l="dec">Decimal</button></div>
     <p class="hint" style="margin:0 0 4px">Tap any dot or asymptote on the graph to show or hide its label.</p>
     <label class="chk"><input type="checkbox" id="ptLab"> Show all point labels</label>
     <label class="chk"><input type="checkbox" id="asLab"> Show all asymptote labels</label>
@@ -467,7 +469,8 @@ function ivRows(o){const {a,b,aT,bT}=o.dom;const inD=x=>x>a+1e-12&&x<b-1e-12;
   if(bT==='inf')eb.push('as x → ∞, y → '+lb(o.limInf(1)));else if(bT==='va')eb.push('as x → '+fx(b)+'⁻, y → '+lb(o.vaLim(b,-1)));
   return {domain,range,inc,decr,pos:join(pos),neg:join(neg),end:eb.join(' and ')}}
 const stdRows=(R,rows)=>{rows.push(['Domain',R.domain],['Range',R.range],['Increasing',R.inc],['Decreasing',R.decr],['Positive',R.pos],['Negative',R.neg]);if(R.end)rows.push(['End behaviour',R.end])};
-const ptL=(x,y)=>'('+fx(x)+', '+fx(y)+')';
+const fxL=v=>S.lblDec?dec(v):fx(v);
+const ptL=(x,y)=>'('+fxL(x)+', '+fxL(y)+')';
 const ptStr=(x,y,xs,ys)=>PT(x,y,xs,ys);
 
 /* ---------- families ---------- */
@@ -772,7 +775,7 @@ function eqLog(P){return 'y = '+aS(P.a)+(aS(P.a)&&aS(P.a)!==MI?' ':'')+'log'+(P.
 function eqTrig(P){return 'y = '+aS(P.a)+P.fn+'('+kxd(P.k,P.d)+')'+cS(P.c)}
 
 /* ---------- state, inputs ---------- */
-const S={tab:'poly',unit:'rad',fn:'sin',names:true,infl:true,ptLab:false,asLab:false,guides:true,calc:false,restrict:false,isx:false,tov:false,tovPlot:true,data:false,dataF:false,rLin:true,rQuad:false,rExp:false,drows:[['1','3'],['2','5'],['3','8.5'],['4','13'],['5','20']]};
+const S={tab:'poly',unit:'rad',fn:'sin',names:true,infl:true,ptLab:false,asLab:false,guides:true,calc:false,lblDec:false,restrict:false,isx:false,tov:false,tovPlot:true,data:false,dataF:false,rLin:true,rQuad:false,rExp:false,drows:[['1','3'],['2','5'],['3','8.5'],['4','13'],['5','20']]};
 const PIN=new Set();let HITS=[];
 const DEF={tv0:'-2',tv1:'-1',tv2:'0',tv3:'1',tv4:'2',isx_g:'x + 1',rel:'',poly_g:'0',poly_e:'(x + 2)^2(x - 1)(x - 3)',comb_e:'x^2 sin(x)',e_a:'1',e_b:'2',e_k:'1',e_d:'0',e_c:'0',l_a:'1',l_b:'2',l_k:'1',l_d:'0',l_c:'0',t_a:'2',t_k:'2',t_d:'π/4',t_c:'1',dom_lo:'-2π',dom_hi:'2π'};
 const EX={poly:[['Examples…',''],['Quartic in factored form','(x + 2)^2(x - 1)(x - 3)'],['Cubic in standard form','x^3 - 2x^2 - 5x + 6'],['Quartic with irrational zeros','x^4 - 5x^2 + 4x'],['Reciprocal of a quadratic','1/(x^2 - 4)'],['Rational with a hole','(2x^2 - 8)/(x^2 - x - 6)'],['Linear over linear','(3x + 1)/(x - 2)'],['Oblique asymptote','(x^2 + 1)/(x - 1)'],['Line with a hole','(x^2 - x - 6)/(x - 3)'],['Reciprocal of linear','1/(2x - 5)'],['Inequality: x³ − 4x ≥ 0','INEQ:x^3 - 4x|≥|0'],['Inequality: (x + 1)/(x − 2) < 3','INEQ:(x + 1)/(x - 2)|<|3'],['Inequality: x² − 2 > x','INEQ:x^2 - 2|>|x']],
@@ -835,7 +838,7 @@ function syncUI(){document.querySelectorAll('#tabs .btn').forEach(b=>b.classList
   ['poly','exp','log','trig','comb'].forEach(t=>$('p_'+t).hidden=t!==S.tab);
   document.querySelectorAll('#tfn .btn').forEach(b=>b.classList.toggle('on',b.dataset.f===S.fn));
   document.querySelectorAll('[data-u]').forEach(b=>b.classList.toggle('on',b.dataset.u===S.unit));
-  $('unitBox').hidden=!(S.tab==='trig'||S.tab==='comb');$('domRow').hidden=!S.restrict;$('dataBox').hidden=!S.data;$('tovBox').hidden=!S.tov;$('isxRow').hidden=!S.isx}
+  $('unitBox').hidden=!(S.tab==='trig'||S.tab==='comb');$('domRow').hidden=!S.restrict;document.querySelectorAll('[data-l]').forEach(b=>b.classList.toggle('on',(b.dataset.l==='dec')===!!S.lblDec));$('dataBox').hidden=!S.data;$('tovBox').hidden=!S.tov;$('isxRow').hidden=!S.isx}
 $('tabs').addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(!t)return;S.tab=t.dataset.t;syncUI();compute(true)});
 $('tfn').addEventListener('click',e=>{const t=e.target.closest('[data-f]');if(!t)return;S.fn=t.dataset.f;syncUI();compute(true)});
 $('unitBox').addEventListener('click',e=>{const t=e.target.closest('[data-u]');if(!t||t.dataset.u===S.unit)return;const toDeg=t.dataset.u==='deg';
@@ -847,6 +850,7 @@ $('restrict').addEventListener('change',e=>{S.restrict=e.target.checked;syncUI()
 $('isx').addEventListener('change',e=>{S.isx=e.target.checked;syncUI();compute(true)});
 $('names').addEventListener('change',e=>{S.names=e.target.checked;save();render()});
 $('infl').addEventListener('change',e=>{S.infl=e.target.checked;save();render()});
+$('lblBox').addEventListener('click',e=>{const t=e.target.closest('[data-l]');if(!t)return;S.lblDec=t.dataset.l==='dec';syncUI();save();render()});
 $('calc').addEventListener('change',e=>{S.calc=e.target.checked;compute(false)});
 $('tov').addEventListener('change',e=>{S.tov=e.target.checked;syncUI();save();render()});
 $('tovPlot').addEventListener('change',e=>{S.tovPlot=e.target.checked;save();render()});
@@ -943,10 +947,10 @@ function render(){if(!B)return;const win={x0:ix(0),x1:ix(W)};try{A=B(win)}catch(
   for(let y=Math.ceil(iy(H)/sy)*sy;y<=iy(0);y+=sy){if(Math.abs(y)<sy/2)continue;const t=tickLab(y,sy,false);halo(t,ay-5,Y(y)+4,'#5a6378','right');tb(t,ay-5,Y(y)+4,'right')}
   halo('0',ay-5,ax+13,'#5a6378','right');ctx.font='italic 700 16px Inter,system-ui,sans-serif';halo('x',W-10,ax-7,'#10162b','right');halo(S.data&&!S.dataF?'y':'f(x)',Math.min(ay+8,W-42),18,'#10162b','left');ctx.font='11px Inter,system-ui,sans-serif';obs.push([W-24,ax-23,18,19],[Math.min(ay+6,W-44),2,42,21]);
   const labels=[],RED='#d62828',BLUE='#1240e0',INK='#10162b';
-  for(const g of (A.guides||[])){if(g.F)curve(g.F,{col:'#9aa3ba',lw:1.5,dash:[5,5]});else if(g.y!==undefined){ctx.strokeStyle='#9aa3ba';ctx.lineWidth=1.5;ctx.setLineDash([5,5]);ctx.beginPath();ctx.moveTo(0,Y(g.y));ctx.lineTo(W,Y(g.y));ctx.stroke();ctx.setLineDash([]);if(g.y!==0)labels.push({t:'Midline y = '+fmtNum(g.y),k:'ha',y:Y(g.y),col:'#5a6378',p:5,key:'g'+g.y.toFixed(6),as:1});HITS.push({t:'h',Y:Y(g.y),key:'g'+g.y.toFixed(6)})}}
+  for(const g of (A.guides||[])){if(g.F)curve(g.F,{col:'#9aa3ba',lw:1.5,dash:[5,5]});else if(g.y!==undefined){ctx.strokeStyle='#9aa3ba';ctx.lineWidth=1.5;ctx.setLineDash([5,5]);ctx.beginPath();ctx.moveTo(0,Y(g.y));ctx.lineTo(W,Y(g.y));ctx.stroke();ctx.setLineDash([]);if(g.y!==0)labels.push({t:'Midline y = '+fxL(g.y),k:'ha',y:Y(g.y),col:'#5a6378',p:5,key:'g'+g.y.toFixed(6),as:1});HITS.push({t:'h',Y:Y(g.y),key:'g'+g.y.toFixed(6)})}}
   ctx.lineWidth=2.6;ctx.strokeStyle=RED;ctx.setLineDash([9,6]);
-  for(const v of A.vas){const p=X(v);if(p<-2||p>W+2)continue;ctx.beginPath();ctx.moveTo(p,0);ctx.lineTo(p,H);ctx.stroke();labels.push({t:'V.A. x = '+fx(v),k:'va',x:p,col:RED,p:0,key:'va'+v.toFixed(6),as:1});HITS.push({t:'v',X:p,key:'va'+v.toFixed(6)})}
-  for(const h of A.has){const p=Y(h);if(p<-2||p>H+2)continue;ctx.lineWidth=4;ctx.setLineDash([12,7]);ctx.beginPath();ctx.moveTo(0,p);ctx.lineTo(W,p);ctx.stroke();labels.push({t:'H.A. y = '+fx(h),k:'ha',y:p,col:RED,p:0,key:'ha'+h.toFixed(6),as:1});HITS.push({t:'h',Y:p,key:'ha'+h.toFixed(6)})}
+  for(const v of A.vas){const p=X(v);if(p<-2||p>W+2)continue;ctx.beginPath();ctx.moveTo(p,0);ctx.lineTo(p,H);ctx.stroke();labels.push({t:'V.A. x = '+fxL(v),k:'va',x:p,col:RED,p:0,key:'va'+v.toFixed(6),as:1});HITS.push({t:'v',X:p,key:'va'+v.toFixed(6)})}
+  for(const h of A.has){const p=Y(h);if(p<-2||p>H+2)continue;ctx.lineWidth=4;ctx.setLineDash([12,7]);ctx.beginPath();ctx.moveTo(0,p);ctx.lineTo(W,p);ctx.stroke();labels.push({t:'H.A. y = '+fxL(h),k:'ha',y:p,col:RED,p:0,key:'ha'+h.toFixed(6),as:1});HITS.push({t:'h',Y:p,key:'ha'+h.toFixed(6)})}
   if(A.obl){const o=A.obl;ctx.lineWidth=2.6;ctx.setLineDash([9,6]);ctx.beginPath();ctx.moveTo(0,Y(o.m*ix(0)+o.b));ctx.lineTo(W,Y(o.m*ix(W)+o.b));ctx.stroke();labels.push({t:'O.A. y = '+polyStr([o.b,o.m]),k:'ob',col:RED,p:0,key:'ob',as:1});HITS.push({t:'o',key:'ob',f:xx=>Y(o.m*ix(xx)+o.b)})}
   ctx.setLineDash([]);
   if(A.ineq){const I=A.ineq;ctx.fillStyle='rgba(18,64,224,0.09)';
