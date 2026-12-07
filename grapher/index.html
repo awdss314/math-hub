@@ -143,7 +143,7 @@ fieldset{border:0;padding:0;margin:0;display:grid;gap:10px}
     <p class="hint">Solves f(x) = g(x). Exact for polynomial and rational functions; otherwise found numerically in the visible window.</p></div></div>
 
   <div><span class="lab">Display</span>
-    <span class="lab" style="font-size:12px">Coordinates on the graph</span>
+    <span class="lab" style="font-size:12px">Show values as</span>
     <div class="seg" id="lblBox" style="margin-bottom:8px"><button class="btn" data-l="ex">Exact</button><button class="btn" data-l="dec">Decimal</button></div>
     <p class="hint" style="margin:0 0 4px">Tap any dot or asymptote on the graph to show or hide its label.</p>
     <label class="chk"><input type="checkbox" id="ptLab"> Show all point labels</label>
@@ -231,7 +231,7 @@ function fmtNum(v,ap){
   return (ap?'≈ ':'')+dec(v)}
 function fmtPi(v){if(Math.abs(v)<1e-10)return '0';const f=frac(v/Math.PI,24);if(!f)return null;const p=Math.abs(f[0]);return (f[0]<0?MI:'')+(p===1?'':p)+'π'+(f[1]>1?'/'+f[1]:'')}
 let PI_AXIS=false;
-const fx=(v,ap)=>{if(PI_AXIS&&isFinite(v)){const s=fmtPi(v);if(s)return s}return fmtNum(v,ap)};
+const fx=(v,ap)=>{if(ap&&S.lblDec&&isFinite(v))return dec(v);if(PI_AXIS&&isFinite(v)){const s=fmtPi(v);if(s)return s}return fmtNum(v,ap)};
 const sup=s=>String(s).split('').map(c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'['0123456789'.indexOf(c)]??'⁻').join('');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -340,10 +340,10 @@ function exY(Nr,Dr,ex){const o=exObj(ex);if(!o)return null;const M=QR(BigInt(o.m
 /* display: exact value with its approximation underneath */
 const exactStr=v=>{if(!isFinite(v))return null;if(PI_AXIS){const t=fmtPi(v);if(t)return t}const t=fmtNum(v,true);return t.startsWith('≈')?null:t};
 const isIntS=t=>/^−?\d+$/.test(t);
-function VX(xs,v){if(xs==null)xs=exactStr(v);if(xs==null)return '≈ '+dec(v);if(isIntS(xs))return xs;return '<span class="xv"><span>'+xs+'</span><small>≈ '+dec(v)+'</small></span>'}
+function VX(xs,v){if(xs==null)xs=exactStr(v);if(S.lblDec)return xs!=null&&isIntS(xs)?xs:dec(v);if(xs==null)return '≈ '+dec(v);return xs}
 function PT(x,y,xs,ys){if(xs==null)xs=exactStr(x);if(ys==null)ys=exactStr(y);
-  if(xs==null||ys==null)return '≈ ('+(xs!=null&&isIntS(xs)?xs:dec(x))+', '+(ys!=null&&isIntS(ys)?ys:dec(y))+')';
-  if(isIntS(xs)&&isIntS(ys))return '('+xs+', '+ys+')';return '<span class="xv"><span>('+xs+', '+ys+')</span><small>≈ ('+dec(x)+', '+dec(y)+')</small></span>'}
+  if(S.lblDec)return '('+(xs!=null&&isIntS(xs)?xs:dec(x))+', '+(ys!=null&&isIntS(ys)?ys:dec(y))+')';
+  if(xs==null||ys==null)return '≈ ('+(xs!=null&&isIntS(xs)?xs:dec(x))+', '+(ys!=null&&isIntS(ys)?ys:dec(y))+')';return '('+xs+', '+ys+')'}
 function rootStr(o){return VX(o.ex?exS(o.ex):null,o.x)}
 /* typeset: stacked fractions and radicals with a bar over the radicand */
 const ATOM='\\([^()<>]*\\)|\\d*(?:\\.\\d+)?n?π|\\d+(?:\\.\\d+)?(?:[√∛]\\d+)?|[√∛]\\d+';
@@ -608,7 +608,7 @@ function chart(o){/* o: dom, nodes[{x,k}], rows[{lab,f,den}], dLab, dS(x), mode 
   const list=s=>{const r=runs.filter(q=>q.s===s).map(q=>ivl(q));return r.length?r.join(' ∪ '):'none'};
   const pts=cols.filter(c=>c.n&&(c.n.k==='crit'||c.n.k==='dne')).map(c=>({x:c.n.x,t:fcell(c)}));
   return {html:'<div class="scroll"><table class="ich cch">'+head+body+'</table></div>',pos:list(1),neg:list(-1),pts}}
-const fAt=(F,x)=>{const y=F(x),e=CEX?CEX(x):{},xs=e.xs??exactStr(x),ys=e.ys??exactStr(y);if(xs==null||ys==null)return 'f('+dec(x)+') ≈ '+dec(y)+' → '+PT(x,y,xs,ys);return 'f('+xs+') = '+ys+' → '+PT(x,y,xs,ys)};
+const fAt=(F,x)=>{const y=F(x),e=CEX?CEX(x):{},xs=e.xs??exactStr(x),ys=e.ys??exactStr(y);if(S.lblDec){const yv=VX(ys,y);return 'f('+VX(xs,x)+') '+(/\./.test(yv)?'≈ ':'= ')+yv+' → '+PT(x,y,xs,ys)}if(xs==null||ys==null)return 'f('+dec(x)+') ≈ '+dec(y)+' → '+PT(x,y,xs,ys);return 'f('+xs+') = '+ys+' → '+PT(x,y,xs,ys)};
 function calcHTML(o){/* o: F, dom, d1 {expr, rows, zeros[x], zeroTxt}, d2 {...}, vas, holes, dS1, dS2, note */
   const dn=o.dne||[];const xv=x=>VX(CEX?CEX(x).xs:null,x);const dneTxt=(o.vas.length||o.holes.length||dn.length)?[...dn.map(x=>'x = '+xv(x)+' (cusp or corner)'),...o.vas.map(x=>'x = '+xv(x)+' (VA, not in domain)'),...o.holes.map(h=>'x = '+xv(h.x)+' (hole, not in domain)')].join(', '):'';
   const nodes=z=>[...z.map(x=>({x,k:'crit'})),...dn.map(x=>({x,k:'dne'})),...o.vas.map(x=>({x,k:'va'})),...o.holes.map(h=>({x:h.x,k:'hole'}))];
@@ -850,7 +850,7 @@ $('restrict').addEventListener('change',e=>{S.restrict=e.target.checked;syncUI()
 $('isx').addEventListener('change',e=>{S.isx=e.target.checked;syncUI();compute(true)});
 $('names').addEventListener('change',e=>{S.names=e.target.checked;save();render()});
 $('infl').addEventListener('change',e=>{S.infl=e.target.checked;save();render()});
-$('lblBox').addEventListener('click',e=>{const t=e.target.closest('[data-l]');if(!t)return;S.lblDec=t.dataset.l==='dec';syncUI();save();render()});
+$('lblBox').addEventListener('click',e=>{const t=e.target.closest('[data-l]');if(!t)return;S.lblDec=t.dataset.l==='dec';syncUI();compute(false)});
 $('calc').addEventListener('change',e=>{S.calc=e.target.checked;compute(false)});
 $('tov').addEventListener('change',e=>{S.tov=e.target.checked;syncUI();save();render()});
 $('tovPlot').addEventListener('change',e=>{S.tovPlot=e.target.checked;save();render()});
