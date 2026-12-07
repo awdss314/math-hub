@@ -161,6 +161,8 @@ footer{width:min(1120px,100% - 32px);margin:30px auto 24px;padding-top:12px;bord
 <input id="dAt" class="sm" type="text" autocomplete="off" placeholder="e.g. 2 or pi/4"></div>
 <div><button class="go" id="dGo">Find the derivative</button></div>
 </div>
+<div><span class="lbl">Show the answer</span>
+<div class="seg" role="group" aria-label="Answer form" id="dForm"><button type="button" data-form="simplified" aria-pressed="true">Simplified</button><button type="button" data-form="single" aria-pressed="false">As a single fraction</button><button type="button" data-form="separate" aria-pressed="false">As separate fractions</button></div></div>
 <div class="ex no-print" id="dEx"><b>Try:</b></div>
 <details class="help no-print"><summary>How to type a function</summary>
 <table>
@@ -202,7 +204,7 @@ footer{width:min(1120px,100% - 32px);margin:30px auto 24px;padding-top:12px;bord
 <footer><span>Henderson Mathematics · Mr. Bossé</span><span>Trig functions use radians. Works offline once opened.</span></footer>
 
 <script src="katex/katex.min.js"></script>
-<script src="engine.js?v=5"></script>
+<script src="engine.js?v=6"></script>
 <script>
 (() => {
 const E = window.CalcEngine;
@@ -254,6 +256,11 @@ function setTab(m, solve) {
 }
 $('tD').onclick = () => setTab('d', true);
 $('tL').onclick = () => setTab('l', true);
+
+/* ---------- answer form ---------- */
+let form = 'simplified';
+function setForm(f) { form = ['single', 'separate'].includes(f) ? f : 'simplified'; document.querySelectorAll('[data-form]').forEach(b => b.setAttribute('aria-pressed', b.dataset.form === form)); }
+document.querySelectorAll('[data-form]').forEach(b => b.onclick = () => { setForm(b.dataset.form); solveD(); });
 
 /* ---------- direction ---------- */
 let dir = 0;
@@ -413,23 +420,24 @@ function solveD() {
   if (!preview('d')) { out.innerHTML = src ? `<div class="card"><p class="err">${esc($('dPrev').textContent)}</p></div>` : ''; return; }
   const n = +$('dOrd').value;
   let r;
-  try { r = E.derivative(src, n); }
+  try { r = E.derivative(src, n, { form }); }
   catch (err) { out.innerHTML = `<div class="card"><p class="err">${esc(errMsg(err))}</p></div>`; return; }
   const v = r.v;
   let pt = null, ptErr = '';
   if ($('dAt').value.trim()) { try { pt = E.parsePoint($('dAt').value); if (pt.inf) { pt = null; ptErr = 'Choose a number to evaluate at.'; } } catch (err) { ptErr = errMsg(err); } }
-  saveState({ mode: 'd', f: src, n, ...(pt ? { at: $('dAt').value.trim() } : {}) });
+  saveState({ mode: 'd', f: src, n, ...(form !== 'simplified' ? { form } : {}), ...(pt ? { at: $('dAt').value.trim() } : {}) });
   let h = '';
   const last = r.orders[r.orders.length - 1];
   h += `<div class="card"><div class="ans"><span class="t">${ORD[last.k - 1]} derivative</span><span class="m">${D(last.lhs + ' = ' + last.resultTex)}</span></div>`;
-  h += formsHtml(last.lhs, last.result, v);
+  if (form === 'simplified') h += formsHtml(last.lhs, last.result, v);
+  else h += `<p class="tip">Showing every answer ${form === 'single' ? 'as a single fraction' : 'as separate fractions'}${form === 'separate' ? '. A fraction with a single-term denominator is split before differentiating, so each term can use the power rule' : ''}.</p>`;
   if (r.v !== 'x') h += `<p class="tip">Differentiating with respect to ${esc(v)}.</p>`;
   h += `<p class="tip" style="margin-top:10px">${K('f(' + v + ') = ' + r.input)}</p></div>`;
   r.orders.forEach((o, i) => {
     const open = r.orders.length <= 3 || i === r.orders.length - 1;
     h += `<details class="card ord" ${open ? 'open' : ''}><summary><h2>${ORD[o.k - 1]} derivative <small>${K(o.lhs + ' = ' + o.resultTex)}</small></h2></summary>`;
     if (o.k > 1) h += `<p class="tip">Differentiate ${K(r.orders[i - 1].lhs)} from the step above.</p>`;
-    h += stepsHtml(o.rows) + formsHtml(o.lhs, o.result, v) + '</details>';
+    h += stepsHtml(o.rows) + (form === 'simplified' ? formsHtml(o.lhs, o.result, v) : '') + '</details>';
   });
   if (ptErr) h += `<div class="card"><p class="err">Evaluate at x: ${esc(ptErr)}</p></div>`;
   if (pt) {
@@ -507,6 +515,7 @@ if (q.get('mode') === 'l') {
   if (q.get('f')) $('dIn').value = q.get('f');
   if (q.get('n')) $('dOrd').value = Math.min(10, Math.max(1, +q.get('n') || 1));
   if (q.get('at')) $('dAt').value = q.get('at');
+  setForm(q.get('form'));
   preview('d'); preview('l'); solveD();
 }
 })();

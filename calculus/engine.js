@@ -1141,7 +1141,8 @@ function dedupeNotes(notes) {
 function primes(k) { return k <= 3 ? "'".repeat(k) : '^{(' + k + ')}'; }
 function fname(k, v) { return 'f' + primes(k) + '(' + v + ')'; }
 
-function differentiate(f, v) {
+function differentiate(f, v, opts) {
+  opts = opts || {};
   // returns {rows:[{lhs, rhs, notes}], result}
   const rows = [];
   let cur = Dn(tidy(f));
@@ -1156,6 +1157,10 @@ function differentiate(f, v) {
   const s1 = simplify(cur, { v });
   const s2 = simplify(cur, { v, expand: true });
   let t1 = tex(s1, { v }), t2 = tex(s2, { v });
+  if (opts.noExpand) {
+    if (t1 !== last) rows.push({ rhs: t1, notes: [{ k: 'simp', t: 'Simplify', m: '' }] });
+    return { rows, result: s1 };
+  }
   if (t1 !== last && t1 !== t2) rows.push({ rhs: t1, notes: [{ k: 'simp', t: 'Simplify', m: '' }] });
   const factored = x => x.t === 'mul' ? x.a.some(f => f.t === 'add' || (f.t === 'pow' && f.b.t === 'add')) : x.t === 'div' ? factored(x.n) : false;
   const lab = t1 === t2 || t1 === last ? 'Simplify' : (factored(s2) && !factored(s1)) ? 'Factor out the common factor' : 'Expand and collect like terms';
@@ -1163,19 +1168,93 @@ function differentiate(f, v) {
   return { rows, result: s2 };
 }
 
+/* ---------- rewriting an answer as one fraction or as separate fractions, with steps ---------- */
+const N_ = (t, m, w) => ({ k: t, t, m: m || '', w: w || null });
+function lcdOf(terms, v) {
+  const den = []; let L = 1;
+  for (const t of terms) {
+    const acc = { c: R(1), f: [] }; factorsOf(t, 1, acc);
+    L = L / gcd(L, acc.c.d) * acc.c.d;
+    for (const f of acc.f) {
+      const ex = f.e.length === 1 ? f.e[0] : simplify(add(...f.e));
+      if (!isNegNum(ex)) continue;
+      const q = R(-ex.n, ex.d), slot = den.find(d => d.k === f.k);
+      if (!slot) den.push({ k: f.k, b: f.b, q }); else if (Q.val(q) > Q.val(slot.q)) slot.q = q;
+    }
+  }
+  const D = den.map(d => powMake(d.b, fromQ(d.q)));
+  if (L > 1) D.unshift(num(L));
+  return D.length ? simpMul(D, { v }) : null;
+}
+function toSingleRows(e, v) {
+  const rows = [];
+  if (e.t !== 'add' || !e.a.some(t => t.t === 'div' && dep(t.d, v))) return { rows, result: e };
+  const D = lcdOf(e.a, v);
+  if (!D) return { rows, result: e };
+  const nums = e.a.map(t => simplify(div(t, div(num(1), D)), { v }));
+  rows.push({ rhs: tex(add(...nums.map(n => div(n, D))), { v }), notes: [N_('Common denominator', '', '\\text{rewrite every term over } ' + tex(D, { v }))] });
+  rows.push({ rhs: tex(div(add(...nums), D), { v }), notes: [N_('Combine the numerators')] });
+  const result = simplify(div(add(...nums), D), { v, expand: true });
+  if (tex(result, { v }) !== rows[1].rhs) rows.push({ rhs: tex(result, { v }), notes: [N_('Simplify the numerator')] });
+  return { rows, result };
+}
+function toSeparateRows(e, v) {
+  const rows = [];
+  const terms = e.t === 'add' ? e.a : [e];
+  const splittable = t => t.t === 'div' && dep(t.d, v);
+  if (!terms.some(splittable)) return { rows, result: e };
+  let changedExp = false;
+  const expanded = terms.map(t => {
+    if (!splittable(t) || (t.n.t === 'add' && !t.n.a.some(x => needsExpand(x) || x.t === 'add'))) return t;
+    const n = simplify(expand(simplify(expand(t.n), { v })), { v });
+    if (n.t === 'add' && tex(n, { v }) !== tex(t.n, { v })) { changedExp = true; return div(n, t.d); }
+    if (n.t === 'add') return div(n, t.d);
+    return t;
+  });
+  if (!expanded.some(t => splittable(t) && t.n.t === 'add')) return { rows, result: e };
+  if (changedExp) rows.push({ rhs: tex(expanded.length === 1 ? expanded[0] : add(...expanded), { v }), notes: [N_('Expand the numerator', '', '\\text{and collect like terms}')] });
+  const split = [];
+  expanded.forEach(t => { if (splittable(t) && t.n.t === 'add') t.n.a.forEach(x => split.push(div(x, t.d))); else split.push(t); });
+  rows.push({ rhs: tex(add(...split), { v }), notes: [N_('Split into separate fractions', '\\frac{a+b}{c} = \\frac{a}{c} + \\frac{b}{c}')] });
+  const result = simplify(add(...split.map(t => simplify(t, { v, expand: false }))), { v });
+  if (tex(result, { v }) !== rows[rows.length - 1].rhs) rows.push({ rhs: tex(result, { v }), notes: [N_('Simplify each fraction')] });
+  return { rows, result };
+}
+
+function hasAddFactor(e) {
+  if (e.t === 'add') return true;
+  if (e.t === 'mul') return e.a.some(hasAddFactor);
+  if (e.t === 'pow') return hasAddFactor(e.b);
+  return false;
+}
 function derivative(input, order, opts) {
   opts = opts || {};
+  const form = opts.form || 'simplified';
   const f0 = parse(input);
   const v = opts.v || pickVar(f0);
   let f = simplify(f0, { v });
   const fTidy = tidy(f0);
-  const out = { v, input: tex(fTidy, { v }), orders: [] };
-  let cur = fTidy;
+  const out = { v, form, input: tex(fTidy, { v }), orders: [] };
+  let cur = fTidy, pre = [];
+  const monoDen = e => (e.t === 'add' ? e.a : [e]).every(t => t.t !== 'div' || !hasAddFactor(t.d));
+  if (form === 'separate' && monoDen(f)) {
+    const c = toSeparateRows(f, v);
+    if (c.rows.length) {
+      pre = [{ lhs: 'f(' + v + ')', rhs: tex(fTidy, { v }), notes: [N_('First rewrite f as separate fractions', '', '\\text{then each term can use the power rule}')] }].concat(c.rows);
+      cur = tidy(c.result);
+    }
+  }
   for (let k = 1; k <= order; k++) {
-    const d = differentiate(cur, v);
+    const d = differentiate(cur, v, { noExpand: form === 'separate' });
     d.rows[0].lhs = fname(k, v);
-    out.orders.push({ k, lhs: fname(k, v), rows: d.rows, result: d.result, resultTex: tex(d.result, { v }) });
-    cur = d.result;
+    let rows = d.rows, result = d.result;
+    if (form !== 'simplified') {
+      const c = form === 'single' ? toSingleRows(result, v) : toSeparateRows(result, v);
+      rows = rows.concat(c.rows); result = c.result;
+    }
+    if (k === 1 && pre.length) rows = pre.concat(rows);
+    out.orders.push({ k, lhs: fname(k, v), rows, result, resultTex: tex(result, { v }) });
+    cur = result;
     if (isZero(cur) && k < order) {
       for (let j = k + 1; j <= order; j++) out.orders.push({ k: j, lhs: fname(j, v), rows: [{ lhs: fname(j, v), rhs: '\\frac{d}{d' + v + '}\\left[0\\right]', notes: [] }, { rhs: '0', notes: [ruleNote('const', {}, v)] }], result: num(0), resultTex: '0' });
       break;
