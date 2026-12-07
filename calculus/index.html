@@ -77,6 +77,10 @@ details.help code{background:var(--soft);padding:1px 5px;border-radius:3px;color
 .ans .t{font-weight:700;font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
 .ans .m{font-size:1.3em;overflow-x:auto;max-width:100%}
 .ans .approx{font-size:15px;color:var(--mut)}
+.forms{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 14px;align-items:center;margin-top:12px;padding:12px 16px;background:var(--soft);border:1px solid var(--grid2);border-radius:6px}
+.forms .fl{font-weight:700;font-size:14px;color:var(--mut)}
+.forms .fm{overflow-x:auto;overflow-y:hidden}
+@media(max-width:560px){.forms{grid-template-columns:1fr}.forms .fl{margin-top:4px}}
 .ord h2{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
 .ord h2 small{font-family:"Atkinson Hyperlegible",sans-serif;font-weight:400;font-size:15px;color:var(--mut)}
 details.ord>summary{list-style:none;cursor:pointer}
@@ -296,6 +300,17 @@ function stepsHtml(rows) {
   return h + '</div>';
 }
 
+function formsHtml(lhs, expr, v) {
+  let f;
+  try { f = E.altForms(expr, v); } catch (e) { return ''; }
+  const main = E.tex(expr, { v });
+  if (!((f.single && f.single !== main) || (f.separate && f.separate !== main))) return '';
+  let h = '<div class="forms">';
+  if (f.single) h += `<span class="fl">As a single fraction</span><span class="fm">${D(lhs + ' = ' + f.single)}</span>`;
+  if (f.separate) h += `<span class="fl">As separate fractions</span><span class="fm">${D(lhs + ' = ' + f.separate)}</span>`;
+  return h + '</div>';
+}
+
 /* ---------- graph ---------- */
 const COLORS = ['#16233f', '#1f6fd1', '#1d7a46', '#b45309', '#7c3aed', '#be185d', '#0e7490', '#4d7c0f', '#9a3412', '#334155', '#6d28d9'];
 function makeGraph(host, curves, opt) {
@@ -407,13 +422,14 @@ function solveD() {
   let h = '';
   const last = r.orders[r.orders.length - 1];
   h += `<div class="card"><div class="ans"><span class="t">${ORD[last.k - 1]} derivative</span><span class="m">${D(last.lhs + ' = ' + last.resultTex)}</span></div>`;
+  h += formsHtml(last.lhs, last.result, v);
   if (r.v !== 'x') h += `<p class="tip">Differentiating with respect to ${esc(v)}.</p>`;
   h += `<p class="tip" style="margin-top:10px">${K('f(' + v + ') = ' + r.input)}</p></div>`;
   r.orders.forEach((o, i) => {
     const open = r.orders.length <= 3 || i === r.orders.length - 1;
     h += `<details class="card ord" ${open ? 'open' : ''}><summary><h2>${ORD[o.k - 1]} derivative <small>${K(o.lhs + ' = ' + o.resultTex)}</small></h2></summary>`;
     if (o.k > 1) h += `<p class="tip">Differentiate ${K(r.orders[i - 1].lhs)} from the step above.</p>`;
-    h += stepsHtml(o.rows) + '</details>';
+    h += stepsHtml(o.rows) + formsHtml(o.lhs, o.result, v) + '</details>';
   });
   if (ptErr) h += `<div class="card"><p class="err">Evaluate at x: ${esc(ptErr)}</p></div>`;
   if (pt) {

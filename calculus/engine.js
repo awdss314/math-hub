@@ -667,9 +667,10 @@ function commonFactor(sum, o) {
 function together(sum, o) { // combine a sum containing fractions into one fraction
   const v = o.v || 'x';
   if (sum.t !== 'add' || !sum.a.some(t => t.t === 'div' && dep(t.d, v))) return sum;
-  const den = [];
+  const den = []; let L = 1;
   for (const t of sum.a) {
     const acc = { c: R(1), f: [] }; factorsOf(t, 1, acc);
+    L = L / gcd(L, acc.c.d) * acc.c.d;
     for (const f of acc.f) {
       const ex = f.e.length === 1 ? f.e[0] : simplify(add(...f.e));
       if (!isNegNum(ex)) continue;
@@ -679,6 +680,7 @@ function together(sum, o) { // combine a sum containing fractions into one fract
   }
   if (!den.length) return sum;
   const D = den.map(d => powMake(d.b, fromQ(d.q)));
+  if (L > 1) D.unshift(num(L));
   const Dprod = D.length === 1 ? D[0] : mul(...D);
   const n = simplify(add(...sum.a.map(t => simpMul([t, ...D], { v }))), { v, expand: true });
   return simpDiv(n, Dprod, { v, expand: true });
@@ -1556,7 +1558,43 @@ function makeTable(f, v, pt, dir) {
   };
 }
 
-const api = { parse, tex, simplify, tidy, derivative, differentiate, limit, evalN, parsePoint, evaluateAt, subst, pickVar, fmt, identify, num, sym, ParseError, normalize };
+/* ---------- other forms of an answer ---------- */
+function singleFraction(e, v) {
+  const o = { v, expand: true };
+  if (e.t === 'add') return together(e, o);
+  return e;
+}
+function separateFractions(e, v) {
+  const terms = e.t === 'add' ? e.a : [e];
+  const out = [];
+  for (const t of terms) {
+    if (t.t === 'div' && dep(t.d, v)) {
+      let n = simplify(expand(t.n), { v });
+      if (n.t !== 'add') n = simplify(expand(simplify(expand(n), { v })), { v });
+      if (n.t === 'add') { n.a.forEach(x => out.push(simplify(div(x, t.d), { v, expand: false }))); continue; }
+    }
+    out.push(t);
+  }
+  return out.length === 1 ? out[0] : add(...out);
+}
+function altForms(e, v) {
+  const main = tex(e, { v });
+  const sf = singleFraction(e, v), sp = separateFractions(e, v);
+  const ts = tex(sf, { v }), tp = tex(sp, { v });
+  const hasFrac = x => /\\frac/.test(x);
+  const res = { single: null, separate: null };
+  if (!hasFrac(main) && !hasFrac(ts) && !hasFrac(tp)) return res;
+  const terms = x => x.t === 'add' ? x.a.length : 1;
+  // only list a form when it is really a single fraction / a sum of fractions
+  if (sf.t === 'div' || (isNeg(sf) && sf.t === 'div')) res.single = ts;
+  else if (e.t === 'div') res.single = main;
+  if (sp.t === 'add' && terms(sp) <= 8 && sp.a.some(t => t.t === 'div')) res.separate = tp;
+  else if (e.t === 'add' && e.a.some(t => t.t === 'div')) res.separate = main;
+  if (res.single && res.single === res.separate) res.separate = null;
+  return res;
+}
+
+const api = { altForms, singleFraction, separateFractions, parse, tex, simplify, tidy, derivative, differentiate, limit, evalN, parsePoint, evaluateAt, subst, pickVar, fmt, identify, num, sym, ParseError, normalize };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else root.CalcEngine = api;
 })(typeof window !== 'undefined' ? window : this);
