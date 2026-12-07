@@ -741,6 +741,23 @@ function invertAST(node,nm){const c=xCount(node);if(c===0)throw Error(nm+'(x) is
   if(q&&dg(q.n)<=1&&dg(q.d)<=1){const p=q.n[1]||0,q0=q.n[0],r=q.d[1]||0,s0=q.d[0];if(p*s0-q0*r===0)throw Error(nm+'(x) is constant, so it has no inverse');
     return {n:aDiv(aAdd(aMul(N_(-s0),{o:'x'}),N_(q0)),aAdd(aMul(N_(r),{o:'x'}),N_(-p))),branch:''}}
   throw Error(nm+'⁻¹ needs '+nm+'(x) written with x appearing once, e.g. 2(x − 1)^3 + 4 or 3(2)^(x − 1) + 5, or as (ax + b)/(cx + d). For a quadratic, use vertex form, e.g. (x + 1)^2 − 1.')}
+/* typeset an expression tree as MathML */
+function mML(n){const P={'+':1,'-':1,'*':2,'/':2,neg:3,'^':4};const pr=m=>m.o==='n'&&m.v<0?2.5:(m.o==='/'?5:(P[m.o]||5));
+  const par=t=>'<mo>(</mo>'+t+'<mo>)</mo>',w=(m,min)=>pr(m)<min?par(mML(m)):mML(m);
+  const num=v=>Math.abs(v-Math.PI)<1e-12?'<mi>π</mi>':Math.abs(v-Math.E)<1e-12?'<mi>e</mi>':(v<0?'<mo>−</mo>'+mNum(-v):mNum(v));
+  switch(n.o){case 'n':return num(n.v);case 'x':return '<mi>x</mi>';
+    case '+':return isN(n.b)&&n.b.v<0?mML(n.a)+'<mo>−</mo>'+num(-n.b.v):(n.b.o==='neg'?mML(n.a)+'<mo>−</mo>'+w(n.b.a,2):mML(n.a)+'<mo>+</mo>'+mML(n.b));
+    case '-':return mML(n.a)+'<mo>−</mo>'+w(n.b,2);
+    case '*':{const imp=isN(n.a)&&!isN(n.b);if(imp&&n.a.v===-1)return '<mo>−</mo>'+w(n.b,2);return w(n.a,2)+(imp?'':'<mo>·</mo>')+w(n.b,2)}
+    case '/':return '<mfrac><mrow>'+mML(n.a)+'</mrow><mrow>'+mML(n.b)+'</mrow></mfrac>';
+    case 'neg':return '<mo>−</mo>'+w(n.a,3);
+    case '^':{if(isN(n.b)&&Math.abs(n.b.v-0.5)<1e-12)return '<msqrt>'+mML(n.a)+'</msqrt>';return '<msup><mrow>'+w(n.a,5)+'</mrow><mrow>'+mML(n.b)+'</mrow></msup>'}
+    case 'f':{const a=mML(n.a);
+      if(n.f==='sqrt')return '<msqrt>'+a+'</msqrt>';if(n.f==='cbrt')return '<mroot><mrow>'+a+'</mrow><mn>3</mn></mroot>';if(n.f==='abs')return '<mo>|</mo>'+a+'<mo>|</mo>';
+      const inv={asin:'sin',acos:'cos',atan:'tan'}[n.f];if(inv)return '<msup><mi>'+inv+'</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup>'+par(a);
+      if(n.f==='log'&&n.base&&n.base!==10)return '<msub><mi>log</mi>'+mNum(n.base)+'</msub>'+par(a);
+      return '<mi>'+n.f+'</mi>'+(n.a.o==='f'&&n.a.f==='abs'?a:par(a))}}}
+const MM=n=>'<math><mrow>'+mML(n)+'</mrow></math>';
 /* printer for expression trees */
 function pStr(n){const P={'+':1,'-':1,'*':2,'/':2,neg:3,'^':4};const pr=m=>P[m.o]||5;
   const num=v=>Math.abs(v-Math.PI)<1e-12?'π':Math.abs(v-Math.E)<1e-12?'e':fmtNum(v);
@@ -855,7 +872,7 @@ function numericAnalysis(node,src,r,win){const deg=S.unit==='deg',trig=hasTrig(n
   const pts=[...Z.map(x=>({x,y:0,kind:'zero'})),...E,...IP];const y0=F(0);if(fin(y0)&&0>=x0&&0<=x1)pts.push({x:0,y:nice(y0),kind:'yint'});
   if(r){[dom.a,dom.b].forEach(x=>{const y=F(x);if(fin(y))pts.push({x,y,kind:'end'})})}
   const L=a=>a.length?a:['none'];
-  const rows=[['Function','f(x) = '+esc(src)],['Method','Found numerically in the visible window: pan or zoom to search further.'],
+  const rows=[['Function','f(x) = '+MM(node)],['Method','Found numerically in the visible window: pan or zoom to search further.'],
     ['Zeros (in view)',L(Z.map(x=>'x = '+fx(x,true))).join(', ')],['y-intercept',fin(y0)?ptStr(0,y0):holes.some(h=>h.x===0)?'none (hole at x = 0)':'none'],
     ['Local maximum (in view)',L(E.filter(e=>e.kind==='max').map(e=>ptStr(e.x,e.y))).join(', ')],['Local minimum (in view)',L(E.filter(e=>e.kind==='min').map(e=>ptStr(e.x,e.y))).join(', ')],
     ['Points of inflection (in view)',L(IP.map(q=>'Infl. Pt. '+ptStr(q.x,q.y))).join(', ')],
@@ -892,13 +909,13 @@ function makeBase(){const r=restr();PI_AXIS=false;BASE={r};
   if(S.tab==='compo'){const clean=t=>t.replace(/^\s*(y|[fg]\s*\(\s*x\s*\))\s*=/i,'').trim(),fs=clean($('compo_f').value),gs=clean($('compo_g').value);if(!fs||!gs)throw Error('Enter both f(x) and g(x)');
     let fN,gN;try{fN=parse(fs)}catch(e){throw Error('f(x): '+e.message)}try{gN=parse(gs)}catch(e){throw Error('g(x): '+e.message)}
     const notes=[],pick=k=>{if(k==='x')return {n:{o:'x'},lab:'x',s:'x'};const nm=k[0],base=nm==='f'?fN:gN;if(k.length===1)return {n:base,lab:nm,s:nm==='f'?fs:gs};
-      const r=invertAST(base,nm);notes.push(nm+'⁻¹(x) = '+pStr(r.n)+(r.branch?' <small>(principal branch: '+r.branch+')</small>':''));return {n:r.n,lab:nm+'⁻¹',s:pStr(r.n).replace(/−/g,'-')}};
+      const r=invertAST(base,nm);notes.push(nm+'⁻¹(x) = '+MM(r.n)+(r.branch?' <small>(principal branch: '+r.branch+')</small>':''));return {n:r.n,lab:nm+'⁻¹',s:pStr(r.n).replace(/−/g,'-')}};
     const O=pick(S.couter||'f'),I=pick(S.cinner||'g'),lab=I.lab==='x'?O.lab+'(x)':O.lab+'('+I.lab+'(x))';
     const sub=n=>n.o==='x'?I.n:{...n,a:n.a?sub(n.a):n.a,b:n.b?sub(n.b):n.b},node=sub(O.n),os=O.s,is=I.s;
     const src=I.lab==='x'?os:os.replace(/\|\s*x\s*\|/g,'\u0003').replace(/\(\s*x\s*\)/g,'\u0001').replace(/x/g,'\u0002').replace(/\u0001/g,'('+is+')').replace(/\u0003/g,'|'+is+'|').replace(/\u0002/g,/^[\d.]*x?$/.test(is.replace(/\s/g,''))&&!/\^/.test(os)?is:'('+is+')');BASE.node=node;BASE.src=src;
     const pr=t=>esc(t).replace(/\^\(?(-?\d+)\)?/g,(m,d)=>sup(d)).replace(/-/g,MI).replace(/\*/g,'·').replace(/sqrt/g,'√');
     const R=S.unit==='deg'?Math.PI/180:1,guides=S.cshow?[{F:compile(fN,R),col:'#c2410c'},{F:compile(gN,R),col:'#15803d'}]:[];
-    const head=[[lab,lab+' = '+pr(src)],['Composition','f(x) = '+pr(fs)+'<br>g(x) = '+pr(gs)+(notes.length?'<br>'+notes.join('<br>'):'')+(I.lab==='x'?'':'<br><small>'+lab+' replaces every x in '+O.lab+'(x) with '+I.lab+'(x).</small>')]];
+    const head=[[lab,lab+' = '+MM(node)],['Composition','f(x) = '+MM(fN)+'<br>g(x) = '+MM(gN)+(notes.length?'<br>'+notes.join('<br>'):'')+(I.lab==='x'?'':'<br><small>'+lab+' replaces every x in '+O.lab+'(x) with '+I.lab+'(x).</small>')]];
     try{const q=toRat(node);if(dg(q.n)>14||dg(q.d)>14)throw NR;const a=analyzeRational(q.n,q.d,r);const rl=a.rows.slice(1).map(q=>q[0]==='Simplified'?['Simplified',q[1].replace(/^f\(x\) = /,lab+' = ')]:q);a.rows=[...head,[a.holes.length?'As one fraction':'Simplified',a.rows[0][1].replace(/^f\(x\) = /,lab+' = ')],...rl];a.guides=guides;BASE.rat=true;return ()=>a}
     catch(e){if(e!==NR)throw e;PI_AXIS=hasTrig(node)&&S.unit==='rad';return w=>{const a=numericAnalysis(node,src,r,w);return {...a,rows:[...head,...a.rows.slice(1)],guides}}}}
   if(S.tab==='poly'||S.tab==='comb'){const src=$(S.tab+'_e').value;const node=parse(src);BASE.node=node;BASE.src=src;
