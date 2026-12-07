@@ -150,6 +150,7 @@ fieldset{border:0;padding:0;margin:0;display:grid;gap:10px}
     <label class="chk"><input type="checkbox" id="asLab"> Show all asymptote labels</label>
     <label class="chk"><input type="checkbox" id="infl"> Show points of inflection</label>
     <label class="chk"><input type="checkbox" id="inv"> Show inverse f⁻¹(x)</label>
+    <label class="chk" id="hideFBox" style="padding-left:28px"><input type="checkbox" id="hideF"> Hide f(x) — show only f⁻¹</label>
     <label class="chk"><input type="checkbox" id="calc"> Calculus Analysis (f′ and f″ sign charts)</label>
     <label class="chk"><input type="checkbox" id="names"> Name each point (x-int, max, hole…)</label>
     <label class="chk"><input type="checkbox" id="guides"> Guides (midline, related sin/cos curve)</label>
@@ -804,14 +805,14 @@ function eqLog(P){return 'y = '+aS(P.a)+(aS(P.a)&&aS(P.a)!==MI?' ':'')+'log'+(P.
 function eqTrig(P){return 'y = '+aS(P.a)+P.fn+'('+kxd(P.k,P.d)+')'+cS(P.c)}
 
 /* ---------- state, inputs ---------- */
-const S={tab:'poly',unit:'rad',fn:'sin',names:true,infl:true,ptLab:false,asLab:false,guides:true,inv:false,calc:false,lblDec:false,restrict:false,isx:false,tov:false,tovPlot:true,data:false,dataF:false,rLin:true,rQuad:false,rExp:false,drows:[['1','3'],['2','5'],['3','8.5'],['4','13'],['5','20']]};
+const S={tab:'poly',unit:'rad',fn:'sin',names:true,infl:true,ptLab:false,asLab:false,guides:true,inv:false,hideF:false,calc:false,lblDec:false,restrict:false,isx:false,tov:false,tovPlot:true,data:false,dataF:false,rLin:true,rQuad:false,rExp:false,drows:[['1','3'],['2','5'],['3','8.5'],['4','13'],['5','20']]};
 const PIN=new Set();let HITS=[];
 const DEF={tv0:'-2',tv1:'-1',tv2:'0',tv3:'1',tv4:'2',isx_g:'x + 1',rel:'',poly_g:'0',poly_e:'(x + 2)^2(x - 1)(x - 3)',comb_e:'x^2 sin(x)',e_a:'1',e_b:'2',e_k:'1',e_d:'0',e_c:'0',l_a:'1',l_b:'2',l_k:'1',l_d:'0',l_c:'0',t_a:'2',t_k:'2',t_d:'π/4',t_c:'1',dom_lo:'-2π',dom_hi:'2π'};
 const EX={poly:[['Examples…',''],['Quartic in factored form','(x + 2)^2(x - 1)(x - 3)'],['Cubic in standard form','x^3 - 2x^2 - 5x + 6'],['Quartic with irrational zeros','x^4 - 5x^2 + 4x'],['Reciprocal of a quadratic','1/(x^2 - 4)'],['Rational with a hole','(2x^2 - 8)/(x^2 - x - 6)'],['Linear over linear','(3x + 1)/(x - 2)'],['Oblique asymptote','(x^2 + 1)/(x - 1)'],['Line with a hole','(x^2 - x - 6)/(x - 3)'],['Reciprocal of linear','1/(2x - 5)'],['Inequality: x³ − 4x ≥ 0','INEQ:x^3 - 4x|≥|0'],['Inequality: (x + 1)/(x − 2) < 3','INEQ:(x + 1)/(x - 2)|<|3'],['Inequality: x² − 2 > x','INEQ:x^2 - 2|>|x']],
   comb:[['Examples…',''],['Product: x² sin x','x^2 sin(x)'],['Sum: sin x + cos 2x','sin(x) + cos(2x)'],['Damped wave','2^(-x) sin(4x)'],['Difference: 2^x − x²','2^x - x^2'],['Composition: log(x² − 4)','log(x^2 - 4)'],['Quotient with a hole: sin x / x','sin(x)/x'],['Composition: sin(x²)','sin(x^2)'],['Sum: x + 1/x','x + 1/x']]};
 const IDS=Object.keys(DEF);
 try{const s=JSON.parse(localStorage.getItem('mhf4u-grapher')||'null');if(s){Object.assign(S,s.S||{});if(!s.n2)S.names=true;IDS.forEach(i=>{if(s.v&&s.v[i]!=null)DEF[i]=s.v[i]})}}catch(e){}
-IDS.forEach(i=>{$(i).value=DEF[i]});$('tov').checked=!!S.tov;$('inv').checked=!!S.inv;$('calc').checked=!!S.calc;['data','dataF','rLin','rQuad','rExp'].forEach(k=>{$(k).checked=!!S[k]});$('tovPlot').checked=S.tovPlot!==false;$('restrict').checked=S.restrict;$('isx').checked=!!S.isx;$('names').checked=S.names;$('infl').checked=S.infl!==false;$('ptLab').checked=S.ptLab;$('asLab').checked=S.asLab;$('guides').checked=S.guides;
+IDS.forEach(i=>{$(i).value=DEF[i]});$('tov').checked=!!S.tov;$('inv').checked=!!S.inv;$('hideF').checked=!!S.hideF;$('calc').checked=!!S.calc;['data','dataF','rLin','rQuad','rExp'].forEach(k=>{$(k).checked=!!S[k]});$('tovPlot').checked=S.tovPlot!==false;$('restrict').checked=S.restrict;$('isx').checked=!!S.isx;$('names').checked=S.names;$('infl').checked=S.infl!==false;$('ptLab').checked=S.ptLab;$('asLab').checked=S.asLab;$('guides').checked=S.guides;
 function save(){try{const v={};IDS.forEach(i=>v[i]=$(i).value);localStorage.setItem('mhf4u-grapher',JSON.stringify({S,v,n2:1}))}catch(e){}}
 for(const k of ['poly','comb']){$(k+'_ex').innerHTML=EX[k].map(([t,v])=>'<option value="'+esc(v)+'">'+esc(t)+'</option>').join('');
   $(k+'_ex').addEventListener('change',e=>{const v=e.target.value;if(v){if(v.startsWith('INEQ:')){const [f,r,g]=v.slice(5).split('|');$(k+'_e').value=f;$('rel').value=r;$('poly_g').value=g}else{$(k+'_e').value=v;if(k==='poly')$('rel').value=''}compute(true)}e.target.selectedIndex=0})}
@@ -872,7 +873,7 @@ function syncUI(){document.querySelectorAll('#tabs .btn').forEach(b=>b.classList
   ['poly','exp','log','trig','comb'].forEach(t=>$('p_'+t).hidden=t!==S.tab);
   document.querySelectorAll('#tfn .btn').forEach(b=>b.classList.toggle('on',b.dataset.f===S.fn));
   document.querySelectorAll('[data-u]').forEach(b=>b.classList.toggle('on',b.dataset.u===S.unit));
-  $('unitBox').hidden=!(S.tab==='trig'||S.tab==='comb');$('domRow').hidden=!S.restrict;document.querySelectorAll('[data-l]').forEach(b=>b.classList.toggle('on',(b.dataset.l==='dec')===!!S.lblDec));$('dataBox').hidden=!S.data;$('tovBox').hidden=!S.tov;$('isxRow').hidden=!S.isx}
+  $('unitBox').hidden=!(S.tab==='trig'||S.tab==='comb');$('domRow').hidden=!S.restrict;$('hideFBox').hidden=!S.inv;document.querySelectorAll('[data-l]').forEach(b=>b.classList.toggle('on',(b.dataset.l==='dec')===!!S.lblDec));$('dataBox').hidden=!S.data;$('tovBox').hidden=!S.tov;$('isxRow').hidden=!S.isx}
 $('tabs').addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(!t)return;S.tab=t.dataset.t;syncUI();compute(true)});
 $('tfn').addEventListener('click',e=>{const t=e.target.closest('[data-f]');if(!t)return;S.fn=t.dataset.f;syncUI();compute(true)});
 $('unitBox').addEventListener('click',e=>{const t=e.target.closest('[data-u]');if(!t||t.dataset.u===S.unit)return;const toDeg=t.dataset.u==='deg';
@@ -885,7 +886,8 @@ $('isx').addEventListener('change',e=>{S.isx=e.target.checked;syncUI();compute(t
 $('names').addEventListener('change',e=>{S.names=e.target.checked;save();render()});
 $('infl').addEventListener('change',e=>{S.infl=e.target.checked;save();render()});
 $('lblBox').addEventListener('click',e=>{const t=e.target.closest('[data-l]');if(!t)return;S.lblDec=t.dataset.l==='dec';syncUI();compute(false)});
-$('inv').addEventListener('change',e=>{S.inv=e.target.checked;save();render()});
+$('inv').addEventListener('change',e=>{S.inv=e.target.checked;syncUI();save();render()});
+$('hideF').addEventListener('change',e=>{S.hideF=e.target.checked;save();render()});
 $('calc').addEventListener('change',e=>{S.calc=e.target.checked;compute(false)});
 $('tov').addEventListener('change',e=>{S.tov=e.target.checked;syncUI();save();render()});
 $('tovPlot').addEventListener('change',e=>{S.tovPlot=e.target.checked;save();render()});
@@ -970,6 +972,7 @@ function curve(F,opt){const {vas=[],dom={a:-Infinity,b:Infinity},col,lw,dash,arr
 function render(){if(!B)return;const win={x0:ix(0),x1:ix(W)};try{A=B(win)}catch(e){$('err').textContent=e.message;return}
   const TV=A,DP=S.data?dataPts():[],RG=S.data?regress(DP):{},RT=S.data?regText(RG,DP.length):[];
   if(S.data&&!S.dataF)A={...A,F:()=>NaN,vas:[],has:[],obl:null,holes:[],pts:[],guides:[],ineq:null,isxG:null,pi:false,degAxis:false,rows:[]};
+  const AI=A;if(S.inv&&S.hideF&&!(S.data&&!S.dataF))A={...A,F:()=>NaN,vas:[],has:[],obl:null,holes:[],pts:[],guides:[],ineq:null};
   if(S.data){const rr=RT.map(o=>[o.rowLab,o.eq?'<b>'+o.eq+'</b>'+o.stats.map(([k,v])=>' &nbsp; '+k+' = '+v).join(''):'not available ('+dataNeed(o.rowLab)+')']);A={...A,rows:[['Data',DP.length+' point'+(DP.length===1?'':'s')+' plotted'],...rr,...A.rows]};
     $('regOut').innerHTML=RT.map(o=>'<div class="reg" style="--c:'+o.c+'">'+(o.eq?'<b>'+o.eq+'</b>'+o.stats.map(([k,v])=>'<span>'+k+' = '+v+'</span>').join(''):'<span>'+o.rowLab+' '+dataNeed(o.rowLab)+'</span>')+'</div>').join('')}
   PI_AXIS=!!A.pi;HITS=[];ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
@@ -1003,15 +1006,15 @@ function render(){if(!B)return;const win={x0:ix(0),x1:ix(W)};try{A=B(win)}catch(
   if(S.inv&&!(S.data&&!S.dataF)){const GR='#16a34a';
     ctx.strokeStyle='#9aa3ba';ctx.lineWidth=1.5;ctx.setLineDash([6,5]);ctx.beginPath();const a0=Math.max(ix(0),iy(H)),a1=Math.min(ix(W),iy(0));if(a1>a0){ctx.moveTo(X(a0),Y(a0));ctx.lineTo(X(a1),Y(a1));ctx.stroke();labels.push({t:'y = x',k:'ha',y:Y(Math.min(a1,a0+(a1-a0)*0.9)),col:'#5a6378',p:5,key:'yx',as:1})}ctx.setLineDash([]);
     ctx.lineWidth=2;ctx.strokeStyle=GR;ctx.setLineDash([9,6]);
-    for(const v of A.vas){const p=Y(v);if(p<-2||p>H+2)continue;ctx.beginPath();ctx.moveTo(0,p);ctx.lineTo(W,p);ctx.stroke();labels.push({t:'f⁻¹ H.A. y = '+fxL(v),k:'ha',y:p,col:GR,p:1,key:'iva'+v.toFixed(6),as:1});HITS.push({t:'h',Y:p,key:'iva'+v.toFixed(6)})}
-    for(const h of A.has){const p=X(h);if(p<-2||p>W+2)continue;ctx.beginPath();ctx.moveTo(p,0);ctx.lineTo(p,H);ctx.stroke();labels.push({t:'f⁻¹ V.A. x = '+fxL(h),k:'va',x:p,col:GR,p:1,key:'iha'+h.toFixed(6),as:1});HITS.push({t:'v',X:p,key:'iha'+h.toFixed(6)})}
-    if(A.obl&&A.obl.m){const o=A.obl,m=1/o.m,b=-o.b/o.m;ctx.beginPath();ctx.moveTo(0,Y(m*ix(0)+b));ctx.lineTo(W,Y(m*ix(W)+b));ctx.stroke()}
+    for(const v of AI.vas){const p=Y(v);if(p<-2||p>H+2)continue;ctx.beginPath();ctx.moveTo(0,p);ctx.lineTo(W,p);ctx.stroke();labels.push({t:'f⁻¹ H.A. y = '+fxL(v),k:'ha',y:p,col:GR,p:1,key:'iva'+v.toFixed(6),as:1});HITS.push({t:'h',Y:p,key:'iva'+v.toFixed(6)})}
+    for(const h of AI.has){const p=X(h);if(p<-2||p>W+2)continue;ctx.beginPath();ctx.moveTo(p,0);ctx.lineTo(p,H);ctx.stroke();labels.push({t:'f⁻¹ V.A. x = '+fxL(h),k:'va',x:p,col:GR,p:1,key:'iha'+h.toFixed(6),as:1});HITS.push({t:'v',X:p,key:'iha'+h.toFixed(6)})}
+    if(AI.obl&&AI.obl.m){const o=AI.obl,m=1/o.m,b=-o.b/o.m;ctx.beginPath();ctx.moveTo(0,Y(m*ix(0)+b));ctx.lineTo(W,Y(m*ix(W)+b));ctx.stroke()}
     ctx.setLineDash([]);
     {const t0=iy(H),t1=iy(0),N=Math.ceil(H/1.2),pts=[];let run=[];const flush=()=>{if(run.length>1)pts.push(run);run=[]};
-     for(let i=0;i<=N;i++){const t=t0+(t1-t0)*i/N,u=A.F(t);if(!isFinite(u)){flush();continue}const P={X:X(u),Y:Y(t)};const L=run[run.length-1];
-       if(L&&(Math.abs(P.X-L.X)>W*0.6||A.vas.some(v=>(v-t)*(v-(t-(t1-t0)/N))<0)))flush();run.push(P)}flush();
+     for(let i=0;i<=N;i++){const t=t0+(t1-t0)*i/N,u=AI.F(t);if(!isFinite(u)){flush();continue}const P={X:X(u),Y:Y(t)};const L=run[run.length-1];
+       if(L&&(Math.abs(P.X-L.X)>W*0.6||AI.vas.some(v=>(v-t)*(v-(t-(t1-t0)/N))<0)))flush();run.push(P)}flush();
      ctx.strokeStyle=GR;ctx.lineWidth=2.4;ctx.lineJoin='round';for(const r of pts){ctx.beginPath();r.forEach((q,i)=>i?ctx.lineTo(q.X,q.Y):ctx.moveTo(q.X,q.Y));ctx.stroke()}}
-    for(const q of A.pts){if(!isFinite(q.y)||q.kind==='pt')continue;const px=X(q.y),py=Y(q.x);if(px<-5||px>W+5||py<-5||py>H+5)continue;ctx.fillStyle='#fff';ctx.strokeStyle=GR;ctx.lineWidth=2;ctx.beginPath();ctx.arc(px,py,4.2,0,7);ctx.fill();ctx.stroke();
+    for(const q of AI.pts){if(!isFinite(q.y)||q.kind==='pt')continue;const px=X(q.y),py=Y(q.x);if(px<-5||px>W+5||py<-5||py>H+5)continue;ctx.fillStyle='#fff';ctx.strokeStyle=GR;ctx.lineWidth=2;ctx.beginPath();ctx.arc(px,py,4.2,0,7);ctx.fill();ctx.stroke();
       const key='ip'+q.x.toFixed(6)+','+q.y.toFixed(6);HITS.push({t:'p',X:px,Y:py,key});labels.push({t:ptL(q.y,q.x),k:'pt',x:px,y:py,col:GR,p:7,key})}}
   CP=[];curve(A.F,{vas:A.vas,dom:A.dom,col:BLUE,lw:2.6,arrows:true,jump:A.jump,rec:true});
   if(S.data){if(S.rLin&&RG.lin)curve(RG.lin.f,{col:'#7b3fbf',lw:2.4,arrows:true});if(S.rQuad&&RG.quad)curve(RG.quad.f,{col:'#0f8b8d',lw:2.4,arrows:true});if(S.rExp&&RG.exp)curve(RG.exp.f,{col:'#c2185b',lw:2.4,arrows:true});
