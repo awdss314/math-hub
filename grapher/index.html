@@ -319,13 +319,21 @@ function fStr(e,k,m){if(k===1||e.slice(1).every(q=>q.n===0n))return qRat(e[0]);
   const terms=[];if(A!==0n)terms.push([A,'']);if(B!==0n)terms.push([B,'∛'+m]);if(C!==0n)terms.push([C,r2===1n?'':'∛'+r2]);
   let t=terms.map(([c,rad],i)=>{const neg=c<0n,a=neg?-c:c,body=(a===1n&&rad?'':String(a))+rad;return i===0?(neg?MI:'')+body:(neg?' − ':' + ')+body}).join('');
   if(D!==1n)t=terms.length>1?'('+t+')/'+D:t+'/'+D;return t}
-function cubeShift(A){/* a x^3 + b x^2 + c x + d with 3ac = b^2: root h + cbrt(R) */const [d,c,b,a]=A;if(3n*a*c!==b*b)return null;
-  const h=QR(-b,3n*a),R=Qd(Qn(Qa(QR(d),Qm(QR(a),Qm(h,Qm(h,h))))),QR(a));if(R.n===0n)return null;
-  const sg=R.n<0n?-1n:1n,N=(sg*R.n)*R.d*R.d,[j,m]=cubeFree(N);if(m===1n)return null;const sc=QR(sg*j,R.d);
-  const x=Number(h.n)/Number(h.d)+Number(sc.n)/Number(sc.d)*Math.cbrt(Number(m));return {x,m:1,ex:{c:{h,s:sc,m:Number(m)}}}}
-function exS(ex){if(!ex)return null;if(ex.s)return fmtSurd(ex.s);if(ex.c)return fStr([ex.c.h,ex.c.s,Q0()],3,ex.c.m);return qRat(QR(BigInt(ex.p),BigInt(ex.q)))}
+function cubeShift(A){/* exact real root of a cubic with one real root, by Cardano's method when the radicands are rational */
+  const [d,c,b,a]=A.map(v=>QR(v));const h=Qn(Qd(b,Qm(QR(3n),a)));
+  const a2=Qm(a,a),p=Qd(Qa(Qm(QR(3n),Qm(a,c)),Qn(Qm(b,b))),Qm(QR(3n),a2));
+  const q=Qd(Qa(Qa(Qm(QR(2n),Qm(b,Qm(b,b))),Qn(Qm(QR(9n),Qm(a,Qm(b,c))))),Qm(QR(27n),Qm(a2,d))),Qm(QR(27n),Qm(a2,a)));
+  const hq=Qd(q,QR(2n)),D=Qa(Qm(hq,hq),Qd(Qm(p,Qm(p,p)),QR(27n)));if(D.n<0n)return null;
+  const isq=n=>{if(n<0n)return null;let r=BigInt(Math.floor(Math.sqrt(Number(n))));while(r>0n&&r*r>n)r--;while((r+1n)*(r+1n)<=n)r++;return r*r===n?r:null};
+  const rn=isq(D.n),rd=isq(D.d);if(rn===null||rd===null)return null;const R=QR(rn,rd);
+  let u=Qa(Qn(hq),R);if(u.n===0n)u=Qa(Qn(hq),Qn(R));if(u.n===0n)return null;
+  const sg=u.n<0n?-1n:1n,N=(sg*u.n)*u.d*u.d,[j,m]=cubeFree(N);if(m===1n)return null;const sig=QR(sg*j,u.d);
+  const c2=Qm(Qn(Qd(p,Qm(QR(3n),u))),Qm(sig,sig));
+  const tv=Math.cbrt(Number(m)),x=Number(h.n)/Number(h.d)+Number(sig.n)/Number(sig.d)*tv+Number(c2.n)/Number(c2.d)*tv*tv;
+  return {x,m:1,ex:{c:{e:[h,sig,c2],m:Number(m)}}}}
+function exS(ex){if(!ex)return null;if(ex.s)return fmtSurd(ex.s);if(ex.c)return fStr(ex.c.e,3,ex.c.m);return qRat(QR(BigInt(ex.p),BigInt(ex.q)))}
 function exObj(ex){if(!ex)return null;if(ex.s){const [A,B,M,C]=ex.s;return {x:[QR(BigInt(A),BigInt(C)),QR(BigInt(B),BigInt(C))],k:2,m:M}}
-  if(ex.c)return {x:[ex.c.h,ex.c.s,Q0()],k:3,m:ex.c.m};return {x:[QR(BigInt(ex.p),BigInt(ex.q))],k:1,m:1}}
+  if(ex.c)return {x:ex.c.e,k:3,m:ex.c.m};return {x:[QR(BigInt(ex.p),BigInt(ex.q))],k:1,m:1}}
 function exY(Nr,Dr,ex){const o=exObj(ex);if(!o)return null;const M=QR(BigInt(o.m)),n=fEval(Nr,o.x,o.k,M),d=fEval(Dr,o.x,o.k,M);if(!n||!d)return null;const iv=fInv(d,o.k,M);return iv?fStr(fMul(n,iv,o.k,M),o.k,o.m):null}
 /* display: exact value with its approximation underneath */
 const exactStr=v=>{if(!isFinite(v))return null;if(PI_AXIS){const t=fmtPi(v);if(t)return t}const t=fmtNum(v,true);return t.startsWith('≈')?null:t};
