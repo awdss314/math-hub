@@ -121,17 +121,6 @@ table.vals td:first-child,table.vals th:first-child{text-align:left}
 .err{color:var(--red);font-weight:700}
 .tip{font-size:14px;color:var(--mut);margin:6px 0 0}
 footer{width:min(1120px,100% - 32px);margin:30px auto 24px;padding-top:12px;border-top:1px solid var(--grid2);font-size:14px;color:var(--mut);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
-.pm-back{position:fixed;inset:0;background:rgba(22,35,63,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:14px}
-.pm{background:#fff;border:2px solid var(--ink);border-radius:6px;box-shadow:6px 6px 0 var(--ink);padding:18px 20px;width:min(940px,100%);max-height:96vh;overflow:auto}
-.pm-tip{color:var(--mut);font-size:15px;margin:0 0 10px}
-.pm-stage{display:flex;justify-content:center;background:var(--soft);border:1px dashed var(--grid2);border-radius:4px;padding:8px}
-.pm-stage canvas{touch-action:none;cursor:crosshair;max-width:100%}
-.pm-status{min-height:1.5em;margin:10px 0;font-weight:700}
-.pm-btns{display:flex;gap:10px;flex-wrap:wrap}
-.pm-cancel{min-height:52px;padding:10px 20px;border:2px solid var(--ink);border-radius:4px;background:var(--bg);font-weight:700;cursor:pointer}
-.go:disabled{opacity:.6;cursor:wait}
-.key.cam{background:var(--hl)}
-.preview .fromPic{display:block;color:var(--ink);font-weight:700;margin-bottom:4px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 @media print{
  body{background:#fff}.tabs,#dPanel .form,#lPanel .form,.no-print,footer,.crumb{display:none!important}
@@ -179,7 +168,6 @@ footer{width:min(1120px,100% - 32px);margin:30px auto 24px;padding-top:12px;bord
 <tr><td><code>pi</code>, <code>|x|</code> or <code>abs(x)</code></td><td>π and absolute value</td></tr>
 </table>
 <p class="tip">Type e^(2x), not e^2x: the brackets show what is in the exponent. Check the preview box to see how your function was read.</p>
-<p class="tip"><b>From a picture:</b> tap 📷 Take photo or 🖼 Picture or screenshot, then drag a box around just the function. On a computer you can also paste a screenshot with Ctrl+V. The picture is read on your device and works best on typed or printed math. Always check the result: exponents, fractions and roots are sometimes misread.</p>
 </details>
 </div>
 </section>
@@ -211,7 +199,6 @@ footer{width:min(1120px,100% - 32px);margin:30px auto 24px;padding-top:12px;bord
 
 <script src="katex/katex.min.js"></script>
 <script src="engine.js"></script>
-<script src="photo.js"></script>
 <script>
 (() => {
 const E = window.CalcEngine;
@@ -230,11 +217,9 @@ $('dOrd').innerHTML = ORD.map((w, i) => `<option value="${i + 1}">${i + 1}${SUF(
 const KEYS = [['x²', '^2'], ['xⁿ', '^'], ['√', 'sqrt('], ['( )', '()'], ['÷', '/'], ['π', 'pi'], ['eˣ', 'e^('], ['ln', 'ln('], ['sin', 'sin('], ['cos', 'cos('], ['tan', 'tan('], ['|x|', 'abs(']];
 document.querySelectorAll('.keys[data-for]').forEach(box => {
   const inp = $(box.dataset.for);
-  box.innerHTML = KEYS.map(k => `<button class="key" type="button" data-ins="${esc(k[1])}">${k[0]}</button>`).join('') + '<button class="key" type="button" data-clear>Clear</button>'
-    + '<button class="key cam" type="button" data-pic="cam">📷 Take photo</button><button class="key cam" type="button" data-pic="file">🖼 Picture or screenshot</button>';
+  box.innerHTML = KEYS.map(k => `<button class="key" type="button" data-ins="${esc(k[1])}">${k[0]}</button>`).join('') + '<button class="key" type="button" data-clear>Clear</button>';
   box.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.pic) { pickPicture(box.dataset.for, b.dataset.pic === 'cam'); return; }
     if (b.hasAttribute('data-clear')) { inp.value = ''; inp.focus(); inp.dispatchEvent(new Event('input')); return; }
     let ins = b.dataset.ins, s = inp.selectionStart ?? inp.value.length, en = inp.selectionEnd ?? s;
     let back = 0;
@@ -244,28 +229,6 @@ document.querySelectorAll('.keys[data-for]').forEach(box => {
     const p = inp.selectionEnd - back; inp.setSelectionRange(p, p);
     inp.focus(); inp.dispatchEvent(new Event('input'));
   });
-});
-
-/* ---------- pictures ---------- */
-let picNote = { d: false, l: false };
-function usePicture(target, file) {
-  if (!window.PhotoMath) { alert('The photo reader is not available.'); return; }
-  PhotoMath.open(file, text => {
-    const inp = $(target); inp.value = text; picNote[target[0]] = true;
-    preview(target[0]); inp.focus();
-    $('out').innerHTML = '';
-  });
-}
-function pickPicture(target, camera) {
-  const f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*';
-  if (camera) f.setAttribute('capture', 'environment');
-  f.onchange = () => { if (f.files[0]) usePicture(target, f.files[0]); };
-  f.click();
-}
-document.addEventListener('paste', e => {
-  const it = [...(e.clipboardData ? e.clipboardData.items : [])].find(i => i.type.startsWith('image/'));
-  if (!it) return;
-  e.preventDefault(); usePicture(mode === 'd' ? 'dIn' : 'lIn', it.getAsFile());
 });
 
 /* ---------- examples ---------- */
@@ -303,9 +266,7 @@ function preview(m) {
   try {
     const e = E.parse(s), v = E.pickVar(e);
     box.className = 'preview';
-    const pn = picNote[m] ? '<span class="fromPic">Read from your picture. Check that it matches before solving, and fix the typing if needed.</span>' : '';
-    picNote[m] = false;
-    box.innerHTML = pn + 'Read as: &nbsp;' + K('f(' + v + ') = ' + E.tex(E.tidy(e), { v }));
+    box.innerHTML = 'Read as: &nbsp;' + K('f(' + v + ') = ' + E.tex(E.tidy(e), { v }));
     return e;
   } catch (err) { box.className = 'preview bad'; box.textContent = errMsg(err); return null; }
 }
