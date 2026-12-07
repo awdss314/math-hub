@@ -129,7 +129,11 @@ fieldset{border:0;padding:0;margin:0;display:grid;gap:10px}
       <label><span class="lab">f(x) =</span><input class="in" id="compo_f" autocomplete="off" spellcheck="false"></label>
       <label><span class="lab">g(x) =</span><input class="in" id="compo_g" autocomplete="off" spellcheck="false"></label>
     </div>
-    <div class="seg"><button class="btn" data-o="fg" type="button">f(g(x))</button><button class="btn" data-o="gf" type="button">g(f(x))</button></div>
+    <div class="row" style="flex-wrap:nowrap;align-items:flex-end">
+      <label style="flex:1"><span class="lab">Outer</span><select class="in" id="cOut"><option value="f">f</option><option value="g">g</option><option value="fi">f⁻¹</option><option value="gi">g⁻¹</option></select></label>
+      <span style="font-size:22px;padding-bottom:8px">(</span>
+      <label style="flex:1"><span class="lab">Inner</span><select class="in" id="cIn"><option value="g">g(x)</option><option value="f">f(x)</option><option value="fi">f⁻¹(x)</option><option value="gi">g⁻¹(x)</option><option value="x">x (no inner function)</option></select></label>
+      <span style="font-size:22px;padding-bottom:8px">)</span></div>
     <label class="chk"><input type="checkbox" id="cshow"> Also show f(x) (orange dashed) and g(x) (green dashed)</label>
     <p class="hint">Type any functions, including trig, log, |x| and sqrt. Polynomial and rational compositions get exact key features.</p>
   </fieldset>
@@ -428,7 +432,7 @@ function compile(n,R){switch(n.o){
   case '^':{const a=compile(n.a,R),b=compile(n.b,R);return x=>rpow(a(x),b(x))}
   case 'f':{const a=compile(n.a,R),L=Math.log(n.base||10);
     const g={sin:u=>Math.sin(u*R),cos:u=>Math.cos(u*R),tan:u=>Math.tan(u*R),csc:u=>1/Math.sin(u*R),sec:u=>1/Math.cos(u*R),cot:u=>1/Math.tan(u*R),
-      log:u=>u>0?Math.log(u)/L:NaN,ln:u=>u>0?Math.log(u):NaN,sqrt:u=>u>=0?Math.sqrt(u):NaN,abs:Math.abs}[n.f];return x=>g(a(x))}}}
+      log:u=>u>0?Math.log(u)/L:NaN,ln:u=>u>0?Math.log(u):NaN,sqrt:u=>u>=0?Math.sqrt(u):NaN,abs:Math.abs,asin:u=>Math.abs(u)<=1?Math.asin(u)/R:NaN,acos:u=>Math.abs(u)<=1?Math.acos(u)/R:NaN,atan:u=>Math.atan(u)/R,cbrt:Math.cbrt}[n.f];return x=>g(a(x))}}}
 const hasX=n=>n.o==='x'||(n.a&&hasX(n.a))||(n.b&&hasX(n.b));
 const hasTrig=n=>(n.o==='f'&&['sin','cos','tan','csc','sec','cot'].includes(n.f))||(n.a&&hasTrig(n.a))||(n.b&&hasTrig(n.b));
 const NR={nr:1};
@@ -696,6 +700,59 @@ function invTrig(P){const {fn,a,k,d,c}=P;if(!['sin','cos','tan'].includes(fn))re
   return MATH(kCoef(k)+'<msup><mi>'+fn+'</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mo>(</mo>'+overA(xMinus(c),a)+'<mo>)</mo>'+plusC(d))+
     '<br><small>Uses f on the restricted domain x ∈ '+(fn==='tan'?'(':'[')+fx(Math.min(lo,hi))+', '+fx(Math.max(lo,hi))+(fn==='tan'?')':']')+', where it is one-to-one.</small>'}
 function invTrigRange(P){const {fn,k,d}=P;if(!['sin','cos','tan'].includes(fn))return null;const U=S.unit==='deg'?180:Math.PI,rng={sin:[-U/2,U/2],cos:[0,U],tan:[-U/2,U/2]}[fn],lo=rng[0]/k+d,hi=rng[1]/k+d;return 'y ∈ '+(fn==='tan'?'(':'[')+VX(null,Math.min(lo,hi))+', '+VX(null,Math.max(lo,hi))+(fn==='tan'?')':']')+' (the restricted domain of f)'}
+/* ---------- symbolic inverse: solve y = f(x) for x when x appears once ---------- */
+const xCount=n=>n.o==='x'?1:(n.a?xCount(n.a):0)+(n.b?xCount(n.b):0);
+const N_=v=>({o:'n',v}),isN=n=>n.o==='n';
+const aAdd=(a,b)=>isN(a)&&isN(b)?N_(a.v+b.v):isN(b)&&b.v===0?a:{o:'+',a,b};
+const aSub=(a,b)=>isN(a)&&isN(b)?N_(a.v-b.v):isN(b)&&b.v===0?a:{o:'-',a,b};
+const aMul=(a,b)=>isN(a)&&isN(b)?N_(a.v*b.v):isN(a)&&a.v===1?b:isN(b)&&b.v===1?a:{o:'*',a,b};
+const aDiv=(a,b)=>isN(a)&&isN(b)?N_(a.v/b.v):isN(b)&&b.v===1?a:{o:'/',a,b};
+const aFn=(f,a,base)=>({o:'f',f,a,base});
+function solveX(n,t,br){
+  if(n.o==='x')return t;
+  if(n.o==='neg')return solveX(n.a,isN(t)?N_(-t.v):{o:'neg',a:t},br);
+  const L=n.a&&xCount(n.a)>0;
+  switch(n.o){
+    case '+':return L?solveX(n.a,aSub(t,n.b),br):solveX(n.b,aSub(t,n.a),br);
+    case '-':return L?solveX(n.a,aAdd(t,n.b),br):solveX(n.b,aSub(n.a,t),br);
+    case '*':return L?solveX(n.a,aDiv(t,n.b),br):solveX(n.b,aDiv(t,n.a),br);
+    case '/':return L?solveX(n.a,aMul(t,n.b),br):solveX(n.b,aDiv(n.a,t),br);
+    case '^':{if(L){const e=compile(n.b,1)(0);if(!isFinite(e)||e===0)throw Error('cannot undo this power');
+        if(e===2){br.push('√ taken as positive');return solveX(n.a,aFn('sqrt',t),br)}if(e===3)return solveX(n.a,aFn('cbrt',t),br);
+        if(Number.isInteger(e)&&e%2===0)br.push('even root taken as positive');return solveX(n.a,{o:'^',a:t,b:N_(1/e)},br)}
+      const B=compile(n.a,1)(0);if(!(B>0)||B===1)throw Error('cannot undo this exponential');return solveX(n.b,Math.abs(B-Math.E)<1e-12?aFn('ln',t):aFn('log',t,B),br)}
+    case 'f':{const f=n.f;
+      if(f==='sin'){br.push('sin⁻¹ range');return solveX(n.a,aFn('asin',t),br)}
+      if(f==='cos'){br.push('cos⁻¹ range');return solveX(n.a,aFn('acos',t),br)}
+      if(f==='tan')return solveX(n.a,aFn('atan',t),br);
+      if(f==='csc')return solveX(n.a,aFn('asin',aDiv(N_(1),t)),br);
+      if(f==='sec')return solveX(n.a,aFn('acos',aDiv(N_(1),t)),br);
+      if(f==='cot')return solveX(n.a,aFn('atan',aDiv(N_(1),t)),br);
+      if(f==='log')return solveX(n.a,{o:'^',a:N_(n.base||10),b:t},br);
+      if(f==='ln')return solveX(n.a,{o:'^',a:N_(Math.E),b:t},br);
+      if(f==='sqrt')return solveX(n.a,{o:'^',a:t,b:N_(2)},br);
+      if(f==='cbrt')return solveX(n.a,{o:'^',a:t,b:N_(3)},br);
+      if(f==='abs'){br.push('|u| = x taken as u = x');return solveX(n.a,t,br)}
+      if(f==='asin')return solveX(n.a,aFn('sin',t),br);if(f==='acos')return solveX(n.a,aFn('cos',t),br);if(f==='atan')return solveX(n.a,aFn('tan',t),br)}}
+  throw Error('cannot undo this step')}
+function invertAST(node,nm){const c=xCount(node);if(c===0)throw Error(nm+'(x) is a constant, so it has no inverse');
+  if(c===1){const br=[];return {n:solveX(node,{o:'x'},br),branch:br.join(', ')}}
+  let q=null;try{q=toRat(node)}catch(e){}
+  if(q&&dg(q.n)<=1&&dg(q.d)<=1){const p=q.n[1]||0,q0=q.n[0],r=q.d[1]||0,s0=q.d[0];if(p*s0-q0*r===0)throw Error(nm+'(x) is constant, so it has no inverse');
+    return {n:aDiv(aAdd(aMul(N_(-s0),{o:'x'}),N_(q0)),aAdd(aMul(N_(r),{o:'x'}),N_(-p))),branch:''}}
+  throw Error(nm+'⁻¹ needs '+nm+'(x) written with x appearing once, e.g. 2(x − 1)^3 + 4 or 3(2)^(x − 1) + 5, or as (ax + b)/(cx + d). For a quadratic, use vertex form, e.g. (x + 1)^2 − 1.')}
+/* printer for expression trees */
+function pStr(n){const P={'+':1,'-':1,'*':2,'/':2,neg:3,'^':4};const pr=m=>P[m.o]||5;
+  const num=v=>Math.abs(v-Math.PI)<1e-12?'π':Math.abs(v-Math.E)<1e-12?'e':fmtNum(v);
+  const w=(m,min)=>{const t=pStr(m);return pr(m)<min||(m.o==='n'&&/[\/−]/.test(t)&&min>1)?'('+t+')':t};
+  switch(n.o){case 'n':return num(n.v);case 'x':return 'x';
+    case '+':return isN(n.b)&&n.b.v<0?pStr(n.a)+' − '+num(-n.b.v):pStr(n.a)+' + '+pStr(n.b);
+    case '-':return pStr(n.a)+' − '+w(n.b,2);
+    case '*':{const A=w(n.a,2),Bs=w(n.b,2);return isN(n.a)&&!isN(n.b)?(A==='−1'||A===MI+'1'?MI:A)+Bs:A+'·'+Bs}
+    case '/':return w(n.a,3)+'/'+w(n.b,3);
+    case 'neg':return MI+w(n.a,3);
+    case '^':{const b=pStr(n.b);return w(n.a,5)+(isN(n.b)&&Number.isInteger(n.b.v)&&n.b.v>0?sup(n.b.v):'^('+b+')')}
+    case 'f':{const nm={asin:'sin⁻¹',acos:'cos⁻¹',atan:'tan⁻¹',sqrt:'√',cbrt:'∛',log:n.base&&n.base!==10?'log_'+fmtNum(n.base):'log'}[n.f]||n.f;return n.f==='abs'?'|'+pStr(n.a)+'|':nm+'('+pStr(n.a)+')'}}}
 function expAnalysis(P,r){const {a,b,k,d,c}=P;if(!(b>0)||b===1)throw Error('The base b must be positive and not 1');if(!a||!k)throw Error('a and k cannot be 0');
   const L=Math.log(b),g=k*L,F0=x=>a*Math.exp(g*(x-d))+c,dom=domOf(r,{}),F=x=>(x<dom.a-1e-12||x>dom.b+1e-12)?NaN:F0(x);
   const limInf=s=>g*s>0?Math.sign(a)*Infinity:c;const zeros=[];const v=-c/a;if(v>0)zeros.push(d+Math.log(v)/g);
@@ -816,7 +873,7 @@ function eqLog(P){return 'y = '+aS(P.a)+(aS(P.a)&&aS(P.a)!==MI?' ':'')+'log'+(P.
 function eqTrig(P){return 'y = '+aS(P.a)+P.fn+'('+kxd(P.k,P.d)+')'+cS(P.c)}
 
 /* ---------- state, inputs ---------- */
-const S={tab:'poly',unit:'rad',fn:'sin',names:true,infl:true,ptLab:false,asLab:false,guides:true,corder:'fg',cshow:true,inv:false,hideF:false,calc:false,lblDec:false,restrict:false,isx:false,tov:false,tovPlot:true,data:false,dataF:false,rLin:true,rQuad:false,rExp:false,drows:[['1','3'],['2','5'],['3','8.5'],['4','13'],['5','20']]};
+const S={tab:'poly',unit:'rad',fn:'sin',names:true,infl:true,ptLab:false,asLab:false,guides:true,corder:'fg',couter:'f',cinner:'g',cshow:true,inv:false,hideF:false,calc:false,lblDec:false,restrict:false,isx:false,tov:false,tovPlot:true,data:false,dataF:false,rLin:true,rQuad:false,rExp:false,drows:[['1','3'],['2','5'],['3','8.5'],['4','13'],['5','20']]};
 const PIN=new Set();let HITS=[];
 const DEF={compo_f:'x^2 - 3',compo_g:'2x + 1',tv0:'-2',tv1:'-1',tv2:'0',tv3:'1',tv4:'2',isx_g:'x + 1',rel:'',poly_g:'0',poly_e:'(x + 2)^2(x - 1)(x - 3)',comb_e:'x^2 sin(x)',e_a:'1',e_b:'2',e_k:'1',e_d:'0',e_c:'0',l_a:'1',l_b:'2',l_k:'1',l_d:'0',l_c:'0',t_a:'2',t_k:'2',t_d:'π/4',t_c:'1',dom_lo:'-2π',dom_hi:'2π'};
 const EX={poly:[['Examples…',''],['Quartic in factored form','(x + 2)^2(x - 1)(x - 3)'],['Cubic in standard form','x^3 - 2x^2 - 5x + 6'],['Quartic with irrational zeros','x^4 - 5x^2 + 4x'],['Reciprocal of a quadratic','1/(x^2 - 4)'],['Rational with a hole','(2x^2 - 8)/(x^2 - x - 6)'],['Linear over linear','(3x + 1)/(x - 2)'],['Oblique asymptote','(x^2 + 1)/(x - 1)'],['Line with a hole','(x^2 - x - 6)/(x - 3)'],['Reciprocal of linear','1/(2x - 5)'],['Inequality: x³ − 4x ≥ 0','INEQ:x^3 - 4x|≥|0'],['Inequality: (x + 1)/(x − 2) < 3','INEQ:(x + 1)/(x - 2)|<|3'],['Inequality: x² − 2 > x','INEQ:x^2 - 2|>|x']],
@@ -834,11 +891,14 @@ let BASE={};
 function makeBase(){const r=restr();PI_AXIS=false;BASE={r};
   if(S.tab==='compo'){const clean=t=>t.replace(/^\s*(y|[fg]\s*\(\s*x\s*\))\s*=/i,'').trim(),fs=clean($('compo_f').value),gs=clean($('compo_g').value);if(!fs||!gs)throw Error('Enter both f(x) and g(x)');
     let fN,gN;try{fN=parse(fs)}catch(e){throw Error('f(x): '+e.message)}try{gN=parse(gs)}catch(e){throw Error('g(x): '+e.message)}
-    const fg=S.corder!=='gf',outer=fg?fN:gN,inner=fg?gN:fN,os=fg?fs:gs,is=fg?gs:fs,lab=fg?'f(g(x))':'g(f(x))';
-    const sub=n=>n.o==='x'?inner:{...n,a:n.a?sub(n.a):n.a,b:n.b?sub(n.b):n.b},node=sub(outer),src=os.replace(/\|\s*x\s*\|/g,'\u0003').replace(/\(\s*x\s*\)/g,'\u0001').replace(/x/g,'\u0002').replace(/\u0001/g,'('+is+')').replace(/\u0003/g,'|'+is+'|').replace(/\u0002/g,/^[\d.]*x?$/.test(is.replace(/\s/g,''))&&!/\^/.test(os)?is:'('+is+')');
-    const pr=t=>esc(t).replace(/\^\(?(-?\d+)\)?/g,(m,d)=>sup(d)).replace(/-/g,MI).replace(/\*/g,'·').replace(/sqrt/g,'√');BASE.node=node;BASE.src=src;
+    const notes=[],pick=k=>{if(k==='x')return {n:{o:'x'},lab:'x',s:'x'};const nm=k[0],base=nm==='f'?fN:gN;if(k.length===1)return {n:base,lab:nm,s:nm==='f'?fs:gs};
+      const r=invertAST(base,nm);notes.push(nm+'⁻¹(x) = '+pStr(r.n)+(r.branch?' <small>(principal branch: '+r.branch+')</small>':''));return {n:r.n,lab:nm+'⁻¹',s:pStr(r.n).replace(/−/g,'-')}};
+    const O=pick(S.couter||'f'),I=pick(S.cinner||'g'),lab=I.lab==='x'?O.lab+'(x)':O.lab+'('+I.lab+'(x))';
+    const sub=n=>n.o==='x'?I.n:{...n,a:n.a?sub(n.a):n.a,b:n.b?sub(n.b):n.b},node=sub(O.n),os=O.s,is=I.s;
+    const src=I.lab==='x'?os:os.replace(/\|\s*x\s*\|/g,'\u0003').replace(/\(\s*x\s*\)/g,'\u0001').replace(/x/g,'\u0002').replace(/\u0001/g,'('+is+')').replace(/\u0003/g,'|'+is+'|').replace(/\u0002/g,/^[\d.]*x?$/.test(is.replace(/\s/g,''))&&!/\^/.test(os)?is:'('+is+')');BASE.node=node;BASE.src=src;
+    const pr=t=>esc(t).replace(/\^\(?(-?\d+)\)?/g,(m,d)=>sup(d)).replace(/-/g,MI).replace(/\*/g,'·').replace(/sqrt/g,'√');
     const R=S.unit==='deg'?Math.PI/180:1,guides=S.cshow?[{F:compile(fN,R),col:'#c2410c'},{F:compile(gN,R),col:'#15803d'}]:[];
-    const head=[[lab,lab+' = '+pr(src)],['Composition','f(x) = '+pr(fs)+'<br>g(x) = '+pr(gs)+'<br><small>'+lab+' replaces every x in '+(fg?'f':'g')+' with '+(fg?'g(x)':'f(x)')+'.</small>']];
+    const head=[[lab,lab+' = '+pr(src)],['Composition','f(x) = '+pr(fs)+'<br>g(x) = '+pr(gs)+(notes.length?'<br>'+notes.join('<br>'):'')+(I.lab==='x'?'':'<br><small>'+lab+' replaces every x in '+O.lab+'(x) with '+I.lab+'(x).</small>')]];
     try{const q=toRat(node);if(dg(q.n)>14||dg(q.d)>14)throw NR;const a=analyzeRational(q.n,q.d,r);const rl=a.rows.slice(1).map(q=>q[0]==='Simplified'?['Simplified',q[1].replace(/^f\(x\) = /,lab+' = ')]:q);a.rows=[...head,[a.holes.length?'As one fraction':'Simplified',a.rows[0][1].replace(/^f\(x\) = /,lab+' = ')],...rl];a.guides=guides;BASE.rat=true;return ()=>a}
     catch(e){if(e!==NR)throw e;PI_AXIS=hasTrig(node)&&S.unit==='rad';return w=>{const a=numericAnalysis(node,src,r,w);return {...a,rows:[...head,...a.rows.slice(1)],guides}}}}
   if(S.tab==='poly'||S.tab==='comb'){const src=$(S.tab+'_e').value;const node=parse(src);BASE.node=node;BASE.src=src;
@@ -890,7 +950,7 @@ function compute(refit){let b=null,msg='';EXR.clear();try{b=makeBuilder()}catch(
 let PCOL=new Map();const PAL=['#c2410c','#15803d','#7e22ce','#be185d','#0e7490','#a16207','#4338ca','#047857','#9f1239'];
 const hashCol=(x,y)=>{const h=Math.abs(Math.sin(Math.round(x*1e5)*12.9898+Math.round(y*1e5)*78.233)*43758.5453);return PAL[Math.floor((h-Math.floor(h))*PAL.length)]};
 function syncUI(){document.querySelectorAll('#tabs .btn').forEach(b=>b.classList.toggle('on',b.dataset.t===S.tab));
-  ['poly','exp','log','trig','comb','compo'].forEach(t=>$('p_'+t).hidden=t!==S.tab);document.querySelectorAll('[data-o]').forEach(b=>b.classList.toggle('on',b.dataset.o===S.corder));$('cshow').checked=!!S.cshow;
+  ['poly','exp','log','trig','comb','compo'].forEach(t=>$('p_'+t).hidden=t!==S.tab);$('cOut').value=S.couter||'f';$('cIn').value=S.cinner||'g';$('cshow').checked=!!S.cshow;
   document.querySelectorAll('#tfn .btn').forEach(b=>b.classList.toggle('on',b.dataset.f===S.fn));
   document.querySelectorAll('[data-u]').forEach(b=>b.classList.toggle('on',b.dataset.u===S.unit));
   $('unitBox').hidden=!(S.tab==='trig'||S.tab==='comb'||S.tab==='compo');$('domRow').hidden=!S.restrict;$('hideFBox').hidden=!S.inv;document.querySelectorAll('[data-l]').forEach(b=>b.classList.toggle('on',(b.dataset.l==='dec')===!!S.lblDec));$('dataBox').hidden=!S.data;$('tovBox').hidden=!S.tov;$('isxRow').hidden=!S.isx}
@@ -906,7 +966,7 @@ $('isx').addEventListener('change',e=>{S.isx=e.target.checked;syncUI();compute(t
 $('names').addEventListener('change',e=>{S.names=e.target.checked;save();render()});
 $('infl').addEventListener('change',e=>{S.infl=e.target.checked;save();render()});
 $('lblBox').addEventListener('click',e=>{const t=e.target.closest('[data-l]');if(!t)return;S.lblDec=t.dataset.l==='dec';syncUI();compute(false)});
-document.querySelectorAll('[data-o]').forEach(b=>b.addEventListener('click',()=>{S.corder=b.dataset.o;syncUI();compute(true)}));
+$('cOut').addEventListener('change',e=>{S.couter=e.target.value;save();compute(true)});$('cIn').addEventListener('change',e=>{S.cinner=e.target.value;save();compute(true)});
 $('cshow').addEventListener('change',e=>{S.cshow=e.target.checked;compute(false)});
 $('inv').addEventListener('change',e=>{S.inv=e.target.checked;syncUI();save();render()});
 $('hideF').addEventListener('change',e=>{S.hideF=e.target.checked;save();render()});
