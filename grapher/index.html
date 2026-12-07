@@ -124,7 +124,7 @@ fieldset{border:0;padding:0;margin:0;display:grid;gap:10px}
   </fieldset>
 
   <fieldset id="p_comb">
-    <label><span class="lab">f(x) =</span><input class="in" id="comb_e" autocomplete="off" spellcheck="false"></label>
+    <div><label class="lab" for="comb_e">f(x) =</label><div class="row" style="flex-wrap:nowrap"><input class="in" id="comb_e" autocomplete="off" spellcheck="false" style="flex:1"><button class="btn" id="absBtn" type="button" title="Insert absolute value bars" aria-label="Insert absolute value bars" style="font-family:Space Grotesk,Inter,sans-serif;font-size:17px;letter-spacing:2px">|&#8201;|</button></div></div>
     <select class="in" id="comb_ex" aria-label="Examples"></select>
     <p class="hint">Sums, differences, products, quotients and compositions: sin, cos, tan, csc, sec, cot, log (base 10), log_2(x), sqrt, |x| or abs(x), ^. Key points are found numerically in the visible window.</p>
   </fieldset>
@@ -901,6 +901,8 @@ function regText(R,n){const out=[];const add=(c,eq,stats,rowLab)=>out.push({c,eq
   if(S.rExp)add('#c2185b',R.exp?'y = '+fr4(R.exp.a)+'('+fr4(R.exp.b)+')<sup>x</sup>':null,R.exp?[['R²',fr4(R.exp.r2)]]:null,'Exponential regression');
   return out}
 function dataNeed(k){return k==='Linear regression'?'needs at least 2 points with different x-values':k==='Quadratic regression'?'needs at least 3 different x-values':'needs all y-values non-zero and the same sign, with 2 or more x-values'}
+{const ab=$('absBtn');ab.addEventListener('pointerdown',e=>e.preventDefault());ab.addEventListener('click',()=>{const el=$('comb_e');const a=el.selectionStart??el.value.length,b=el.selectionEnd??a,mid=el.value.slice(a,b);
+  el.value=el.value.slice(0,a)+'|'+mid+'|'+el.value.slice(b);el.focus();const c=mid?a+mid.length+2:a+1;el.setSelectionRange(c,c);el.dispatchEvent(new Event('input',{bubbles:true}))})}
 $('ptLab').addEventListener('change',e=>{S.ptLab=e.target.checked;save();render()});
 $('asLab').addEventListener('change',e=>{S.asLab=e.target.checked;save();render()});
 $('guides').addEventListener('change',e=>{S.guides=e.target.checked;compute(false)});
