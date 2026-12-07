@@ -82,8 +82,7 @@ fieldset{border:0;padding:0;margin:0;display:grid;gap:10px}
   <fieldset id="p_poly">
     <label><span class="lab">f(x) =</span><input class="in" id="poly_e" autocomplete="off" spellcheck="false"></label>
     <select class="in" id="poly_ex" aria-label="Examples"></select>
-    <div><span class="lab">Inequality (optional)</span>
-    <div class="row"><span>f(x)</span><select class="in" id="rel" style="flex:0 0 6.5em" aria-label="Relation"><option value="">graph only</option><option value="<">&lt;</option><option value="≤">≤</option><option value=">">&gt;</option><option value="≥">≥</option></select><input class="in" id="poly_g" style="flex:1" aria-label="Right side g(x)" placeholder="0" autocomplete="off" spellcheck="false"></div></div>
+
     <p class="hint">Type factored or standard form, e.g. (x − 2)(x + 1)^2 or (x^2 − 4)/(x^2 − x − 6). Implied multiplication works.</p>
   </fieldset>
 
@@ -144,6 +143,8 @@ fieldset{border:0;padding:0;margin:0;display:grid;gap:10px}
     <p class="hint">Sums, differences, products, quotients and compositions: sin, cos, tan, csc, sec, cot, log (base 10), log_2(x), sqrt, |x| or abs(x), ^. Key points are found numerically in the visible window.</p>
   </fieldset>
 
+  <div id="ineqBox"><span class="lab">Inequality (optional)</span>
+    <div class="row"><span>f(x)</span><select class="in" id="rel" style="flex:0 0 6.5em" aria-label="Relation"><option value="">graph only</option><option value="<">&lt;</option><option value="≤">≤</option><option value=">">&gt;</option><option value="≥">≥</option></select><input class="in" id="poly_g" style="flex:1" aria-label="Right side g(x)" placeholder="0" autocomplete="off" spellcheck="false"></div></div>
   <div class="eq" id="eq"></div>
   <div class="err" id="err" role="alert"></div>
 
@@ -770,6 +771,39 @@ function pStr(n){const P={'+':1,'-':1,'*':2,'/':2,neg:3,'^':4};const pr=m=>P[m.o
     case 'neg':return MI+w(n.a,3);
     case '^':{const b=pStr(n.b);return w(n.a,5)+(isN(n.b)&&Number.isInteger(n.b.v)&&n.b.v>0?sup(n.b.v):'^('+b+')')}
     case 'f':{const nm={asin:'sin⁻¹',acos:'cos⁻¹',atan:'tan⁻¹',sqrt:'√',cbrt:'∛',log:n.base&&n.base!==10?'log_'+fmtNum(n.base):'log'}[n.f]||n.f;return n.f==='abs'?'|'+pStr(n.a)+'|':nm+'('+pStr(n.a)+')'}}}
+function numIneq(fNode,gNode,rel,r){const deg=S.unit==='deg',R=deg?Math.PI/180:1,f=compile(fNode,R),gF=compile(gNode,R),trig=hasTrig(fNode)||hasTrig(gNode);
+  const hh=x=>{if(r&&(x<r.lo-1e-12||x>r.hi+1e-12))return NaN;const a=f(x),b=gF(x);return isFinite(a)&&isFinite(b)?a-b:NaN},fin=isFinite;
+  const snapN=x=>{if(trig&&!deg){const q=frac(x/Math.PI,24);if(q&&Math.abs(q[0]/q[1]*Math.PI-x)<1e-7)return q[0]/q[1]*Math.PI}const q=frac(Math.round(x*1e7)/1e7,64);return q&&Math.abs(q[0]/q[1]-x)<1e-7?q[0]/q[1]:x};
+  if(!r&&trig)r={lo:0,hi:deg?360:2*Math.PI,cycle:true};
+  const lo=r?r.lo:-200,hi=r?r.hi:200,N=40000,xs=[],ys=[];for(let i=0;i<=N;i++){const x=lo+(hi-lo)*i/N;xs.push(x);ys.push(hh(x))}
+  const nodes=[];
+  for(let i=1;i<=N;i++){const y0=ys[i-1],y1=ys[i];
+    if(fin(y0)&&fin(y1)){if(y0===0&&i>1)nodes.push({x:snapN(xs[i-1]),k:'zero'});else if(y0*y1<0){let a=xs[i-1],b=xs[i],fa=y0,bad=false;for(let j=0;j<80;j++){const m=(a+b)/2,fm=hh(m);if(!fin(fm)){bad=true;break}if(fa*fm<=0)b=m;else{a=m;fa=fm}}
+        const z=(a+b)/2,fz=hh(z);if(!bad&&fin(fz)&&Math.abs(fz)<1e-6)nodes.push({x:snapN(z),k:'zero'});else nodes.push({x:snapN(z),k:'va'})}}
+    else if(fin(y0)!==fin(y1)){let g=fin(y0)?xs[i-1]:xs[i],o=fin(y0)?xs[i]:xs[i-1];for(let j=0;j<60;j++){const m=(g+o)/2;if(fin(hh(m)))g=m;else o=m}const e=snapN(g);nodes.push({x:e,k:'edge',def:fin(hh(e))&&Math.abs(e-g)<1e-6||Math.abs(e-g)<1e-12})}}
+  for(let i=1;i<N;i++){const a=ys[i-1],b=ys[i],c=ys[i+1];if(!fin(a)||!fin(b)||!fin(c)||a*b<=0||b*c<=0)continue;const ab=Math.abs(b);if(ab>Math.abs(a)||ab>Math.abs(c))continue;
+    let l=xs[i-1],u=xs[i+1];for(let j=0;j<90;j++){const m1=l+(u-l)/3,m2=u-(u-l)/3;if(Math.abs(hh(m1))<Math.abs(hh(m2)))u=m2;else l=m1}const z=(l+u)/2;if(Math.abs(hh(z))<1e-9)nodes.push({x:snapN(z),k:'zero',touch:true})}
+  nodes.sort((u,v)=>u.x-v.x);const nd=nodes.filter((n,i)=>!i||Math.abs(n.x-nodes[i-1].x)>1e-9);
+  const strict=rel==='<'||rel==='>',want=(rel==='>'||rel==='≥')?1:-1;
+  const hr=x=>{const a=f(x),b=gF(x);const v=a-b;return isNaN(v)?NaN:v};
+  const endT=s=>{if(r)return 'end';const xe=s<0?lo:hi,ye=hh(xe);if(!fin(ye))return 'cut';for(const X of [1e3,1e4,1e5,1e6]){const v=hr(s*X);if(isNaN(v)||Math.sign(v)!==Math.sign(ye))return 'cut'}return 'inf'};
+  const aT=endT(-1),bT=endT(1),P=[{x:aT==='inf'?-Infinity:lo,k:aT},...nd,{x:bT==='inf'?Infinity:hi,k:bT}];
+  const mid=(L,R)=>!isFinite(L.x)?R.x-1:!isFinite(R.x)?L.x+1:(L.x+R.x)/2;
+  const segs=[];for(let i=0;i<P.length-1;i++){const t=mid(P[i],P[i+1]),v=hh(t);segs.push({L:P[i],R:P[i+1],t,s:fin(v)?Math.sign(v):NaN})}
+  const sel=segs.map(g=>g.s===want),pieces=[];let cur=null;
+  segs.forEach((g,i)=>{if(!sel[i]){cur=null;return}if(cur&&g.L.k==='zero'&&!strict)cur.R=g.R;else{cur={L:g.L,R:g.R};pieces.push(cur)}});
+  if(!strict)for(let j=1;j<P.length-1;j++)if(P[j].k==='zero'&&!sel[j-1]&&!sel[j])pieces.push({L:P[j],R:P[j]});pieces.sort((u,v)=>u.L.x-v.L.x);
+  const cl=n=>(n.k==='zero'&&!strict)||n.k==='end'||(n.k==='edge'&&n.def&&(strict?Math.abs(hh(n.x))>1e-12:true)),fl=x=>x===-Infinity?MI+'∞':x===Infinity?'∞':VX(null,x);
+  const pstr=pc=>pc.L===pc.R?'{'+fl(pc.L.x)+'}':(cl(pc.L)&&isFinite(pc.L.x)?'[':'(')+fl(pc.L.x)+', '+fl(pc.R.x)+(cl(pc.R)&&isFinite(pc.R.x)?']':')');
+  const sol=pieces.length?'x ∈ '+pieces.map(pstr).join(' ∪ '):'no solution';
+  const gz=gNode.o==='n'&&gNode.v===0,sg=v=>v>0?'+':v<0?MI:'undefined';
+  const chart='<div class="scroll"><table class="ich"><thead><tr><th>Interval</th><th>Test x</th><th>'+(gz?'f(x)':'f(x) − g(x)')+'</th></tr></thead><tbody>'+
+    segs.map((g,i)=>'<tr'+(sel[i]?' class="yes"':'')+'><td>('+fl(g.L.x)+', '+fl(g.R.x)+')</td><td>'+dec(g.t)+'</td><td><b>'+sg(g.s)+'</b></td></tr>').join('')+'</tbody></table></div>';
+  const crit=nd.map(n=>'x = '+VX(null,n.x)+(n.k==='va'?' (asymptote, excluded)':n.k==='edge'?(n.def?' (end of the domain, included only if f(x) '+rel+' g(x) holds there)':' (end of the domain, excluded)'):strict?' (excluded)':' (included)')).join('<br>')||'none';
+  const isect=nd.filter(n=>n.k==='zero').map(n=>({x:n.x,y:f(n.x),kind:'isect'})).filter(p=>fin(p.y));
+  const note=r&&r.cycle?'<br><small>Shown for one cycle, x ∈ [0, '+fx(hi)+']. Tick “Restrict the domain” to choose another interval.</small>':r?'':(pieces.some(pc=>pc.L.k==='cut'||pc.R.k==='cut')?'<br><small>Searched for x from −200 to 200.</small>':'');
+  const rows=[['Inequality','f(x) '+rel+' '+(gz?'0':'g(x), where g(x) = '+MM(gNode))],['Solution','<b>'+sol+'</b>'+note],['Critical values',crit],['Interval chart',chart],['Method','Found numerically: the boundary values are where f(x) = g(x), plus any asymptotes or ends of the domain.']];
+  return {pieces,cl,G:gz?null:gF,isect,rows}}
 function expAnalysis(P,r){const {a,b,k,d,c}=P;if(!(b>0)||b===1)throw Error('The base b must be positive and not 1');if(!a||!k)throw Error('a and k cannot be 0');
   const L=Math.log(b),g=k*L,F0=x=>a*Math.exp(g*(x-d))+c,dom=domOf(r,{}),F=x=>(x<dom.a-1e-12||x>dom.b+1e-12)?NaN:F0(x);
   const limInf=s=>g*s>0?Math.sign(a)*Infinity:c;const zeros=[];const v=-c/a;if(v>0)zeros.push(d+Math.log(v)/g);
@@ -920,8 +954,10 @@ function makeBase(){const r=restr();PI_AXIS=false;BASE={r};
     try{const q=toRat(node);if(dg(q.n)>14||dg(q.d)>14)throw NR;const a=analyzeRational(q.n,q.d,r);const rl=a.rows.slice(1).map(q=>q[0]==='Simplified'?['Simplified',q[1].replace(/^f\(x\) = /,lab+' = ')]:q);a.rows=[...head,[a.holes.length?'As one fraction':'Simplified',a.rows[0][1].replace(/^f\(x\) = /,lab+' = ')],...rl];a.guides=guides;BASE.rat=true;return ()=>a}
     catch(e){if(e!==NR)throw e;PI_AXIS=hasTrig(node)&&S.unit==='rad';return w=>{const a=numericAnalysis(node,src,r,w);return {...a,rows:[...head,...a.rows.slice(1)],guides}}}}
   if(S.tab==='poly'||S.tab==='comb'){const src=$(S.tab+'_e').value;const node=parse(src);BASE.node=node;BASE.src=src;
-    try{const q=toRat(node);if(dg(q.n)>14||dg(q.d)>14)throw NR;const a=analyzeRational(q.n,q.d,r);const rel=$('rel').value;if(S.tab==='poly'&&rel){let gN;try{gN=parse($('poly_g').value.trim()||'0');toRat(gN)}catch(e){throw Error(e===NR?'g(x) must be a polynomial or rational function':e.message)}const I=ineq(node,gN,rel,r,a);a.ineq=I;a.rows=[a.rows[0],...I.rows,...a.rows.slice(1)];I.isect.forEach(p=>{a.pts.push(p)});if(a.fit)I.isect.forEach(p=>{a.fit.x0=Math.min(a.fit.x0,p.x-1);a.fit.x1=Math.max(a.fit.x1,p.x+1)})}BASE.rat=true;return ()=>a}
-    catch(e){if(e!==NR)throw e;if(S.tab==='poly'&&$('rel').value)throw Error('Inequalities need a polynomial or rational function.');PI_AXIS=hasTrig(node)&&S.unit==='rad';return w=>numericAnalysis(node,src,r,w)}}
+    try{const q=toRat(node);if(dg(q.n)>14||dg(q.d)>14)throw NR;const a=analyzeRational(q.n,q.d,r);const rel=$('rel').value;if(rel){let gN,gR=true;try{gN=parse($('poly_g').value.trim()||'0')}catch(e){throw Error('Right side: '+e.message)}try{toRat(gN)}catch(e){if(e!==NR)throw e;gR=false}const I=gR?ineq(node,gN,rel,r,a):numIneq(node,gN,rel,r);a.ineq=I;a.rows=[a.rows[0],...I.rows,...a.rows.slice(1)];I.isect.forEach(p=>{a.pts.push(p)});if(a.fit)I.isect.forEach(p=>{a.fit.x0=Math.min(a.fit.x0,p.x-1);a.fit.x1=Math.max(a.fit.x1,p.x+1)})}BASE.rat=true;return ()=>a}
+    catch(e){if(e!==NR)throw e;PI_AXIS=hasTrig(node)&&S.unit==='rad';const rel=$('rel').value;let I=null;
+      if(rel){let gN;try{gN=parse($('poly_g').value.trim()||'0')}catch(e2){throw Error('Right side: '+e2.message)}I=numIneq(node,gN,rel,r)}
+      return w=>{const a=numericAnalysis(node,src,r,w);if(!I)return a;return {...a,ineq:I,rows:[a.rows[0],...I.rows,...a.rows.slice(1)],pts:[...a.pts,...I.isect]}}}}
   if(S.tab==='exp'){const P={a:cval($('e_a').value,'a'),b:cval($('e_b').value,'b'),k:cval($('e_k').value,'k'),d:cval($('e_d').value,'d'),c:cval($('e_c').value,'c')};const a=expAnalysis(P,r);a.invEq=invExp(P);a.one=true;return ()=>a}
   if(S.tab==='log'){const P={a:cval($('l_a').value,'a'),b:cval($('l_b').value,'b'),k:cval($('l_k').value,'k'),d:cval($('l_d').value,'d'),c:cval($('l_c').value,'c')};const a=logAnalysis(P,r);a.invEq=invLog(P);a.one=true;return ()=>a}
   PI_AXIS=S.unit==='rad';const P={fn:S.fn,a:cval($('t_a').value,'a'),k:cval($('t_k').value,'k'),d:cval($('t_d').value,'d'),c:cval($('t_c').value,'c')};trigAnalysis(P,r,null);const TC=S.calc?calcTrig(P,r):'',TI=invTrig(P),TR=invTrigRange(P);return w=>{const T=trigAnalysis(P,r,w);return {...T,calc:TC,invEq:TI,invRange:TR,one:r?!(T.vas.length||T.pts.some(q=>(q.kind==='max'||q.kind==='min')&&q.x>r.lo+1e-9&&q.x<r.hi-1e-9)):false}}}
@@ -971,7 +1007,7 @@ function syncUI(){document.querySelectorAll('#tabs .btn').forEach(b=>b.classList
   ['poly','exp','log','trig','comb','compo'].forEach(t=>$('p_'+t).hidden=t!==S.tab);$('cOut').value=S.couter||'f';$('cIn').value=S.cinner||'g';$('cshow').checked=!!S.cshow;
   document.querySelectorAll('#tfn .btn').forEach(b=>b.classList.toggle('on',b.dataset.f===S.fn));
   document.querySelectorAll('[data-u]').forEach(b=>b.classList.toggle('on',b.dataset.u===S.unit));
-  $('unitBox').hidden=!(S.tab==='trig'||S.tab==='comb'||S.tab==='compo');$('domRow').hidden=!S.restrict;$('hideFBox').hidden=!S.inv;document.querySelectorAll('[data-l]').forEach(b=>b.classList.toggle('on',(b.dataset.l==='dec')===!!S.lblDec));$('dataBox').hidden=!S.data;$('tovBox').hidden=!S.tov;$('isxRow').hidden=!S.isx}
+  $('ineqBox').hidden=!(S.tab==='poly'||S.tab==='comb');$('unitBox').hidden=!(S.tab==='trig'||S.tab==='comb'||S.tab==='compo');$('domRow').hidden=!S.restrict;$('hideFBox').hidden=!S.inv;document.querySelectorAll('[data-l]').forEach(b=>b.classList.toggle('on',(b.dataset.l==='dec')===!!S.lblDec));$('dataBox').hidden=!S.data;$('tovBox').hidden=!S.tov;$('isxRow').hidden=!S.isx}
 $('tabs').addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(!t)return;S.tab=t.dataset.t;syncUI();compute(true)});
 $('tfn').addEventListener('click',e=>{const t=e.target.closest('[data-f]');if(!t)return;S.fn=t.dataset.f;syncUI();compute(true)});
 $('unitBox').addEventListener('click',e=>{const t=e.target.closest('[data-u]');if(!t||t.dataset.u===S.unit)return;const toDeg=t.dataset.u==='deg';
