@@ -126,7 +126,7 @@ fieldset{border:0;padding:0;margin:0;display:grid;gap:10px}
   <fieldset id="p_comb">
     <label><span class="lab">f(x) =</span><input class="in" id="comb_e" autocomplete="off" spellcheck="false"></label>
     <select class="in" id="comb_ex" aria-label="Examples"></select>
-    <p class="hint">Sums, differences, products, quotients and compositions: sin, cos, tan, csc, sec, cot, log (base 10), log_2(x), sqrt, abs, ^. Key points are found numerically in the visible window.</p>
+    <p class="hint">Sums, differences, products, quotients and compositions: sin, cos, tan, csc, sec, cot, log (base 10), log_2(x), sqrt, |x| or abs(x), ^. Key points are found numerically in the visible window.</p>
   </fieldset>
 
   <div class="eq" id="eq"></div>
@@ -386,12 +386,12 @@ function tokenize(s){
         if(w[0]==='e'){t.push({t:'n',v:Math.E});w=w.slice(1);continue}
         throw Error('Unknown name "'+w+'"')}
       continue}
-    if('+-*/^()'.includes(c)){t.push({t:c});i++;continue}
+    if('+-*/^()|'.includes(c)){t.push({t:c});i++;continue}
     if(c==='['||c==='{'){t.push({t:'('});i++;continue}if(c===']'||c==='}'){t.push({t:')'});i++;continue}
     throw Error('Unexpected "'+c+'"')}
   return t}
 function parse(str){const T=tokenize(str);let p=0;const peek=()=>T[p];const eat=k=>{if(T[p]&&T[p].t===k){p++;return true}return false};
-  const starts=()=>{const t=peek();return t&&(t.t==='n'||t.t==='x'||t.t==='f'||t.t==='(')};
+  let absD=0;const starts=()=>{const t=peek();return t&&(t.t==='n'||t.t==='x'||t.t==='f'||t.t==='('||(t.t==='|'&&absD===0))};
   function expr(){let a=term();for(;;){if(eat('+'))a={o:'+',a,b:term()};else if(eat('-'))a={o:'-',a,b:term()};else return a}}
   function term(){let a=unary();for(;;){if(eat('*'))a={o:'*',a,b:unary()};else if(eat('/'))a={o:'/',a,b:unary()};else if(starts())a={o:'*',a,b:power()};else return a}}
   function unary(){if(eat('-'))return {o:'neg',a:unary()};if(eat('+'))return unary();return power()}
@@ -399,6 +399,7 @@ function parse(str){const T=tokenize(str);let p=0;const peek=()=>T[p];const eat=
   function primary(){const t=T[p++];if(!t)throw Error('The expression ends too soon');
     if(t.t==='n')return {o:'n',v:t.v};if(t.t==='x')return {o:'x'};
     if(t.t==='('){const e=expr();if(!eat(')'))throw Error('Missing a closing bracket');return e}
+    if(t.t==='|'){absD++;const e=expr();absD--;if(!eat('|'))throw Error('Missing a closing | bar');return {o:'f',f:'abs',a:e}}
     if(t.t==='f'){let pw=null;if(eat('^')){const u=primary();pw=u}let arg;if(eat('(')){arg=expr();if(!eat(')'))throw Error('Missing a closing bracket')}else arg=power();
       const n={o:'f',f:t.f,base:t.base,a:arg};return pw?{o:'^',a:n,b:pw}:n}
     throw Error('Unexpected "'+t.t+'"')}
