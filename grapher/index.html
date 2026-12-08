@@ -278,15 +278,18 @@ function fmtNum(v,ap){
   const q=recogX(v);if(q)return q;
   return (ap?'≈ ':'')+dec(v)}
 const RXC=new Map(),SUB=n=>String(n).split('').map(c=>'₀₁₂₃₄₅₆₇₈₉'[+c]).join('');
-function recogX(v){const key=v.toPrecision(15)+(PI_AXIS?'p':'');if(RXC.has(key))return RXC.get(key);let out=null;
-  if(Math.abs(v)<1e6&&Math.abs(v)>1e-6){
-    /* root of A x² + B x + C = 0 with small integers: (a ± b√m)/c */
+function quadR(v){if(!(Math.abs(v)<1e6&&Math.abs(v)>1e-6))return null;
+    
     const v2=v*v;outer:for(let A=1;A<=24;A++)for(let B=-60;B<=60;B++){const C=-(A*v2+B*v),Cr=Math.round(C);if(Math.abs(C-Cr)>1e-9*(1+A*v2+Math.abs(B*v)))continue;
       if(gcd(gcd(A,B),Cr)!==1)continue;const D=B*B-4*A*Cr;if(D<=0)continue;const sq=Math.round(Math.sqrt(D));if(sq*sq===D)continue;
       let k=1,m=D;for(let i=Math.floor(Math.sqrt(D));i>1;i--)if(D%(i*i)===0){k=i;m=D/(i*i);break}
-      const sg=v>-B/(2*A)?1:-1;if(Math.abs((-B+sg*k*Math.sqrt(m))/(2*A)-v)>1e-9*(1+Math.abs(v)))continue;out=fmtSurd([-B,sg*k,m,2*A]);break outer}
+      const sg=v>-B/(2*A)?1:-1;if(Math.abs((-B+sg*k*Math.sqrt(m))/(2*A)-v)>1e-9*(1+Math.abs(v)))continue;return fmtSurd([-B,sg*k,m,2*A])}
+  return null}
+function recogX(v){const key=v.toPrecision(15)+(PI_AXIS?'p':'');if(RXC.has(key))return RXC.get(key);let out=null;
+  if(Math.abs(v)<1e6&&Math.abs(v)>1e-6){
+    out=quadR(v);
     /* logarithm: b^v rational */
-    if(!out&&!frac(v,1000))for(const b of [2,3,5,6,7,10]){const t=Math.pow(b,v);const f=frac(t,100);if(!f||Math.abs(f[0])>1000||Math.abs(f[0]/f[1]-t)>1e-11*t)continue;
+    if(!out&&!frac(v,1000))for(const b of [2,3,5,6,7,10]){const t=Math.pow(b,v);const f=frac(t,100);if(!f||Math.abs(f[0])>1000||Math.abs(f[0]/f[1]-t)>1e-11*t){if(t>1e-6&&t<1e6&&!frac(t,1000)){const q=quadR(t);if(q){out='log'+SUB(b)+'('+q+')';break}}continue}
       const lg=(n,d)=>'log'+SUB(b)+(d===1?String(n):'('+n+'/'+d+')');
       if(f[0]===1&&f[1]>1){out=MI+lg(f[1],1)}else out=lg(f[0],f[1]);break}}
   if(!out&&Math.abs(v)<1000)pis:for(const n of [1,2,3,4,6])for(let m=1;m<=12;m++)for(const sg of [1,-1]){const pv=sg*m*Math.PI/n,r=v-pv,f=frac(r,100);if(!f||f[0]===0||Math.abs(f[0]/f[1]-r)>1e-12*(1+Math.abs(v)))continue;
