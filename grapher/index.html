@@ -89,7 +89,8 @@ body.lm .lmh,body.cm .lmh{display:none!important}
 </style>
 <aside class="ctrl card" aria-label="Function controls">
   <div><span class="lab">Mode</span>
-  <div class="tabs" id="modes"><button class="btn" data-m="list" type="button">Graph</button><button class="btn" data-m="compo" type="button">f(g(x)) and inverses</button></div></div>
+  <div class="tabs" id="modes"><button class="btn" data-m="list" type="button">Graph</button><button class="btn" data-m="compo" type="button">f(g(x)) and inverses</button><button class="btn" data-m="data" type="button">Data lists and regressions</button></div></div>
+  <div id="dataSlot"></div>
   <div class="lmh"><span class="lab">Function family</span>
   <div class="tabs" role="tablist" id="tabs">
     <button class="btn" data-t="poly">Polynomial / Rational</button>
@@ -205,7 +206,7 @@ body.lm .lmh,body.cm .lmh{display:none!important}
     <p class="hint">Type any x-value: integers, fractions like 1/2, or π/4.</p>
     <div class="row"><label class="chk" style="flex:1"><input type="checkbox" id="tovPlot"> Plot these points</label><button class="btn" id="tovReset">Reset to −2 to 2</button></div></div></div>
 
-  <div class="nd"><label class="chk"><input type="checkbox" id="data"> Data list &amp; regression</label>
+  <div id="dataHome"></div><div class="nd" id="dataWrap"><label class="chk" id="dataChk"><input type="checkbox" id="data"> Data list &amp; regression</label>
     <div id="dataBox">
     <table class="tov dtab"><thead><tr><th>x₁</th><th>y₁</th><th style="width:44px"></th></tr></thead><tbody id="dataB"></tbody></table>
     <p class="hint" id="dataHint">Tip: paste two columns copied from a spreadsheet into any cell.</p>
@@ -215,7 +216,7 @@ body.lm .lmh,body.cm .lmh{display:none!important}
     <label class="chk"><input type="checkbox" id="rQuad"><span class="sw" style="background:#0f8b8d"></span> Quadratic</label>
     <label class="chk"><input type="checkbox" id="rExp"><span class="sw" style="background:#c2185b"></span> Exponential</label>
     <div id="regOut"></div>
-    <label class="chk"><input type="checkbox" id="dataF"> Also show the function f(x)</label>
+    <label class="chk"><input type="checkbox" id="dataF"> Also show the functions from the Graph list</label>
     </div></div>
 </aside>
 <style>
@@ -1070,8 +1071,9 @@ function compute(refit){TRC=null;let b=null,msg='';EXR.clear();try{b=makeBuilder
   save();render()}
 let PCOL=new Map();const PAL=['#c2410c','#15803d','#7e22ce','#be185d','#0e7490','#a16207','#4338ca','#047857','#9f1239'];
 const hashCol=(x,y)=>{const h=Math.abs(Math.sin(Math.round(x*1e5)*12.9898+Math.round(y*1e5)*78.233)*43758.5453);return PAL[Math.floor((h-Math.floor(h))*PAL.length)]};
-function syncUI(){document.querySelectorAll('#modes .btn').forEach(b=>b.classList.toggle('on',(b.dataset.m==='compo')===!S.list));document.body.classList.toggle('cm',!S.list);if(!S.list)document.body.classList.remove('lm');
-  if(S.list){document.body.classList.add('lm');document.body.classList.remove('dz');['poly','exp','log','trig','comb','compo'].forEach(t=>$('p_'+t).hidden=true);$('p_desmos').hidden=false;$('ineqBox').hidden=true;
+function syncUI(){const md=S.mode||'list';document.querySelectorAll('#modes .btn').forEach(b=>b.classList.toggle('on',b.dataset.m===md));
+  {const dw=$('dataWrap'),tgt=md==='data'?$('dataSlot'):$('dataHome');if(dw.parentNode!==tgt.parentNode||dw.previousSibling!==tgt)tgt.after(dw);$('dataChk').hidden=md==='data';dw.classList.toggle('nd',md!=='data')}document.body.classList.toggle('cm',!S.list);if(!S.list)document.body.classList.remove('lm');
+  if(S.list){document.body.classList.add('lm');document.body.classList.remove('dz');['poly','exp','log','trig','comb','compo'].forEach(t=>$('p_'+t).hidden=true);$('p_desmos').hidden=md==='data';$('ineqBox').hidden=true;
     $('unitBox').hidden=!S.dz.some(r=>/sin|cos|tan|csc|sec|cot/i.test(r.s));document.querySelectorAll('[data-u]').forEach(b=>b.classList.toggle('on',b.dataset.u===S.unit));$('domRow').hidden=!S.restrict;$('hideFBox').hidden=!S.inv;document.querySelectorAll('[data-l]').forEach(b=>b.classList.toggle('on',(b.dataset.l==='dec')===!!S.lblDec));$('dataBox').hidden=!S.data;$('tovBox').hidden=!S.tov;return}
   document.querySelectorAll('#tabs .btn').forEach(b=>b.classList.toggle('on',b.dataset.t===S.tab));
   ['poly','exp','log','trig','comb','compo','desmos'].forEach(t=>$('p_'+t).hidden=t!==S.tab);document.body.classList.toggle('dz',S.tab==='desmos');$('cOut').value=S.couter||'f';$('cIn').value=S.cinner||'g';$('cshow').checked=!!S.cshow;
@@ -1196,7 +1198,7 @@ function render(){if(S.tab==='desmos'&&!S.list||(S.list&&LMAIN<0&&!S.data)){rend
   const AI=A;if(S.inv&&S.hideF&&!(S.data&&!S.dataF))A={...A,F:()=>NaN,vas:[],has:[],obl:null,holes:[],pts:[],guides:[],ineq:null};
   if(S.data){const rr=RT.map(o=>[o.rowLab,o.eq?'<b>'+o.eq+'</b>'+o.stats.map(([k,v])=>' &nbsp; '+k+' = '+v).join(''):'not available ('+dataNeed(o.rowLab)+')']);A={...A,rows:[['Data',DP.length+' point'+(DP.length===1?'':'s')+' plotted'],...rr,...A.rows]};
     $('regOut').innerHTML=RT.map(o=>'<div class="reg" style="--c:'+o.c+'">'+(o.eq?'<b>'+o.eq+'</b>'+o.stats.map(([k,v])=>'<span>'+k+' = '+v+'</span>').join(''):'<span>'+o.rowLab+' '+dataNeed(o.rowLab)+'</span>')+'</div>').join('')}
-  const obs=drawGrid(A,S.list?'y':S.data&&!S.dataF?'y':'f(x)');if(S.list)lmDrawExtras(obs);
+  const obs=drawGrid(A,S.list?'y':S.data&&!S.dataF?'y':'f(x)');if(S.list&&!(S.mode==='data'&&!S.dataF))lmDrawExtras(obs);
   const labels=[],RED='#d62828',BLUE=lmCol(),INK='#10162b';
   for(const g of (A.guides||[])){if(g.F)curve(g.F,{col:g.col||'#9aa3ba',lw:g.col?2:1.5,dash:g.col?[8,6]:[5,5],arrows:!!g.col});else if(g.y!==undefined){ctx.strokeStyle='#9aa3ba';ctx.lineWidth=1.5;ctx.setLineDash([5,5]);ctx.beginPath();ctx.moveTo(0,Y(g.y));ctx.lineTo(W,Y(g.y));ctx.stroke();ctx.setLineDash([]);if(g.y!==0)labels.push({t:'Midline y = '+fxL(g.y),k:'ha',y:Y(g.y),col:'#5a6378',p:5,key:'g'+g.y.toFixed(6),as:1});HITS.push({t:'h',Y:Y(g.y),key:'g'+g.y.toFixed(6)})}}
   ctx.lineWidth=2.6;ctx.strokeStyle=RED;ctx.setLineDash([9,6]);
@@ -1415,7 +1417,7 @@ $('dzAdd').onclick=()=>dzAdd(S.dz.length,true);
 $('dzClr').onclick=()=>{if(!confirm('Delete every expression?'))return;S.dz=[{s:'',c:DZC[0],on:true}];DSEL=-1;DTP=null;DPAL=-1;dzRows();save();dzRefresh()};
 dzBuild();dzRows();
 /* ---------- List mode: one expression list, full analysis of the selected expression ---------- */
-S.list=S.mode!=='compo';if(!S.list)S.tab='compo';let LMAIN=-1,LMR=null,XLAB=[];
+S.list=S.mode!=='compo';if(!S.list)S.tab='compo';if(S.mode==='data')S.data=true;let LMAIN=-1,LMR=null,XLAB=[];
 const lmNum=v=>{if(!isFinite(v))throw Error('A value is not a number');if(v===Math.E)return 'e';const f=frac(v,1000);if(f&&Math.abs(f[0]/f[1]-v)<1e-12)return f[1]===1?String(f[0]):f[0]+'/'+f[1];
   const p=frac(v/Math.PI,24);if(p&&Math.abs(p[0]/p[1]*Math.PI-v)<1e-12)return (p[0]<0?'-':'')+(Math.abs(p[0])===1?'':Math.abs(p[0]))+'π'+(p[1]===1?'':'/'+p[1]);return String(v)};
 function lmLin(n){if(!hasX(n))return null;let q;try{q=toRat(n)}catch(e){return null}if(dg(q.d)>0||dg(q.n)!==1)return null;return {k:q.n[1]/q.d[0],m:q.n[0]/q.d[0]}}
@@ -1479,8 +1481,10 @@ $('lm_ex').addEventListener('change',e=>{const v=e.target.value;e.target.selecte
   if(v.startsWith('SET:')){S.dz=v.slice(4).split('|').map((t,i)=>({s:t,c:DZC[i%DZC.length],on:true}));DSEL=-1}
   else{let i=DSEL>=0&&S.dz[DSEL]?DSEL:0;if(!S.dz.length)S.dz.push({s:'',c:DZC[0],on:true});S.dz[i].s=v;S.dz[i].on=true;DSEL=i}
   DTP=null;DPAL=-1;dzBuild();dzRows();save();syncUnit();compute(true)});
-$('modes').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;const toList=b.dataset.m==='list';if(toList===S.list)return;
-  S.list=toList;S.mode=toList?'list':'compo';if(!toList)S.tab='compo';LMAIN=-1;syncUI();compute(true)});
+$('modes').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m,cur=S.mode||'list';if(m===cur)return;
+  if(cur==='data'&&m!=='data'){S.data=false;$('data').checked=false}
+  S.mode=m;S.list=m!=='compo';if(m==='compo')S.tab='compo';if(m==='data'){S.data=true;$('data').checked=true}
+  LMAIN=-1;syncUI();save();compute(true)});
 const lmCol=()=>S.list&&LMAIN>=0&&S.dz[LMAIN]?S.dz[LMAIN].c:'#1240e0';
 let raf=0;const req=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;render()})};
 function size(){const r=fig.getBoundingClientRect();dpr=window.devicePixelRatio||1;const w=Math.round(r.width),h=Math.round(r.height);if(w===W&&h===H&&cv.width===Math.round(w*dpr))return false;
