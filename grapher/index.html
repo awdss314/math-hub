@@ -1313,6 +1313,8 @@ function dzLabel(t,px,py,col,obs){const IT=mParse(t),hasF=IT.some(o=>o.t==='f'),
   const b=C.find(q=>ok(q)&&free(q))||C.find(ok)||C[0];obs.push(b);
   ctx.fillStyle='rgba(255,255,255,0.92)';ctx.strokeStyle=col;ctx.lineWidth=1;ctx.beginPath();ctx.roundRect?ctx.roundRect(b[0],b[1],b[2],b[3],4):ctx.rect(b[0],b[1],b[2],b[3]);ctx.fill();ctx.stroke();
   mDraw(IT,b[0]+4,b[1]+b[3]/2+SZ*0.36+(hasF?2:0),SZ,col,600)}
+const DZNM={zero:'x-int',yint:'y-int',max:'max',min:'min',isect:'POI'};
+function dzName(x,y){const k=[...new Set(DKP.filter(q=>Math.abs(q.x-x)<1e-9&&Math.abs(q.y-y)<1e-9*(1+Math.abs(y))).map(q=>DZNM[q.kind]))];return k.length?k.join(' & ')+' ':''}
 function renderDesmos(){const pi=dzPi(),degA=S.unit==='deg'&&DZ.some((d,i)=>dzVis(i)&&d.trig);A={F:()=>NaN,vas:[],has:[],holes:[],pts:[],rows:[],pi,degAxis:degA};
   const obs=drawGrid(A,'y'),win={x0:ix(0),x1:ix(W)};
   DZ.forEach((d,i)=>{if(!dzVis(i))return;const c=S.dz[i].c;ctx.save();ctx.globalAlpha=0.16;ctx.fillStyle=c;
@@ -1328,16 +1330,16 @@ function renderDesmos(){const pi=dzPi(),degA=S.unit==='deg'&&DZ.some((d,i)=>dzVi
     const key='z'+i+':'+q.x+','+q.y;HITS.push({t:'p',X:px,Y:py,key});if(PIN.has(key)||S.ptLab)lab.push([PT(q.x,q.y),px,py,c])}});
   DKP=DSEL>=0?dzKey(DSEL,win):[];
   for(const q of DKP){const px=X(q.x),py=Y(q.y);if(px<-5||px>W+5||py<-5||py>H+5)continue;ctx.fillStyle='#8a8f98';ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(px,py,4.8,0,7);ctx.fill();ctx.stroke();obs.push([px-5,py-5,10,10]);
-    const key='k'+q.x.toFixed(6)+','+q.y.toFixed(6);HITS.push({t:'p',X:px,Y:py,key});if(PIN.has(key)&&!(DTP&&DTP.snap&&DTP.i===DSEL&&Math.abs(DTP.x-q.x)<1e-9))lab.push([PT(q.x,q.y),px,py,'#4b5563'])}
+    const key='k'+q.x.toFixed(6)+','+q.y.toFixed(6);HITS.push({t:'p',X:px,Y:py,key});if(PIN.has(key)&&!(DTP&&DTP.snap&&DTP.i===DSEL&&Math.abs(DTP.x-q.x)<1e-9)&&!lab.some(L=>L[1]===px&&L[2]===py))lab.push([dzName(q.x,q.y)+PT(q.x,q.y),px,py,'#4b5563'])}
   if(DTP&&dzVis(DTP.i)&&DZ[DTP.i].t==='fn'){const d=DZ[DTP.i],y=d.F(DTP.x);if(isFinite(y)){const px=X(DTP.x),py=Y(y),c=S.dz[DTP.i].c;
     ctx.fillStyle=c;ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(px,py,7,0,7);ctx.fill();ctx.stroke();obs.push([px-7,py-7,14,14]);
-    lab.push([DTP.snap?PT(DTP.x,y):'('+dzDec(DTP.x)+', '+dzDec(y)+')',px,py,c])}}
+    lab.push([DTP.snap?dzName(DTP.x,y)+PT(DTP.x,y):'('+dzDec(DTP.x)+', '+dzDec(y)+')',px,py,c])}}
   for(const L of lab)dzLabel(L[0],L[1],L[2],L[3],obs);
   $('note').textContent='Tap or drag along a curve to trace it · tap a grey dot for its coordinates · drag empty space to pan';
   let rows;const d=DZ[DSEL];
   if(d&&d.t==='fn'&&dzVis(DSEL)){const f=k=>DKP.filter(q=>q.kind===k).map(q=>PT(q.x,q.y)),L=a=>a.length?a.join(', '):'none';
     rows=[['Selected','<span style="color:'+S.dz[DSEL].c+';font-weight:600">'+esc(S.dz[DSEL].s)+'</span>'],['Zeros (in view)',L(f('zero'))],['y-intercept',L(f('yint'))],['Local maximum (in view)',L(f('max'))],['Local minimum (in view)',L(f('min'))],['Intersections (in view)',L(f('isect'))]];
-    if(DTP&&DTP.i===DSEL){const y=d.F(DTP.x);if(isFinite(y))rows.splice(1,0,['Trace',DTP.snap?PT(DTP.x,y):'('+dzDec(DTP.x)+', '+dzDec(y)+')'])}}
+    if(DTP&&DTP.i===DSEL){const y=d.F(DTP.x);if(isFinite(y))rows.splice(1,0,['Trace',DTP.snap?dzName(DTP.x,y)+PT(DTP.x,y):'('+dzDec(DTP.x)+', '+dzDec(y)+')'])}}
   else rows=[['How to use','Tap a curve to select it. Its zeros, maximum and minimum points, y-intercept and intersections appear as grey dots: tap one for its coordinates. Drag along the curve to trace it.']];
   const html=rows.map(([k,v])=>'<tr><td>'+esc(k)+'</td><td>'+mathHTML(v)+'</td></tr>').join('');if(html!==lastRows){$('feat').innerHTML=html;lastRows=html}
   $('calcCard').hidden=true}
