@@ -1053,7 +1053,7 @@ function makeBuilder(){const b0=makeBase();if(!S.isx||S.tab==='desmos')return b0
     let fit=a.fit;if(!w&&fit&&pts.length&&pts.length<=4)fit={x0:Math.min(fit.x0,...pts.map(p=>p.x-1)),x1:Math.max(fit.x1,...pts.map(p=>p.x+1)),y0:Math.min(fit.y0,...pts.map(p=>p.y-1)),y1:Math.max(fit.y1,...pts.map(p=>p.y+1))};
     const txt=pts.length?pts.map(p=>'POI '+ptStr(p.x,p.y)).join('<br>'):'none in view (pan or zoom out to search further)';
     return {...a,isxG:G,fit,pts:[...a.pts,...pts],rows:[a.rows[0],gRow,['Points of intersection (in view)','<b>'+txt+'</b>'],...a.rows.slice(1)]}}}
-function compute(refit){let b=null,msg='';EXR.clear();try{b=makeBuilder()}catch(e){msg=e.message||'Check the input'}
+function compute(refit){TRC=null;let b=null,msg='';EXR.clear();try{b=makeBuilder()}catch(e){msg=e.message||'Check the input'}
   $('err').textContent=msg;if(b){B=b;if(refit){PIN.clear();const a=B(null);if(a.fit)fitTo(a.fit)}
     PCOL=new Map();try{const a1=B(null);if(a1===B(null)){const L=[...a1.pts.filter(p=>isFinite(p.y)).map(p=>({x:p.x,k:'p'+p.x.toFixed(6)+','+p.y.toFixed(6)})),...a1.holes.filter(h=>isFinite(h.y)).map(h=>({x:h.x,k:'h'+h.x.toFixed(6)}))].sort((u,v)=>u.x-v.x);
       const seen=new Map();L.forEach(o=>{if(!seen.has(o.x.toFixed(7)))seen.set(o.x.toFixed(7),seen.size);PCOL.set(o.k,PAL[seen.get(o.x.toFixed(7))%PAL.length])})}}catch(e){}}
@@ -1246,6 +1246,7 @@ function render(){if(S.tab==='desmos'){renderDesmos();return}if(!B)return;const 
     const bl=pos[1]+pos[3]/2+SZ*0.36+(hasF?2:hasR?1:0);
     if(tag){ctx.fillStyle='#fff';ctx.strokeStyle=L.col;ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect?ctx.roundRect(pos[0],pos[1],pos[2],pos[3],5):ctx.rect(pos[0],pos[1],pos[2],pos[3]);ctx.fill();ctx.stroke();mDraw(IT,pos[0]+6,bl,SZ,L.col,WT)}
     else{{const nx=Math.max(pos[0],Math.min(L.x,pos[0]+pos[2])),ny=Math.max(pos[1],Math.min(L.y,pos[1]+pos[3]));if(Math.hypot(nx-L.x,ny-L.y)>11){ctx.strokeStyle=L.col;ctx.lineWidth=1.3;ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(L.x,L.y);ctx.lineTo(nx,ny);ctx.stroke()}}ctx.fillStyle='rgba(255,255,255,0.88)';ctx.fillRect(pos[0],pos[1],pos[2],pos[3]);mDraw(IT,pos[0]+3,bl,SZ,L.col,WT)}}
+  {const tt=trText();if(tt){const px=X(TRC.x),py=Y(tt.y);if(px>=-8&&px<=W+8&&py>=-8&&py<=H+8){ctx.fillStyle=BLUE;ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(px,py,7,0,7);ctx.fill();ctx.stroke();obs.push([px-7,py-7,14,14]);dzLabel(tt.t,px,py,BLUE,obs)}}}
   $('note').textContent=hidden?hidden+' label'+(hidden>1?'s':'')+' hidden to avoid overlap. Zoom in, or tap a dot to show its label.':'Tap a dot or asymptote to show its label · drag to pan · pinch to zoom';
   {const on=S.calc&&!(S.data&&!S.dataF);$('calcCard').hidden=!on;if(on){const h=A.calc||'<p>Not available for this function.</p>';if(h!==lastCalc){$('calcOut').innerHTML=mathHTML(h);lastCalc=h}}}
   if(S.inv&&!(S.data&&!S.dataF)){const one=A.one!=null?A.one:!A.pts.some(q=>q.kind==='max'||q.kind==='min')&&A.vas.length===0;const vw=A.one==null?' (judged from the visible window)':'';
@@ -1254,6 +1255,7 @@ function render(){if(S.tab==='desmos'){renderDesmos();return}if(!B)return;const 
       ['One-to-one?',one?'Yes, f passes the horizontal line test, so f⁻¹ is a function'+vw+'.':'No, f fails the horizontal line test, so f⁻¹ is not a function'+vw+'. Its graph (green) is still the reflection of f in y = x.']];
     if(Rg&&Rg.startsWith('y ∈'))ir.push(['Domain of f⁻¹','x ∈'+Rg.slice(3)+' (the range of f)']);if(A.invRange)ir.push(['Range of f⁻¹',A.invRange]);else if(Dm&&Dm.startsWith('x ∈'))ir.push(['Range of f⁻¹','y ∈'+Dm.slice(3)+' (the domain of f)']);
     A={...A,rows:[A.rows[0],...ir,...A.rows.slice(1)]}}
+  {const tt=trText();if(tt)A={...A,rows:[A.rows[0],['Trace',tt.t],...A.rows.slice(1)]}}
   const html=A.rows.map(([k,v])=>'<tr><td>'+esc(k)+'</td><td>'+mathHTML(String(v).replace(/= ≈ /g,'≈ '))+'</td></tr>').join('');if(html!==lastRows){$('feat').innerHTML=html;lastRows=html}
   const e=(S.data&&!S.dataF)?['','Data list &amp; regression']:TV.rows[0];$('eq').innerHTML=e?mathHTML(e[1]):''}
 /* ---------- Desmos tab: many expressions, show/hide, colours, trace ---------- */
@@ -1314,6 +1316,12 @@ function dzLabel(t,px,py,col,obs){const IT=mParse(t),hasF=IT.some(o=>o.t==='f'),
   ctx.fillStyle='rgba(255,255,255,0.92)';ctx.strokeStyle=col;ctx.lineWidth=1;ctx.beginPath();ctx.roundRect?ctx.roundRect(b[0],b[1],b[2],b[3],4):ctx.rect(b[0],b[1],b[2],b[3]);ctx.fill();ctx.stroke();
   mDraw(IT,b[0]+4,b[1]+b[3]/2+SZ*0.36+(hasF?2:0),SZ,col,600)}
 const DZNM={zero:'x-int',yint:'y-int',max:'max',min:'min',isect:'POI'};
+let TRC=null,TPEND=null;const TRNM={infl:'Infl. Pt.',isect:'POI',zero:'x-int',yint:'y-int',max:'max',min:'min',end:'endpoint',hole:'hole'};
+function trSnapPts(){return (A&&A.pts||[]).filter(p=>isFinite(p.y)&&!(p.kind==='infl'&&S.infl===false))}
+function trName(x,y){const m=trSnapPts().filter(q=>Math.abs(q.x-x)<1e-9&&Math.abs(q.y-y)<1e-7*(1+Math.abs(y)));const k=[...new Set(m.map(q=>TRNM[q.kind]).filter(Boolean))],ct=m.find(q=>q.ct);if(ct)k.push(ct.ct[0].toUpperCase()+ct.ct.slice(1));return k.length?k.join(' & ')+' ':''}
+function trHit(F,px,py,touch){const tol=touch?24:12;let bd=tol+1;for(let dx=-tol;dx<=tol;dx+=2){const y=F(ix(px+dx));if(!isFinite(y))continue;bd=Math.min(bd,Math.hypot(dx,Y(y)-py))}return bd<=tol}
+function trSet(px){let x=ix(px),snap=false;if(A&&A.dom){x=Math.max(A.dom.a,Math.min(A.dom.b,x))}for(const q of trSnapPts())if(Math.abs(X(q.x)-px)<9&&Math.abs(A.F(q.x)-q.y)<1e-6*(1+Math.abs(q.y))){x=q.x;snap=true;break}TRC={x,snap}}
+function trText(){if(!TRC||!A)return null;const y=A.F(TRC.x);if(!isFinite(y))return null;return {y,t:TRC.snap?trName(TRC.x,y)+PT(TRC.x,y):'('+dzDec(TRC.x)+', '+dzDec(y)+')'}}
 function dzName(x,y){const k=[...new Set(DKP.filter(q=>Math.abs(q.x-x)<1e-9&&Math.abs(q.y-y)<1e-9*(1+Math.abs(y))).map(q=>DZNM[q.kind]))];return k.length?k.join(' & ')+' ':''}
 function renderDesmos(){const pi=dzPi(),degA=S.unit==='deg'&&DZ.some((d,i)=>dzVis(i)&&d.trig);A={F:()=>NaN,vas:[],has:[],holes:[],pts:[],rows:[],pi,degAxis:degA};
   const obs=drawGrid(A,'y'),win={x0:ix(0),x1:ix(W)};
@@ -1379,15 +1387,16 @@ fig.addEventListener('wheel',e=>{e.preventDefault();const r=fig.getBoundingClien
 const ptrs=new Map();let pinch=null;
 let tap=null;
 fig.addEventListener('pointerdown',e=>{if(S.tab==='desmos'&&ptrs.size===0){const r=fig.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top,tch=e.pointerType!=='mouse',hp=hitAt(px,py,tch);if(!hp){const ci=dzHitCurve(px,py,tch);if(ci>=0){fig.setPointerCapture(e.pointerId);DTR=e.pointerId;if(ci!==DSEL){dzSel(ci);render()}dzTrace(ci,px);req();return}}}
+  else if(ptrs.size===0&&A&&A.F){TPEND=null;const r=fig.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top,tch=e.pointerType!=='mouse',hp=hitAt(px,py,tch);if(trHit(A.F,px,py,tch)){if(!hp){fig.setPointerCapture(e.pointerId);DTR=e.pointerId;trSet(px);req();return}TPEND=e.pointerId}}
   fig.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});tap=ptrs.size===1?{x:e.clientX,y:e.clientY,touch:e.pointerType!=='mouse'}:null;fig.style.cursor='grabbing';if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch=Math.hypot(a.x-b.x,a.y-b.y)}});
-fig.addEventListener('pointermove',e=>{if(DTR!==null&&DTR===e.pointerId&&DTP){const r=fig.getBoundingClientRect();dzTrace(DTP.i,e.clientX-r.left);req();return}const p=ptrs.get(e.pointerId);if(!p){if(e.pointerType==='mouse'){const r=fig.getBoundingClientRect();fig.style.cursor=hitAt(e.clientX-r.left,e.clientY-r.top,false)?'pointer':'grab'}return}if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>6)tap=null;const r=fig.getBoundingClientRect();
+fig.addEventListener('pointermove',e=>{if(TPEND!==null&&TPEND===e.pointerId&&tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>6){TPEND=null;ptrs.delete(e.pointerId);tap=null;DTR=e.pointerId;}if(DTR!==null&&DTR===e.pointerId){const r=fig.getBoundingClientRect();if(S.tab==='desmos'){if(DTP)dzTrace(DTP.i,e.clientX-r.left)}else trSet(e.clientX-r.left);req();return}const p=ptrs.get(e.pointerId);if(!p){if(e.pointerType==='mouse'){const r=fig.getBoundingClientRect();fig.style.cursor=hitAt(e.clientX-r.left,e.clientY-r.top,false)?'pointer':'grab'}return}if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>6)tap=null;const r=fig.getBoundingClientRect();
   if(ptrs.size===1){V.cx-=(e.clientX-p.x)/V.sx;V.cy+=(e.clientY-p.y)/V.sy;p.x=e.clientX;p.y=e.clientY;req()}
   else if(ptrs.size===2){p.x=e.clientX;p.y=e.clientY;const [a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch){zoomAt(d/pinch,(a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top)}pinch=d}});
 function hitAt(px,py,touch){const R=touch?24:14,L=touch?14:9;let best=null,bd=R;
   for(const h of HITS)if(h.t==='p'){const d=Math.hypot(h.X-px,h.Y-py);if(d<bd){bd=d;best=h}}if(best)return best;
   for(const h of HITS){const d=h.t==='v'?Math.abs(h.X-px):h.t==='h'?Math.abs(h.Y-py):h.t==='o'?Math.abs(h.f(px)-py):1e9;if(d<L)return h}return null}
-const up=e=>{if(DTR!==null&&DTR===e.pointerId){DTR=null;return}const wasTap=tap&&e.type==='pointerup'&&ptrs.size===1;ptrs.delete(e.pointerId);pinch=null;fig.style.cursor='grab';
-  if(wasTap){const r=fig.getBoundingClientRect(),h=hitAt(e.clientX-r.left,e.clientY-r.top,tap.touch);if(h){if(PIN.has(h.key))PIN.delete(h.key);else PIN.add(h.key);req()}else if(S.tab==='desmos'&&(DTP||DSEL>=0)){DTP=null;dzSel(-1);req()}}tap=null};fig.addEventListener('pointerup',up);fig.addEventListener('pointercancel',up);
+const up=e=>{TPEND=null;if(DTR!==null&&DTR===e.pointerId){DTR=null;return}const wasTap=tap&&e.type==='pointerup'&&ptrs.size===1;ptrs.delete(e.pointerId);pinch=null;fig.style.cursor='grab';
+  if(wasTap){const r=fig.getBoundingClientRect(),h=hitAt(e.clientX-r.left,e.clientY-r.top,tap.touch);if(h){if(PIN.has(h.key))PIN.delete(h.key);else PIN.add(h.key);req()}else if(S.tab==='desmos'&&(DTP||DSEL>=0)){DTP=null;dzSel(-1);req()}else if(TRC){TRC=null;req()}}tap=null};fig.addEventListener('pointerup',up);fig.addEventListener('pointercancel',up);
 $('zin').onclick=()=>zoomAt(1.4,W/2,H/2);$('zout').onclick=()=>zoomAt(1/1.4,W/2,H/2);
 $('fit').onclick=()=>{if(S.data&&!S.dataF){dataFit();req();return}if(!B)return;const a=B(null);if(a.fit)fitTo(a.fit);req()};
 $('img').onclick=()=>{render();$('ovimg').src=cv.toDataURL('image/png');$('ov').hidden=false};
