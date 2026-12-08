@@ -92,6 +92,7 @@ body.lm .lmh,body.cm .lmh{display:none!important}
 .kp button{min-width:44px;min-height:40px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font-size:17px;cursor:pointer;font-family:"Space Grotesk",Inter,sans-serif}
 .kp button:hover{border-color:var(--co2)}
 .kp button:active{transform:translateY(1px)}
+.kp2{margin:2px 0 6px}.kp2 button{min-width:40px;min-height:36px;font-size:16px}
 .dzv{grid-column:2/-1;font-size:17px;color:var(--ink);padding:0 2px;line-height:1.5}
 .dzv:empty{display:none}
 </style>
@@ -200,7 +201,13 @@ body.lm .lmh,body.cm .lmh{display:none!important}
     <div class="seg"><button class="btn" data-u="rad">Radians</button><button class="btn" data-u="deg">Degrees</button></div></div>
 
   <div class="nd"><label class="chk"><input type="checkbox" id="restrict"> Restrict the domain</label>
-    <div class="row" id="domRow"><input class="in" id="dom_lo" style="flex:1" aria-label="Domain start"> <span>to</span> <input class="in" id="dom_hi" style="flex:1" aria-label="Domain end"></div></div>
+    <div class="row" id="domRow"><input class="in kpin" id="dom_lo" style="flex:1" aria-label="Domain start"> <span>to</span> <input class="in kpin" id="dom_hi" style="flex:1" aria-label="Domain end"></div></div>
+
+  <div><label class="chk"><input type="checkbox" id="xsc"> Choose the x-scale</label>
+    <div id="xscBox" style="padding-left:28px"><div class="row" style="align-items:center;gap:8px"><span>x-scale =</span><input class="in kpin" id="xscv" value="1" style="flex:1" aria-label="Distance between x-axis grid lines"></div><p class="hint" id="xscHint" style="margin:4px 0 0">Distance between the grid lines on the x-axis, like 1, 0.5, 5 or π/6 (in Degrees, 30 or 45).</p></div></div>
+  <div><label class="chk"><input type="checkbox" id="ysc"> Choose the y-scale</label>
+    <div id="yscBox" style="padding-left:28px"><div class="row" style="align-items:center;gap:8px"><span>y-scale =</span><input class="in kpin" id="yscv" value="1" style="flex:1" aria-label="Distance between y-axis grid lines"></div><p class="hint" id="yscHint" style="margin:4px 0 0">Distance between the grid lines on the y-axis, like 1, 0.5, 2 or 10.</p></div></div>
+  <div id="kpScale" style="padding-left:28px"><div class="kp kp2" aria-label="Math symbols"><button type="button" data-k="π">π</button><button type="button" data-k="/">/</button><button type="button" data-k="sqrt(|)">√</button><button type="button" data-k="(|)">( )</button><button type="button" data-k="-">−</button></div></div>
 
   <div class="nd lmh"><label class="chk"><input type="checkbox" id="isx"> Find the point(s) of intersection</label>
     <div id="isxRow"><div class="row"><span>g(x) =</span><input class="in" id="isx_g" style="flex:1" aria-label="g(x), the function to intersect with" autocomplete="off" spellcheck="false"></div>
@@ -217,8 +224,6 @@ body.lm .lmh,body.cm .lmh{display:none!important}
     <label class="chk nd" id="hideFBox" style="padding-left:28px"><input type="checkbox" id="hideF"> Hide f(x) — show only f⁻¹</label>
     <label class="chk nd"><input type="checkbox" id="tanl"> Show tangent line</label>
     <div class="nd" id="tanBox" style="padding-left:28px"><div class="row" style="align-items:center;gap:8px"><span>at x =</span><input class="in" id="tan_x" value="1" style="flex:1" aria-label="x-value of the point of tangency"></div><p class="hint" style="margin:4px 0 0">Type any x-value (like 2, 1/2 or π/4), or trace along the curve and the tangent follows the dot.</p></div>
-    <label class="chk"><input type="checkbox" id="xsc"> Choose the x-scale</label>
-    <div id="xscBox" style="padding-left:28px"><div class="row" style="align-items:center;gap:8px"><span>x-scale =</span><input class="in" id="xscv" value="1" style="flex:1" aria-label="Distance between x-axis grid lines"></div><p class="hint" id="xscHint" style="margin:4px 0 0">Distance between the grid lines on the x-axis, like 1, 0.5, 5 or π/6 (in Degrees, 30 or 45).</p></div>
     <label class="chk nd"><input type="checkbox" id="calc"> Calculus Analysis (f′ and f″ sign charts)</label>
     <label class="chk nd"><input type="checkbox" id="names"> Name each point (x-int, max, hole…)</label>
     <label class="chk nd"><input type="checkbox" id="guides"> Guides (midline, related sin/cos curve)</label>
@@ -1123,7 +1128,11 @@ $('cshow').addEventListener('change',e=>{S.cshow=e.target.checked;compute(false)
 $('inv').addEventListener('change',e=>{S.inv=e.target.checked;syncUI();save();render()});
 $('tanl').checked=!!S.tanl;if(S.tan_x!=null)$('tan_x').value=S.tan_x;$('tanBox').hidden=!S.tanl;
 $('xsc').checked=!!S.xsc;if(S.xscv!=null)$('xscv').value=S.xscv;$('xscBox').hidden=!S.xsc;
-$('xsc').addEventListener('change',e=>{S.xsc=e.target.checked;if(S.xscv==null)S.xscv=$('xscv').value;$('xscBox').hidden=!S.xsc;save();req()});
+const scKp=()=>{$('kpScale').hidden=!(S.xsc||S.ysc)};
+$('xsc').addEventListener('change',e=>{S.xsc=e.target.checked;if(S.xscv==null)S.xscv=$('xscv').value;$('xscBox').hidden=!S.xsc;scKp();save();req()});
+$('ysc').checked=!!S.ysc;if(S.yscv!=null)$('yscv').value=S.yscv;$('yscBox').hidden=!S.ysc;scKp();
+$('ysc').addEventListener('change',e=>{S.ysc=e.target.checked;if(S.yscv==null)S.yscv=$('yscv').value;$('yscBox').hidden=!S.ysc;scKp();save();req()});
+$('yscv').addEventListener('input',e=>{S.yscv=e.target.value;save();req()});
 $('xscv').addEventListener('input',e=>{S.xscv=e.target.value;save();req()});
 $('tanl').addEventListener('change',e=>{S.tanl=e.target.checked;$('tanBox').hidden=!S.tanl;save();req()});
 $('tan_x').addEventListener('input',e=>{S.tan_x=e.target.value;save();req()});
@@ -1215,6 +1224,8 @@ function drawGrid(A,yl){
   if(S.xsc){let v=NaN;try{v=cval(String(S.xscv||'').replace(/θ/g,'x'),'The x-scale')}catch(e){XSCN=e.message}
     if(isFinite(v)&&v>0){custom=true;let k=1;while(v*k*V.sx<10)k*=2;sx=v*k;if(k>1)XSCN='Zoomed out: showing every '+(k)+' x-scale units';
       const fp=frac(v/Math.PI,24);xPi=!!(fp&&!frac(v,1000));labEv=Math.max(1,Math.ceil(46/(sx*V.sx)))}else if(!XSCN)XSCN='The x-scale must be a positive number'}
+  let customY=false,labEvY=1;YSCN='';if(S.ysc){let v=NaN;try{v=cval(String(S.yscv||''),'The y-scale')}catch(e){YSCN=e.message}
+    if(isFinite(v)&&v>0){customY=true;let k=1;while(v*k*V.sy<10)k*=2;sy=v*k;if(k>1)YSCN='Zoomed out: showing every '+k+' y-scale units';labEvY=Math.max(1,Math.ceil(22/(sy*V.sy)))}else if(!YSCN)YSCN='The y-scale must be a positive number'}
   ctx.lineWidth=1;ctx.strokeStyle='#e6eaf3';ctx.beginPath();
   for(let x=Math.ceil(ix(0)/sx)*sx;x<=ix(W);x+=sx){const p=Math.round(X(x))+.5;ctx.moveTo(p,0);ctx.lineTo(p,H)}
   for(let y=Math.ceil(iy(H)/sy)*sy;y<=iy(0);y+=sy){const p=Math.round(Y(y))+.5;ctx.moveTo(0,p);ctx.lineTo(W,p)}ctx.stroke();
@@ -1224,9 +1235,9 @@ function drawGrid(A,yl){
    if(Y(0)>=0&&Y(0)<=H){ah(W-1,Y(0),1,0);ah(1,Y(0),-1,0)}if(X(0)>=0&&X(0)<=W){ah(X(0),1,0,-1);ah(X(0),H-1,0,1)}}
   ctx.font='11px Inter,system-ui,sans-serif';const obs=[];const tb=(t,x,y,al)=>{const w=ctx.measureText(t).width;obs.push([al==='center'?x-w/2:al==='right'?x-w:x,y-10,w,12])};
   for(let x=Math.ceil(ix(0)/sx)*sx;x<=ix(W);x+=sx){if(Math.abs(x)<sx/2)continue;if(custom&&Math.round(x/sx)%labEv!==0)continue;const t=custom?(xPi?(fmtPi(x)||dec(x)):negs(String(Number(x.toFixed(6))))):tickLab(x,sx,A.pi);halo(t,X(x),ax+13,'#5a6378','center');tb(t,X(x),ax+13,'center')}
-  for(let y=Math.ceil(iy(H)/sy)*sy;y<=iy(0);y+=sy){if(Math.abs(y)<sy/2)continue;const t=tickLab(y,sy,false);halo(t,ay-5,Y(y)+4,'#5a6378','right');tb(t,ay-5,Y(y)+4,'right')}
+  for(let y=Math.ceil(iy(H)/sy)*sy;y<=iy(0);y+=sy){if(Math.abs(y)<sy/2)continue;if(customY&&Math.round(y/sy)%labEvY!==0)continue;const t=customY?(frac(sy/Math.PI,24)&&!frac(sy,1000)?(fmtPi(y)||dec(y)):negs(String(Number(y.toFixed(6))))):tickLab(y,sy,false);halo(t,ay-5,Y(y)+4,'#5a6378','right');tb(t,ay-5,Y(y)+4,'right')}
   halo('0',ay-5,ax+13,'#5a6378','right');ctx.font='italic 700 16px Inter,system-ui,sans-serif';halo(XV,W-10,ax-7,'#10162b','right');halo(yl,Math.min(ay+8,W-42),18,'#10162b','left');ctx.font='11px Inter,system-ui,sans-serif';obs.push([W-24,ax-23,18,19],[Math.min(ay+6,W-44),2,42,21]);
-  {const xh=$('xscHint');if(xh&&S.xsc)xh.textContent=XSCN||'Distance between the grid lines on the x-axis, like 1, 0.5, 5 or π/6 (in Degrees, 30 or 45).'}
+  {const xh=$('xscHint');if(xh&&S.xsc)xh.textContent=XSCN||'Distance between the grid lines on the x-axis, like 1, 0.5, 5 or π/6 (in Degrees, 30 or 45).';const yh=$('yscHint');if(yh&&S.ysc)yh.textContent=YSCN||'Distance between the grid lines on the y-axis, like 1, 0.5, 2 or 10.'}
   return obs}
 function render(){if(S.tab==='desmos'&&!S.list||(S.list&&LMAIN<0&&!S.data)){renderDesmos();return}if(!B)return;const win={x0:ix(0),x1:ix(W)};try{A=B(win)}catch(e){$('err').textContent=e.message;return}
   const TV=A,DP=S.data?dataPts():[],RG=S.data?regress(DP):{},RT=S.data?regText(RG,DP.length):[];
@@ -1391,7 +1402,7 @@ function dzLabel(t,px,py,col,obs){const IT=mParse(t),hasF=IT.some(o=>o.t==='f'),
   ctx.fillStyle='rgba(255,255,255,0.92)';ctx.strokeStyle=col;ctx.lineWidth=1;ctx.beginPath();ctx.roundRect?ctx.roundRect(b[0],b[1],b[2],b[3],4):ctx.rect(b[0],b[1],b[2],b[3]);ctx.fill();ctx.stroke();
   mDraw(IT,b[0]+4,b[1]+b[3]/2+SZ*0.36+(hasF?2:0),SZ,col,600)}
 const DZNM={zero:'x-int',yint:'y-int',max:'max',min:'min',isect:'POI',hole:'hole'};
-let TRC=null,TPEND=null,TPI=-1,NLAB=[],TANROW=null,XSCN='';const TRNM={infl:'Infl. Pt.',isect:'POI',zero:'x-int',yint:'y-int',max:'max',min:'min',end:'endpoint',hole:'hole'};
+let TRC=null,TPEND=null,TPI=-1,NLAB=[],TANROW=null,XSCN='',YSCN='';const TRNM={infl:'Infl. Pt.',isect:'POI',zero:'x-int',yint:'y-int',max:'max',min:'min',end:'endpoint',hole:'hole'};
 function trSnapPts(){return (A&&A.pts||[]).filter(p=>isFinite(p.y)&&!(p.kind==='infl'&&S.infl===false))}
 function trName(x,y){const m=trSnapPts().filter(q=>Math.abs(q.x-x)<1e-9&&Math.abs(q.y-y)<1e-7*(1+Math.abs(y)));const k=[...new Set(m.map(q=>TRNM[q.kind]).filter(Boolean))],ct=m.find(q=>q.ct);if(ct)k.push(ct.ct[0].toUpperCase()+ct.ct.slice(1));return k.length?k.join(' & ')+' ':''}
 function trHit(F,px,py,touch){const tol=touch?24:12;let bd=tol+1;for(let dx=-tol;dx<=tol;dx+=2){const y=F(ix(px+dx));if(!isFinite(y))continue;bd=Math.min(bd,Math.hypot(dx,Y(y)-py))}return bd<=tol}
@@ -1466,15 +1477,17 @@ $('dzList').addEventListener('change',e=>{if(e.target.type==='color'){DPAL=-1;dz
 $('dzList').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('dzi')){e.preventDefault();clearTimeout(dzT);dzBuild();dzAdd(+e.target.dataset.i+1,true)}});
 $('dzList').addEventListener('focusin',e=>{if(e.target.classList.contains('dzi')){const i=+e.target.dataset.i;if(i!==DSEL){dzSel(i);dzRefresh()}}});
 let KPI=null,KPS=0,KPE=0;
-$('dzList').addEventListener('focusout',e=>{if(e.target.classList.contains('dzi')){KPI=+e.target.dataset.i;KPS=e.target.selectionStart;KPE=e.target.selectionEnd}});
-$('kp').addEventListener('pointerdown',e=>{if(e.target.closest('button'))e.preventDefault()});
-$('kp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;let el=document.activeElement;
-  if(!el||!el.classList||!el.classList.contains('dzi')){el=document.querySelector('.dzi[data-i="'+(KPI!=null?KPI:(DSEL>=0?DSEL:0))+'"]');if(!el)return;el.focus();if(KPI!=null)el.setSelectionRange(KPS,KPE)}
+let KPEL=null;
+document.addEventListener('focusout',e=>{const t=e.target;if(t&&t.classList&&(t.classList.contains('dzi')||t.classList.contains('kpin'))){KPEL=t;KPS=t.selectionStart;KPE=t.selectionEnd;if(t.classList.contains('dzi'))KPI=+t.dataset.i}});
+document.querySelectorAll('.kp').forEach(k=>{k.addEventListener('pointerdown',e=>{if(e.target.closest('button'))e.preventDefault()});k.addEventListener('click',kpClick)});
+function kpClick(e){const b=e.target.closest('button');if(!b)return;const scale=!!b.closest('#kpScale');let el=document.activeElement;
+  const ok=x=>x&&x.classList&&(scale?x.classList.contains('kpin'):(x.classList.contains('dzi')||x.classList.contains('kpin')));
+  if(!ok(el)){el=ok(KPEL)&&document.body.contains(KPEL)?KPEL:(scale?(S.xsc?$('xscv'):$('yscv')):document.querySelector('.dzi[data-i="'+(KPI!=null?KPI:(DSEL>=0?DSEL:0))+'"]'));if(!el)return;el.focus();if(el===KPEL)el.setSelectionRange(KPS,KPE)}
   const k=b.dataset.k,st=el.selectionStart,en=el.selectionEnd,v=el.value,sel=v.slice(st,en);
   let ins=k,cur;const mk=k.indexOf('|')>=0&&k!=='|‸|'?'|':k==='|‸|'?'‸':null;
   if(k==='|‸|'){ins='||';cur=1;if(sel){ins='|'+sel+'|';cur=ins.length}}
   else if(mk){const p=k.indexOf('|');ins=k.slice(0,p)+sel+k.slice(p+1);cur=sel?ins.length:p}else cur=ins.length;
-  el.value=v.slice(0,st)+ins+v.slice(en);el.setSelectionRange(st+cur,st+cur);el.dispatchEvent(new Event('input',{bubbles:true}))});
+  el.value=v.slice(0,st)+ins+v.slice(en);el.setSelectionRange(st+cur,st+cur);el.dispatchEvent(new Event('input',{bubbles:true}))}
 $('dzAdd').onclick=()=>dzAdd(S.dz.length,true);
 $('dzClr').onclick=()=>{if(!confirm('Delete every expression?'))return;S.dz=[{s:'',c:DZC[0],on:true}];DSEL=-1;DTP=null;DPAL=-1;dzRows();save();dzRefresh()};
 dzBuild();dzRows();
