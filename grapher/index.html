@@ -982,7 +982,9 @@ function numericAnalysis(node,src,r,win){const deg=S.unit==='deg',trig=hasTrig(n
     if(fin(y0)&&fin(y1)){if(y0===0)zeros.push(xs[i-1]);else if(y0*y1<0){let a=xs[i-1],b=xs[i],fa=y0,bad=false;for(let j=0;j<80;j++){const m=(a+b)/2,fm=F(m);if(!fin(fm)){bad=true;break}if(fa*fm<=0)b=m;else{a=m;fa=fm}}
         const rr=(a+b)/2,fr=F(rr);if(!bad&&fin(fr)&&Math.abs(fr)<1e-6)zeros.push(rr);else if(bad||!fin(fr)||Math.abs(fr)>1e4)vas.push(rr)}}
     else if(fin(y0)!==fin(y1)){let a=xs[i-1],b=xs[i];const good=fin(y0)?a:b;let g=good,o=good===a?b:a;for(let j=0;j<60;j++){const m=(g+o)/2;if(fin(F(m)))g=m;else o=m}
-      if(Math.abs(F(g))>1e5)vas.push(g);else if(Math.abs(F(g))<1e-3){const z=nice(g);if(fin(F(z))&&Math.abs(F(z))<1e-9)zeros.push(z);else if(Math.abs(F(g))<1e-4)zeros.push(g)}}}
+      const fg=F(g),gi=good===a?-1:1,u1=F(g+gi*1e-3*(1+Math.abs(g))),u2=F(g+gi*1e-7*(1+Math.abs(g)));
+      const logLike=fin(u1)&&fin(u2)&&fin(fg)&&Math.sign(u1)===Math.sign(fg)&&Math.sign(u2)===Math.sign(fg)&&Math.abs(u2)-Math.abs(u1)>1e-9*(1+Math.abs(u1))&&Math.abs(fg)-Math.abs(u2)>0.5*(Math.abs(u2)-Math.abs(u1));
+      if(Math.abs(fg)>1e5||logLike)vas.push(g);else if(Math.abs(F(g))<1e-3){const z=nice(g);if(fin(F(z))&&Math.abs(F(z))<1e-9)zeros.push(z);else if(Math.abs(F(g))<1e-4)zeros.push(g)}}}
   for(let i=1;i<N;i++){const a=ys[i-1],b=ys[i],c=ys[i+1];if(!fin(a)||!fin(b)||!fin(c))continue;const d1=b-a,d2=c-b;let kind=null;if(d1>0&&d2<0)kind='max';else if(d1<0&&d2>0)kind='min';if(!kind)continue;
     let lo=xs[i-1],hi=xs[i+1];const s=kind==='max'?-1:1;for(let j=0;j<90;j++){const m1=lo+(hi-lo)/3,m2=hi-(hi-lo)/3;if(s*F(m1)<s*F(m2))hi=m2;else lo=m1}
     let x=(lo+hi)/2;{const hd=1e-5*(1+Math.abs(x)),dv=t=>(F(t+hd)-F(t-hd))/(2*hd),w=2e-4*(1+Math.abs(x));let a=x-w,b=x+w,da=dv(a),db=dv(b);
@@ -1200,11 +1202,17 @@ function arrow(p,q,col){const ang=Math.atan2(q.Y-p.Y,q.X-p.X),s=10;ctx.fillStyle
 let CP=[];
 function curve(F,opt){const {vas=[],dom={a:-Infinity,b:Infinity},col,lw,dash,arrows,jump,rec}=opt;
   const xs=[];const xa=ix(0),xb=ix(W);for(let i=0;i<=W;i+=1.5)xs.push(ix(i));if(dom.a>xa&&dom.a<xb)xs.push(dom.a);if(dom.b>xa&&dom.b<xb)xs.push(dom.b);xs.sort((p,q)=>p-q);
-  const runs=[];let run=null,px=null;
-  for(const x of xs){const y=F(x);if(!isFinite(y)){if(run){runs.push(run);run=null}px=x;continue}
-    const P={X:X(x),Y:Math.max(-20*H,Math.min(21*H,Y(y))),x};
+  const runs=[];let run=null,px=null,pf=false;
+  const mk=(x,y)=>({X:X(x),Y:Math.max(-20*H,Math.min(21*H,Y(y))),x});
+  // Where the curve meets the edge of its domain (log, root, …) between two samples, find that edge by bisection
+  // and add points that close in on it, so a curve diving to an asymptote reaches the edge of the screen.
+  const edge=(g,b)=>{for(let j=0;j<70;j++){const m=(g+b)/2;if(m===g||m===b)break;if(isFinite(F(m)))g=m;else b=m}return g};
+  const toward=(g,e)=>{const o=[];let d=e-g;for(let k=0;k<64;k++){d/=2;const t=e-d;if(t===e||t===g)break;const y=F(t);if(!isFinite(y))continue;const P=mk(t,y);o.push(P);if(P.Y<-2*H||P.Y>3*H)return o}
+    const ye=F(e);if(isFinite(ye))o.push(mk(e,ye));return o};
+  for(const x of xs){const y=F(x);if(!isFinite(y)){if(run){if(px!==null&&pf)run.push(...toward(px,edge(px,x)));runs.push(run);run=null}px=x;pf=false;continue}
+    const P=mk(x,y);
     if(run&&px!==null&&(vas.some(v=>v>px&&v<=x)||(jump&&Math.abs(P.Y-run[run.length-1].Y)>H*2&&Math.sign(y)!==Math.sign(F(px))))){runs.push(run);run=null}
-    if(!run){run=[P];run.startEdge=(x===xs[0]&&x>dom.a+1e-9)}else run.push(P);px=x}
+    if(!run){run=[];run.startEdge=(x===xs[0]&&x>dom.a+1e-9);if(px!==null&&!pf)run.push(...toward(x,edge(x,px)).reverse());run.push(P)}else run.push(P);px=x;pf=true}
   if(run)runs.push(run);
   ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.setLineDash(dash||[]);ctx.lineJoin='round';
   const ins=P=>P.Y>=-1&&P.Y<=H+1;
