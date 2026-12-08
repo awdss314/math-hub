@@ -1461,10 +1461,16 @@ const LMRC=new Map();
 function lmRestr(d){if(!d||!d.node)return null;const logs=[],seen=new Set();
   const walk=n=>{if(!n||typeof n!=='object')return;if(n.o==='f'&&(n.f==='log'||n.f==='ln')&&hasX(n.a)){const k=pStr(n.a)+'|'+(n.base||n.f);if(!seen.has(k)){seen.add(k);logs.push(n)}}for(const c of ['a','b'])if(n[c])walk(n[c]);if(n.args)n.args.forEach(walk)};
   walk(d.node);if(d.t==='eqn'&&d.rsrc){try{walk(parse(d.rsrc))}catch(e){}}if(!logs.length)return null;
-  return logs.map(n=>{const key=pStr(n.a)+'|'+S.unit+'|'+S.lblDec;if(!LMRC.has(key)){let sol='';try{let I;const z={o:'n',v:0};try{const q=toRat(n.a);I=ineq(n.a,z,'>',null,analyzeRational(q.n,q.d,null))}catch(e){if(e!==NR)throw e;I=numIneq(n.a,z,'>',null)}
-      const row=I.rows.find(q=>q[0]==='Solution');sol=row?row[1].replace(/<p[\s\S]*$/,''):''}catch(e){sol=''}LMRC.set(key,sol)}
+  const sets=[];
+  const lines=logs.map(n=>{const key=pStr(n.a)+'|'+S.unit+'|'+S.lblDec;if(!LMRC.has(key)){let sol='',iv=null;try{let I;const z={o:'n',v:0};try{const q=toRat(n.a);I=ineq(n.a,z,'>',null,analyzeRational(q.n,q.d,null))}catch(e){if(e!==NR)throw e;I=numIneq(n.a,z,'>',null)}
+      const row=I.rows.find(q=>q[0]==='Solution');sol=row?row[1].replace(/<p[\s\S]*$/,''):'';iv=I.pieces.filter(pc=>pc.L!==pc.R).map(pc=>[pc.L.x,pc.R.x])}catch(e){sol=''}LMRC.set(key,{sol,iv})}
+    const c=LMRC.get(key);sets.push(c.iv);
     const lg=(n.f==='ln'?'ln':'log'+(n.base?'<sub>'+n.base+'</sub>':''))+'('+MM(n.a)+')';
-    return lg+' requires '+MM(n.a)+' &gt; 0'+(LMRC.get(key)?', so '+LMRC.get(key):'')}).join('<br>')}
+    return lg+' requires '+MM(n.a)+' &gt; 0'+(c.sol?', so '+c.sol:'')});
+  if(logs.length>1&&sets.every(Boolean)){let cur=sets[0];for(const s2 of sets.slice(1)){const out=[];for(const [a,b] of cur)for(const [c,d] of s2){const lo=Math.max(a,c),hi=Math.min(b,d);if(hi>lo+1e-12)out.push([lo,hi])}cur=out}
+    const e=v=>!isFinite(v)?(v<0?'−∞':'∞'):(S.lblDec?dec(v):VX(null,v)),txt=cur.length?'x ∈ '+cur.map(([a,b])=>'('+e(a)+', '+e(b)+')').join(' ∪ '):'no x-values satisfy all of them';
+    lines.push('<b>Overall: '+txt+'</b>')}
+  return lines.join('<br>')}
 function lmDrawExtras(obs){XLAB=[];
   DZ.forEach((d,i)=>{if(!dzVis(i))return;const c=S.dz[i].c;ctx.save();ctx.globalAlpha=0.16;ctx.fillStyle=c;
     if(d.t==='fn'&&d.rel!=='='){const up=d.rel==='>'||d.rel==='≥';for(let px=0;px<W;px++){const y=d.F(ix(px+0.5));if(!isFinite(y))continue;const q=Math.max(-2,Math.min(H+2,Y(y)));if(up)ctx.fillRect(px,0,1,q);else ctx.fillRect(px,q,1,H-q)}}
