@@ -20,7 +20,8 @@ button,input,select{font:inherit;color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <style>
-.strip{background:var(--co);color:#fff;padding:14px max(4vw,16px)}
+.zgrp{display:inline-flex;gap:4px}
+.strip{background:light-dark(#5b8cf5,#2a4fb8);color:#fff;padding:14px max(4vw,16px)}
 .strip h1{font-size:clamp(22px,3vw,30px);line-height:1.1}
 .strip p{margin:2px 0 0;opacity:.85;font-size:14px}
 .wrap{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:16px;padding:16px max(4vw,12px) 40px;max-width:1500px;margin:0 auto;align-items:start}
@@ -43,9 +44,12 @@ button,input,select{font:inherit;color:inherit}
   <div class="tools">
     <button class="btn" id="zin" title="Zoom in">+</button>
     <button class="btn" id="zout" title="Zoom out">−</button>
+    <span class="zgrp"><button class="btn" id="zxin" title="Zoom in on x only">x +</button><button class="btn" id="zxout" title="Zoom out on x only">x −</button></span>
+    <span class="zgrp"><button class="btn" id="zyin" title="Zoom in on y only">y +</button><button class="btn" id="zyout" title="Zoom out on y only">y −</button></span>
     <button class="btn" id="fit">Fit to key features</button>
     <button class="btn" id="img">Image</button>
     <span class="note" id="note">Drag to pan · scroll or pinch to zoom</span>
+    <span class="note" style="flex-basis:100%">Zoom one axis: pinch side to side for x, up and down for y · or hold Shift (x) or Option (y) while scrolling</span>
   </div>
 </section>
 <style>
@@ -1528,24 +1532,24 @@ let raf=0;const req=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;render()})
 function size(){const r=fig.getBoundingClientRect();dpr=window.devicePixelRatio||1;const w=Math.round(r.width),h=Math.round(r.height);if(w===W&&h===H&&cv.width===Math.round(w*dpr))return false;
   const kx=W?w/W:1,ky=H?h/H:1;W=w;H=h;cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);return {kx,ky}}
 const ro=new ResizeObserver(()=>{const s=size();if(s&&A&&B){V.sx*=s.kx;V.sy*=s.ky}req()});ro.observe(fig);
-function zoomAt(f,px,py){const x=ix(px),y=iy(py);V.sx*=f;V.sy*=f;V.cx=x-(px-W/2)/V.sx;V.cy=y+(py-H/2)/V.sy;req()}
-fig.addEventListener('wheel',e=>{e.preventDefault();const r=fig.getBoundingClientRect();zoomAt(Math.pow(1.0015,-e.deltaY),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+function zoomAt(f,px,py,fy){if(fy===undefined)fy=f;const x=ix(px),y=iy(py);V.sx*=f;V.sy*=fy;V.cx=x-(px-W/2)/V.sx;V.cy=y+(py-H/2)/V.sy;req()}
+fig.addEventListener('wheel',e=>{e.preventDefault();const r=fig.getBoundingClientRect(),dl=e.deltaY||e.deltaX,f=Math.pow(1.0015,-dl);zoomAt(e.altKey?1:f,e.clientX-r.left,e.clientY-r.top,e.shiftKey?1:f)},{passive:false});
 const ptrs=new Map();let pinch=null;
 let tap=null;
 fig.addEventListener('pointerdown',e=>{if(S.tab==='desmos'&&ptrs.size===0){const r=fig.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top,tch=e.pointerType!=='mouse',hp=hitAt(px,py,tch);TPEND=null;if(hp){const ci=dzHitCurve(px,py,tch);if(ci>=0){TPEND=e.pointerId;TPI=ci}}if(!hp){const ci=dzHitCurve(px,py,tch);if(ci>=0){fig.setPointerCapture(e.pointerId);DTR=e.pointerId;if(ci!==DSEL){dzSel(ci);render()}dzTrace(ci,px);req();return}}}
   else if(S.list&&ptrs.size===0&&LMAIN>=0&&(()=>{const r=fig.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top,tch=e.pointerType!=='mouse';if(hitAt(px,py,tch))return false;const ci=dzHitCurve(px,py,tch);if(ci<0||ci===LMAIN)return false;
     dzSel(ci);compute(false);fig.setPointerCapture(e.pointerId);DTR=e.pointerId;trSet(px);req();return true})()){return}
   else if(ptrs.size===0&&A&&A.F){TPEND=null;const r=fig.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top,tch=e.pointerType!=='mouse',hp=hitAt(px,py,tch);if(trHit(A.F,px,py,tch)){if(!hp){fig.setPointerCapture(e.pointerId);DTR=e.pointerId;trSet(px);req();return}TPEND=e.pointerId}}
-  fig.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});tap=ptrs.size===1?{x:e.clientX,y:e.clientY,touch:e.pointerType!=='mouse'}:null;fig.style.cursor='grabbing';if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch=Math.hypot(a.x-b.x,a.y-b.y)}});
+  fig.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});tap=ptrs.size===1?{x:e.clientX,y:e.clientY,touch:e.pointerType!=='mouse'}:null;fig.style.cursor='grabbing';if(ptrs.size===2){const [a,b]=[...ptrs.values()],dx=Math.abs(a.x-b.x),dy=Math.abs(a.y-b.y),ang=Math.atan2(dy,dx)*180/Math.PI;pinch={d:Math.hypot(dx,dy),dx,dy,m:ang<25?'x':ang>65?'y':'xy'}}});
 fig.addEventListener('pointermove',e=>{if(TPEND!==null&&TPEND===e.pointerId&&tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>6){TPEND=null;ptrs.delete(e.pointerId);tap=null;DTR=e.pointerId;if(S.tab==='desmos'&&TPI>=0){if(TPI!==DSEL){dzSel(TPI);render()}const r=fig.getBoundingClientRect();dzTrace(TPI,e.clientX-r.left)}}if(DTR!==null&&DTR===e.pointerId){const r=fig.getBoundingClientRect();if(S.tab==='desmos'){if(DTP)dzTrace(DTP.i,e.clientX-r.left)}else trSet(e.clientX-r.left);req();return}const p=ptrs.get(e.pointerId);if(!p){if(e.pointerType==='mouse'){const r=fig.getBoundingClientRect();fig.style.cursor=hitAt(e.clientX-r.left,e.clientY-r.top,false)?'pointer':'grab'}return}if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>6)tap=null;const r=fig.getBoundingClientRect();
   if(ptrs.size===1){V.cx-=(e.clientX-p.x)/V.sx;V.cy+=(e.clientY-p.y)/V.sy;p.x=e.clientX;p.y=e.clientY;req()}
-  else if(ptrs.size===2){p.x=e.clientX;p.y=e.clientY;const [a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch){zoomAt(d/pinch,(a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top)}pinch=d}});
+  else if(ptrs.size===2){p.x=e.clientX;p.y=e.clientY;const [a,b]=[...ptrs.values()];const dx=Math.abs(a.x-b.x),dy=Math.abs(a.y-b.y),d=Math.hypot(dx,dy),cx=(a.x+b.x)/2-r.left,cy=(a.y+b.y)/2-r.top;if(pinch){if(pinch.m==='x'&&pinch.dx>8&&dx>8)zoomAt(dx/pinch.dx,cx,cy,1);else if(pinch.m==='y'&&pinch.dy>8&&dy>8)zoomAt(1,cx,cy,dy/pinch.dy);else if(pinch.m==='xy')zoomAt(d/pinch.d,cx,cy);pinch={...pinch,d,dx,dy}}}});
 function hitAt(px,py,touch){const R=touch?24:14,L=touch?14:9;let best=null,bd=R;
   for(const h of HITS)if(h.t==='p'){const d=Math.hypot(h.X-px,h.Y-py);if(d<bd){bd=d;best=h}}if(best)return best;
   for(const h of HITS){const d=h.t==='v'?Math.abs(h.X-px):h.t==='h'?Math.abs(h.Y-py):h.t==='o'?Math.abs(h.f(px)-py):1e9;if(d<L)return h}return null}
 const up=e=>{TPEND=null;if(DTR!==null&&DTR===e.pointerId){DTR=null;return}const wasTap=tap&&e.type==='pointerup'&&ptrs.size===1;ptrs.delete(e.pointerId);pinch=null;fig.style.cursor='grab';
   if(wasTap){const r=fig.getBoundingClientRect(),h=hitAt(e.clientX-r.left,e.clientY-r.top,tap.touch);if(h){if(PIN.has(h.key))PIN.delete(h.key);else PIN.add(h.key);req()}else if(S.tab==='desmos'&&(DTP||DSEL>=0)){DTP=null;dzSel(-1);req()}else if(TRC){TRC=null;req()}}tap=null};fig.addEventListener('pointerup',up);fig.addEventListener('pointercancel',up);
-$('zin').onclick=()=>zoomAt(1.4,W/2,H/2);$('zout').onclick=()=>zoomAt(1/1.4,W/2,H/2);
+$('zin').onclick=()=>zoomAt(1.4,W/2,H/2);$('zout').onclick=()=>zoomAt(1/1.4,W/2,H/2);$('zxin').onclick=()=>zoomAt(1.4,W/2,H/2,1);$('zxout').onclick=()=>zoomAt(1/1.4,W/2,H/2,1);$('zyin').onclick=()=>zoomAt(1,W/2,H/2,1.4);$('zyout').onclick=()=>zoomAt(1,W/2,H/2,1/1.4);
 $('fit').onclick=()=>{if(S.data&&(!S.dataF||S.list&&LMAIN<0)){dataFit();req();return}if(S.data&&B){compute(true);return}if(!B)return;const a=B(null);if(a.fit)fitTo(a.fit);req()};
 $('img').onclick=()=>{render();$('ovimg').src=cv.toDataURL('image/png');$('ov').hidden=false};
 $('ovx').onclick=()=>{$('ov').hidden=true};
