@@ -1276,7 +1276,7 @@ function render(){if(S.tab==='desmos'&&!S.list||(S.list&&LMAIN<0&&!S.data)){rend
     if(Rg&&Rg.startsWith('y ∈'))ir.push(['Domain of f⁻¹','x ∈'+Rg.slice(3)+' (the range of f)']);if(A.invRange)ir.push(['Range of f⁻¹',A.invRange]);else if(Dm&&Dm.startsWith('x ∈'))ir.push(['Range of f⁻¹','y ∈'+Dm.slice(3)+' (the domain of f)']);
     A={...A,rows:[A.rows[0],...ir,...A.rows.slice(1)]}}
   {const tt=trText();if(tt)A={...A,rows:[A.rows[0],['Trace',tt.t],...A.rows.slice(1)]}}
-  const html=A.rows.map(([k,v])=>'<tr><td>'+esc(k)+'</td><td>'+mathHTML(String(v).replace(/= ≈ /g,'≈ '))+'</td></tr>').join('');if(html!==lastRows){$('feat').innerHTML=html;lastRows=html}
+  const html=A.rows.map(([k,v])=>'<tr><td'+(k==='Extraneous roots'?' style="color:#d62828;font-weight:700"':'')+'>'+esc(k)+'</td><td>'+mathHTML(String(v).replace(/= ≈ /g,'≈ '))+'</td></tr>').join('');if(html!==lastRows){$('feat').innerHTML=html;lastRows=html}
   const e=(S.data&&!S.dataF)?['','Data list &amp; regression']:TV.rows[0];$('eq').innerHTML=e?mathHTML(e[1]):''}
 /* ---------- Desmos tab: many expressions, show/hide, colours, trace ---------- */
 const DZC=['#2d70b3','#6042a6','#fa7e19','#388c46','#c74440','#000000'];
@@ -1458,9 +1458,29 @@ function lmExtra(a,w,d,M){let F=a.F;if(d.dom&&!LMR){const D=d.dom,F0=F;F=x=>(x<D
     found=found.filter(p=>isFinite(p.y));found.forEach(p=>pts.push({...p,kind:'isect'}));
     if(e.t==='fn'||e.t==='eqn'||e.t==='vl')names.push('<span style="color:'+S.dz[j].c+';font-weight:600">'+esc(S.dz[j].s)+'</span>: '+(found.length?found.map(p=>'POI '+ptStr(p.x,p.y)).join(', '):'none in view'))});
   let rows=names.length?[a.rows[0],['Points of intersection (in view)',names.join('<br>')],...a.rows.slice(1)]:a.rows;
+  const ex=lmExtr(d);if(ex&&ex.bad.length){const RD='#d62828',fx2=v=>S.lblDec?dec(v):VX(null,v);
+    rows=[...rows];const si=rows.findIndex(q=>q[0]==='Solution');const txt=ex.bad.map(b=>'<span style="color:'+RD+'"><b>x = '+fx2(b.x)+' is extraneous</b> (reject it): '+b.fail.map(u=>{const v=u.f(b.x);return u.lg+' is undefined since '+u.s+' = '+fx2(niceX(v,false))+(v<0?' &lt; 0':'')}).join(' and ')+'</span>').join('<br>');
+    rows.splice(si>=0?si+1:1,0,['Extraneous roots',txt])}
   const rr=lmRestr(d);if(rr)rows=[rows[0],['Restrictions',rr.each],...(rr.all?[['Overall restriction','<b>'+rr.all+'</b>']]:[]),...rows.slice(1)];
   return {...a,F,pts:[...a.pts,...pts],rows}}
 const LMRC=new Map();
+/* extraneous roots of log equations: condense the logs, solve the algebraic equation, reject roots outside the restrictions */
+function lmExtr(d){if(!d||d.t!=='eqn'||d.rel!=='=')return null;let rN;try{rN=parse(d.rsrc)}catch(e){return null}
+  const h={o:'-',a:d.node,b:rN},T=[];let K=0,base=null,ok=true;const cv=n=>compile(n,1)(0);
+  const walk=(n,sg)=>{if(!ok)return;if(n.o==='+'){walk(n.a,sg);walk(n.b,sg);return}if(n.o==='-'){walk(n.a,sg);walk(n.b,-sg);return}if(n.o==='neg'){walk(n.a,-sg);return}
+    if(!hasX(n)){K+=sg*cv(n);return}
+    let c=sg,L=n;if(n.o==='*'&&!hasX(n.a)){c*=cv(n.a);L=n.b}else if(n.o==='*'&&!hasX(n.b)){c*=cv(n.b);L=n.a}
+    if(L.o==='f'&&(L.f==='log'||L.f==='ln')&&Number.isInteger(c)&&c!==0){const b=L.f==='ln'?Math.E:(L.base||10);if(base!==null&&base!==b){ok=false;return}base=b;T.push({u:L.a,c})}else ok=false};
+  walk(h,1);if(!ok||T.length<1||base===Math.E)return null;
+  if(!T.some(t=>Math.abs(t.c)>1)&&T.length<2)return null;
+  const Bv=Math.pow(base,-K),fb=frac(Bv,10000);if(!fb||Math.abs(fb[0]/fb[1]-Bv)>1e-9*(1+Bv))return null;
+  const pw=(u,k)=>k===1?u:{o:'^',a:u,b:{o:'n',v:k}},mul=(a,b)=>a?{o:'*',a,b}:b;let N=null,D=null;
+  for(const t of T){if(t.c>0)N=mul(N,pw(t.u,t.c));else D=mul(D,pw(t.u,-t.c))}N=N||{o:'n',v:1};D=D||{o:'n',v:1};
+  const E={o:'-',a:N,b:{o:'*',a:{o:'/',a:{o:'n',v:fb[0]},b:{o:'n',v:fb[1]}},b:D}};
+  let I;try{const q=toRat(E);if(dg(q.n)>8)return null;I=ineq(E,{o:'n',v:0},'=',null,analyzeRational(q.n,q.d,null))}catch(e){return null}
+  const xs=I.pieces.filter(pc=>pc.L===pc.R).map(pc=>pc.L.x),us=T.map(t=>({f:compile(t.u,1),s:MM(t.u),lg:(base===10?'log':'log<sub>'+base+'</sub>')+'('+MM(t.u)+')'}));
+  const bad=[];for(const x of xs){const fail=us.filter(u=>!(u.f(x)>0));if(fail.length)bad.push({x,fail})}
+  return {bad,all:xs}}
 function lmRestr(d){if(!d||!d.node)return null;const logs=[],seen=new Set();
   const walk=n=>{if(!n||typeof n!=='object')return;if(n.o==='f'&&(n.f==='log'||n.f==='ln')&&hasX(n.a)){const k=pStr(n.a)+'|'+(n.base||n.f);if(!seen.has(k)){seen.add(k);logs.push(n)}}for(const c of ['a','b'])if(n[c])walk(n[c]);if(n.args)n.args.forEach(walk)};
   walk(d.node);if(d.t==='eqn'&&d.rsrc){try{walk(parse(d.rsrc))}catch(e){}}if(!logs.length)return null;
