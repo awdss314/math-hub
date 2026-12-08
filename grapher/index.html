@@ -230,7 +230,7 @@ body.lm .lmh,body.cm .lmh{display:none!important}
   </div>
 
   <div class="nd"><label class="chk"><input type="checkbox" id="tov"> Table of values</label>
-    <div id="tovBox"><table class="tov"><thead><tr><th>x</th><th>f(x)</th></tr></thead><tbody><tr><td><input class="in" id="tv0" aria-label="x value 1" autocomplete="off"></td><td id="ty0"></td></tr><tr><td><input class="in" id="tv1" aria-label="x value 2" autocomplete="off"></td><td id="ty1"></td></tr><tr><td><input class="in" id="tv2" aria-label="x value 3" autocomplete="off"></td><td id="ty2"></td></tr><tr><td><input class="in" id="tv3" aria-label="x value 4" autocomplete="off"></td><td id="ty3"></td></tr><tr><td><input class="in" id="tv4" aria-label="x value 5" autocomplete="off"></td><td id="ty4"></td></tr></tbody></table>
+    <div id="tovBox"><table class="tov"><thead><tr><th id="tovHx">x</th><th id="tovHy">f(x)</th></tr></thead><tbody><tr><td><input class="in" id="tv0" aria-label="x value 1" autocomplete="off"></td><td id="ty0"></td></tr><tr><td><input class="in" id="tv1" aria-label="x value 2" autocomplete="off"></td><td id="ty1"></td></tr><tr><td><input class="in" id="tv2" aria-label="x value 3" autocomplete="off"></td><td id="ty2"></td></tr><tr><td><input class="in" id="tv3" aria-label="x value 4" autocomplete="off"></td><td id="ty3"></td></tr><tr><td><input class="in" id="tv4" aria-label="x value 5" autocomplete="off"></td><td id="ty4"></td></tr></tbody></table>
     <p class="hint">Type any x-value: integers, fractions like 1/2, or π/4.</p>
     <div class="row"><label class="chk" style="flex:1"><input type="checkbox" id="tovPlot"> Plot these points</label><button class="btn" id="tovReset">Reset to −2 to 2</button></div></div></div>
 
@@ -1254,7 +1254,8 @@ function render(){if(S.tab==='desmos'&&!S.list||(S.list&&LMAIN<0&&!S.data)){rend
   const AI=A;if(S.inv&&S.hideF&&!(S.data&&!S.dataF))A={...A,F:()=>NaN,vas:[],has:[],obl:null,holes:[],pts:[],guides:[],ineq:null};
   if(S.data){const rr=RT.map(o=>[o.rowLab,o.eq?'<b>'+o.eq+'</b>'+o.stats.map(([k,v])=>' &nbsp; '+k+' = '+v).join(''):'not available ('+dataNeed(o.rowLab)+')']);A={...A,rows:[['Data',DP.length+' point'+(DP.length===1?'':'s')+' plotted'],...rr,...A.rows]};
     $('regOut').innerHTML=RT.map(o=>'<div class="reg" style="--c:'+o.c+'">'+(o.eq?'<b>'+o.eq+'</b>'+o.stats.map(([k,v])=>'<span>'+k+' = '+v+'</span>').join(''):'<span>'+o.rowLab+' '+dataNeed(o.rowLab)+'</span>')+'</div>').join('')}
-  const obs=drawGrid(A,S.list?(LMAIN>=0&&DZ[LMAIN]&&DZ[LMAIN].name&&S.mode!=='data'?DZ[LMAIN].name+'('+XV+')':'y'):S.data&&!S.dataF?'y':'f(x)');if(S.list&&!(S.mode==='data'&&!S.dataF))lmDrawExtras(obs);
+  const YL=S.list?(LMAIN>=0&&DZ[LMAIN]&&DZ[LMAIN].name&&S.mode!=='data'?DZ[LMAIN].name+'('+XV+')':'y'):S.data&&!S.dataF?'y':'f(x)';const obs=drawGrid(A,YL);
+  {const hx=$('tovHx'),hy=$('tovHy');if(hx&&hx.textContent!==XV)hx.textContent=XV;if(hy&&hy.textContent!==YL)hy.textContent=YL}if(S.list&&!(S.mode==='data'&&!S.dataF))lmDrawExtras(obs);
   const labels=[],RED='#d62828',BLUE=lmCol(),INK='#10162b';
   for(const g of (A.guides||[])){if(g.F)curve(g.F,{col:g.col||'#9aa3ba',lw:g.col?2:1.5,dash:g.col?[8,6]:[5,5],arrows:!!g.col});else if(g.y!==undefined){ctx.strokeStyle='#9aa3ba';ctx.lineWidth=1.5;ctx.setLineDash([5,5]);ctx.beginPath();ctx.moveTo(0,Y(g.y));ctx.lineTo(W,Y(g.y));ctx.stroke();ctx.setLineDash([]);if(g.y!==0)labels.push({t:'Midline y = '+fxL(g.y),k:'ha',y:Y(g.y),col:'#5a6378',p:5,key:'g'+g.y.toFixed(6),as:1});HITS.push({t:'h',Y:Y(g.y),key:'g'+g.y.toFixed(6)})}}
   ctx.lineWidth=2.6;ctx.strokeStyle=RED;ctx.setLineDash([9,6]);
