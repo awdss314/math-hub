@@ -134,7 +134,7 @@ td.cur{background:var(--hl)}
 <div class="notes">
 <h2>What to notice</h2>
 <p>The slope of the secant through P(x<sub>1</sub>, f(x<sub>1</sub>)) and Q(x<sub>2</sub>, f(x<sub>2</sub>)) is the <b>average</b> rate of change:</p>
-<p style="text-align:center;font-size:18px">ARC = <span class="frac"><span>f(x<sub>2</sub>) − f(x<sub>1</sub>)</span><span>x<sub>2</sub> − x<sub>1</sub></span></span></p>
+<p style="text-align:center;font-size:18px">AROC = <span class="frac"><span>f(x<sub>2</sub>) − f(x<sub>1</sub>)</span><span>x<sub>2</sub> − x<sub>1</sub></span></span></p>
 <p>To estimate the <b>instantaneous</b> rate of change at x<sub>1</sub>, choose x<sub>2</sub> very close to x<sub>1</sub>, such as x<sub>2</sub> = x<sub>1</sub> + 0.001. The secant is then almost the tangent. You can't make x<sub>2</sub> = x<sub>1</sub> (that divides by zero), so we get as close as we like instead. When the slopes from the right and from the left approach the same value, that value is the instantaneous rate of change at x = a.</p>
 <p>Try <b>1/(x − 2)</b> with P near the asymptote, or type <b>abs(x - 1)</b> as a custom function with a = 1 to see the left and right slopes disagree.</p>
 </div>
@@ -215,7 +215,7 @@ function render(){
  const q=(h<0?"− ":"+ ")+fmtH(Math.abs(h));
  if(isNaN(fa)){$("mBig").textContent="—";$("steps").innerHTML=`f(${aS}) is undefined, so P isn't on the graph.`;$("pts").textContent=""}
  else{
-  const tiny=Math.abs(h)<=0.0010001,lab=tiny?"IROC":"ARC";
+  const tiny=Math.abs(h)<=0.0010001,lab=tiny?"IROC":"AROC";
   const dp=Math.min(10,Math.max(6,Math.ceil(-Math.log10(Math.abs(h)))+4));
   const x2=a+h,x2S=num(x2,dp),f1=num(fa,dp),f2=num(fq,dp),dy=num(fq-fa,dp),dx=num(h,dp);
   const sub=v=>cur.s?cur.s.replace(/□/g,v):null;
