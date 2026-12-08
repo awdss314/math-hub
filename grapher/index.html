@@ -1231,12 +1231,13 @@ function drawGrid(A,yl){
   for(let y=Math.ceil(iy(H)/sy)*sy;y<=iy(0);y+=sy){const p=Math.round(Y(y))+.5;ctx.moveTo(0,p);ctx.lineTo(W,p)}ctx.stroke();
   const ax=Math.min(H-18,Math.max(2,Y(0))),ay=Math.min(W-2,Math.max(30,X(0)));
   ctx.strokeStyle='#10162b';ctx.lineWidth=1.4;ctx.beginPath();if(Y(0)>=0&&Y(0)<=H){ctx.moveTo(0,Y(0));ctx.lineTo(W,Y(0))}if(X(0)>=0&&X(0)<=W){ctx.moveTo(X(0),0);ctx.lineTo(X(0),H)}ctx.stroke();
-  {const ah=(x,y,dx,dy)=>{const s=11,w=5;ctx.fillStyle='#10162b';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-dx*s-dy*w,y-dy*s+dx*w);ctx.lineTo(x-dx*s+dy*w,y-dy*s-dx*w);ctx.closePath();ctx.fill()};
-   if(Y(0)>=0&&Y(0)<=H){ah(W-1,Y(0),1,0);ah(1,Y(0),-1,0)}if(X(0)>=0&&X(0)<=W){ah(X(0),1,0,-1);ah(X(0),H-1,0,1)}}
   ctx.font='11px Inter,system-ui,sans-serif';const obs=[];const tb=(t,x,y,al)=>{const w=ctx.measureText(t).width;obs.push([al==='center'?x-w/2:al==='right'?x-w:x,y-10,w,12])};
-  for(let x=Math.ceil(ix(0)/sx)*sx;x<=ix(W);x+=sx){if(Math.abs(x)<sx/2)continue;if(custom&&Math.round(x/sx)%labEv!==0)continue;const t=custom?(xPi?(fmtPi(x)||dec(x)):negs(String(Number(x.toFixed(6))))):tickLab(x,sx,A.pi);halo(t,X(x),ax+13,'#5a6378','center');tb(t,X(x),ax+13,'center')}
-  for(let y=Math.ceil(iy(H)/sy)*sy;y<=iy(0);y+=sy){if(Math.abs(y)<sy/2)continue;if(customY&&Math.round(y/sy)%labEvY!==0)continue;const t=customY?(frac(sy/Math.PI,24)&&!frac(sy,1000)?(fmtPi(y)||dec(y)):negs(String(Number(y.toFixed(6))))):tickLab(y,sy,false);halo(t,ay-5,Y(y)+4,'#5a6378','right');tb(t,ay-5,Y(y)+4,'right')}
-  halo('0',ay-5,ax+13,'#5a6378','right');ctx.font='italic 700 16px Inter,system-ui,sans-serif';halo(XV,W-10,ax-7,'#10162b','right');halo(yl,Math.min(ay+8,W-42),18,'#10162b','left');ctx.font='11px Inter,system-ui,sans-serif';obs.push([W-24,ax-23,18,19],[Math.min(ay+6,W-44),2,42,21]);
+  for(let x=Math.ceil(ix(0)/sx)*sx;x<=ix(W);x+=sx){if(Math.abs(x)<sx/2||X(x)>W-30||X(x)<12)continue;if(custom&&Math.round(x/sx)%labEv!==0)continue;const t=custom?(xPi?(fmtPi(x)||dec(x)):negs(String(Number(x.toFixed(6))))):tickLab(x,sx,A.pi);halo(t,X(x),ax+13,'#5a6378','center');tb(t,X(x),ax+13,'center')}
+  for(let y=Math.ceil(iy(H)/sy)*sy;y<=iy(0);y+=sy){if(Math.abs(y)<sy/2||Y(y)<28||Y(y)>H-16)continue;if(customY&&Math.round(y/sy)%labEvY!==0)continue;const t=customY?(frac(sy/Math.PI,24)&&!frac(sy,1000)?(fmtPi(y)||dec(y)):negs(String(Number(y.toFixed(6))))):tickLab(y,sy,false);halo(t,ay-5,Y(y)+4,'#5a6378','right');tb(t,ay-5,Y(y)+4,'right')}
+  AXDRAW=()=>{ctx.font='11px Inter,system-ui,sans-serif';{const ah=(x,y,dx,dy)=>{const s=11,w=5;ctx.fillStyle='#10162b';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-dx*s-dy*w,y-dy*s+dx*w);ctx.lineTo(x-dx*s+dy*w,y-dy*s-dx*w);ctx.closePath();ctx.fill()};
+   if(Y(0)>=0&&Y(0)<=H){ah(W-1,Y(0),1,0);ah(1,Y(0),-1,0)}if(X(0)>=0&&X(0)<=W){ah(X(0),1,0,-1);ah(X(0),H-1,0,1)}}
+  halo('0',ay-5,ax+13,'#5a6378','right');ctx.font='italic 700 16px Inter,system-ui,sans-serif';halo(XV,W-10,ax-7,'#10162b','right');halo(yl,Math.min(ay+8,W-42),18,'#10162b','left');};AXDRAW();
+  ctx.font='11px Inter,system-ui,sans-serif';obs.push([W-24,ax-23,18,19],[Math.min(ay+6,W-44),2,42,21]);
   {const xh=$('xscHint');if(xh&&S.xsc)xh.textContent=XSCN||'Distance between the grid lines on the x-axis, like 1, 0.5, 5 or π/6 (in Degrees, 30 or 45).';const yh=$('yscHint');if(yh&&S.ysc)yh.textContent=YSCN||'Distance between the grid lines on the y-axis, like 1, 0.5, 2 or 10.'}
   return obs}
 function render(){if(S.tab==='desmos'&&!S.list||(S.list&&LMAIN<0&&!S.data)){renderDesmos();return}if(!B)return;const win={x0:ix(0),x1:ix(W)};try{A=B(win)}catch(e){$('err').textContent=e.message;return}
@@ -1308,6 +1309,7 @@ function render(){if(S.tab==='desmos'&&!S.list||(S.list&&LMAIN<0&&!S.data)){rend
     const bl=pos[1]+pos[3]/2+SZ*0.36+(hasF?2:hasR?1:0);
     if(tag){ctx.fillStyle='#fff';ctx.strokeStyle=L.col;ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect?ctx.roundRect(pos[0],pos[1],pos[2],pos[3],5):ctx.rect(pos[0],pos[1],pos[2],pos[3]);ctx.fill();ctx.stroke();mDraw(IT,pos[0]+6,bl,SZ,L.col,WT)}
     else{{const nx=Math.max(pos[0],Math.min(L.x,pos[0]+pos[2])),ny=Math.max(pos[1],Math.min(L.y,pos[1]+pos[3]));if(Math.hypot(nx-L.x,ny-L.y)>11){ctx.strokeStyle=L.col;ctx.lineWidth=1.3;ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(L.x,L.y);ctx.lineTo(nx,ny);ctx.stroke()}}ctx.fillStyle='rgba(255,255,255,0.88)';ctx.fillRect(pos[0],pos[1],pos[2],pos[3]);mDraw(IT,pos[0]+3,bl,SZ,L.col,WT)}}
+  AXDRAW();
   if(S.list)for(const L of XLAB)dzLabel(L[0],L[1],L[2],L[3],obs);
   for(const L of NLAB)dzLabel(L[0],L[1],L[2],L[3],obs);
   TANROW=null;if(S.tanl&&A.F&&!(S.data&&!S.dataF)&&!(S.inv&&S.hideF)){let x0=NaN,err='';
@@ -1402,7 +1404,7 @@ function dzLabel(t,px,py,col,obs){const IT=mParse(t),hasF=IT.some(o=>o.t==='f'),
   ctx.fillStyle='rgba(255,255,255,0.92)';ctx.strokeStyle=col;ctx.lineWidth=1;ctx.beginPath();ctx.roundRect?ctx.roundRect(b[0],b[1],b[2],b[3],4):ctx.rect(b[0],b[1],b[2],b[3]);ctx.fill();ctx.stroke();
   mDraw(IT,b[0]+4,b[1]+b[3]/2+SZ*0.36+(hasF?2:0),SZ,col,600)}
 const DZNM={zero:'x-int',yint:'y-int',max:'max',min:'min',isect:'POI',hole:'hole'};
-let TRC=null,TPEND=null,TPI=-1,NLAB=[],TANROW=null,XSCN='',YSCN='';const TRNM={infl:'Infl. Pt.',isect:'POI',zero:'x-int',yint:'y-int',max:'max',min:'min',end:'endpoint',hole:'hole'};
+let TRC=null,TPEND=null,TPI=-1,NLAB=[],TANROW=null,XSCN='',YSCN='',AXDRAW=()=>{};const TRNM={infl:'Infl. Pt.',isect:'POI',zero:'x-int',yint:'y-int',max:'max',min:'min',end:'endpoint',hole:'hole'};
 function trSnapPts(){return (A&&A.pts||[]).filter(p=>isFinite(p.y)&&!(p.kind==='infl'&&S.infl===false))}
 function trName(x,y){const m=trSnapPts().filter(q=>Math.abs(q.x-x)<1e-9&&Math.abs(q.y-y)<1e-7*(1+Math.abs(y)));const k=[...new Set(m.map(q=>TRNM[q.kind]).filter(Boolean))],ct=m.find(q=>q.ct);if(ct)k.push(ct.ct[0].toUpperCase()+ct.ct.slice(1));return k.length?k.join(' & ')+' ':''}
 function trHit(F,px,py,touch){const tol=touch?24:12;let bd=tol+1;for(let dx=-tol;dx<=tol;dx+=2){const y=F(ix(px+dx));if(!isFinite(y))continue;bd=Math.min(bd,Math.hypot(dx,Y(y)-py))}return bd<=tol}
@@ -1429,7 +1431,7 @@ function renderDesmos(){const pi=dzPi(),degA=S.unit==='deg'&&DZ.some((d,i)=>dzVi
   if(DTP&&dzVis(DTP.i)&&DZ[DTP.i].t==='fn'){const d=DZ[DTP.i],y=DTP.hole!=null?DTP.hole:d.F(DTP.x);if(isFinite(y)){const px=X(DTP.x),py=Y(y),c=S.dz[DTP.i].c,ho=DTP.hole!=null;
     ctx.fillStyle=ho?'#fff':c;ctx.strokeStyle=ho?c:'#fff';ctx.lineWidth=ho?3:2.5;ctx.beginPath();ctx.arc(px,py,7,0,7);ctx.fill();ctx.stroke();obs.push([px-7,py-7,14,14]);
     lab.push([DTP.snap?dzName(DTP.x,y)+PT(DTP.x,y):'('+dzDec(DTP.x)+', '+dzDec(y)+')',px,py,c])}}
-  for(const L of lab)dzLabel(L[0],L[1],L[2],L[3],obs);
+  AXDRAW();for(const L of lab)dzLabel(L[0],L[1],L[2],L[3],obs);
   $('note').textContent='Tap or drag along a curve to trace it · tap a grey dot for its coordinates · drag empty space to pan';
   let rows;const d=DZ[DSEL];
   if(d&&d.t==='fn'&&dzVis(DSEL)){const f=k=>DKP.filter(q=>q.kind===k).map(q=>PT(q.x,q.y)),L=a=>a.length?a.join(', '):'none';
