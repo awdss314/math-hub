@@ -88,6 +88,10 @@ body.lm .lmh,body.cm .lmh{display:none!important}
 .dzcc input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .dze{grid-column:2/-1;color:var(--red);font-size:13px}
 .dze:empty{display:none}
+.kp{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+.kp button{min-width:44px;min-height:40px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font-size:17px;cursor:pointer;font-family:"Space Grotesk",Inter,sans-serif}
+.kp button:hover{border-color:var(--co2)}
+.kp button:active{transform:translateY(1px)}
 .dzv{grid-column:2/-1;font-size:17px;color:var(--ink);padding:0 2px;line-height:1.5}
 .dzv:empty{display:none}
 </style>
@@ -173,6 +177,17 @@ body.lm .lmh,body.cm .lmh{display:none!important}
     <select class="in" id="lm_ex" aria-label="Examples"></select>
     <div id="dzList"></div>
     <div class="row"><button class="btn" id="dzAdd" type="button">+ Add expression</button><button class="btn" id="dzClr" type="button">Clear all</button></div>
+    <div class="kp" id="kp" aria-label="Math symbols">
+      <button type="button" data-k="θ" title="theta">θ</button><button type="button" data-k="π" title="pi">π</button>
+      <button type="button" data-k="sqrt(|)" title="Square root">√</button><button type="button" data-k="cbrt(|)" title="Cube root">∛</button><button type="button" data-k="root_3(|)" title="nth root: change the 3 to any index">ⁿ√</button>
+      <button type="button" data-k="|‸|" title="Absolute value">|x|</button><button type="button" data-k="^2" title="Squared">x²</button><button type="button" data-k="^(|)" title="Exponent">xⁿ</button>
+      <button type="button" data-k="(|)/()" title="Fraction">a/b</button><button type="button" data-k="(|)" title="Brackets">( )</button>
+      <button type="button" data-k="log(|)" title="Log base 10">log</button><button type="button" data-k="log_2(|)" title="Log with a base: change the 2">logₐ</button>
+      <button type="button" data-k="sin(|)">sin</button><button type="button" data-k="cos(|)">cos</button><button type="button" data-k="tan(|)">tan</button>
+      <button type="button" data-k="csc(|)">csc</button><button type="button" data-k="sec(|)">sec</button><button type="button" data-k="cot(|)">cot</button>
+      <button type="button" data-k="≤" title="Less than or equal">≤</button><button type="button" data-k="≥" title="Greater than or equal">≥</button>
+      <button type="button" data-k="{|}" title="Domain restriction, like {−2 < x < 3}">{ }</button>
+    </div>
     <p class="hint">Type anything: y = x^3 − 4x, y = (x + 1)/(x − 2), y = 3(2)^(x − 1), y = log_2(x + 3), y = 2sin(3(x − π/4)) + 1, f(x) = x^2 then y = f(x − 3), log(x) &lt; 3x − 2, sin(x) = 1/2, y &lt; x^2, x = 4, (2, 3), {−2 &lt; x &lt; 3}. The outlined expression gets the full analysis: tap a curve or a line to choose it.</p>
   </fieldset>
 
@@ -282,12 +297,12 @@ function fmtNum(v,ap){
   const q=recogX(v);if(q)return q;
   return (ap?'≈ ':'')+dec(v)}
 const RXC=new Map(),SUB=n=>String(n).split('').map(c=>'₀₁₂₃₄₅₆₇₈₉'[+c]).join('');
-function quadR(v){if(!(Math.abs(v)<1e6&&Math.abs(v)>1e-6))return null;
+function quadR(v){if(!(Math.abs(v)<1000&&Math.abs(v)>1e-6))return null;
     
     const v2=v*v;outer:for(let A=1;A<=24;A++)for(let B=-60;B<=60;B++){const C=-(A*v2+B*v),Cr=Math.round(C);if(Math.abs(C-Cr)>1e-9*(1+A*v2+Math.abs(B*v)))continue;
-      if(gcd(gcd(A,B),Cr)!==1)continue;const D=B*B-4*A*Cr;if(D<=0)continue;const sq=Math.round(Math.sqrt(D));if(sq*sq===D)continue;
+      if(Math.abs(Cr)>5000||gcd(gcd(A,B),Cr)!==1)continue;const D=B*B-4*A*Cr;if(D<=0||D>20000)continue;const sq=Math.round(Math.sqrt(D));if(sq*sq===D)continue;
       let k=1,m=D;for(let i=Math.floor(Math.sqrt(D));i>1;i--)if(D%(i*i)===0){k=i;m=D/(i*i);break}
-      const sg=v>-B/(2*A)?1:-1;if(Math.abs((-B+sg*k*Math.sqrt(m))/(2*A)-v)>1e-9*(1+Math.abs(v)))continue;return fmtSurd([-B,sg*k,m,2*A])}
+      const sg=v>-B/(2*A)?1:-1;if(Math.abs((-B+sg*k*Math.sqrt(m))/(2*A)-v)>1e-11*(1+Math.abs(v)))continue;return fmtSurd([-B,sg*k,m,2*A])}
   return null}
 function recogX(v){const key=v.toPrecision(15)+(PI_AXIS?'p':'');if(RXC.has(key))return RXC.get(key);let out=null;
   if(Math.abs(v)<1e6&&Math.abs(v)>1e-6){
@@ -443,9 +458,9 @@ function factStr(P,fp){P=trim(P);if(!fp.exact||P.length<2)return null;let prod=1
   return cs+parts.join('')}
 
 /* ---------- expression parser ---------- */
-const FN=['sin','cos','tan','csc','sec','cot','log','ln','sqrt','abs'];
+const FN=['sin','cos','tan','csc','sec','cot','log','ln','sqrt','abs','root','cbrt'];
 function tokenize(s){
-  s=s.replace(/^\s*(y|f\s*\(\s*x\s*\))\s*=/i,'').replace(/\s+/g,'').replace(/[−–—]/g,'-').replace(/[×·∙]/g,'*').replace(/÷/g,'/').replace(/π/g,'pi').replace(/√/g,'sqrt')
+  s=s.replace(/^\s*(y|f\s*\(\s*x\s*\))\s*=/i,'').replace(/\s+/g,'').replace(/[−–—]/g,'-').replace(/[×·∙]/g,'*').replace(/÷/g,'/').replace(/π/g,'pi').replace(/θ/g,'x').replace(/∛/g,'cbrt').replace(/√/g,'sqrt')
     .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g,m=>'^'+[...m].map(c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)).join('')).replace(/[₀₁₂₃₄₅₆₇₈₉]+/g,m=>'_'+[...m].map(c=>'₀₁₂₃₄₅₆₇₈₉'.indexOf(c)).join(''));
   if(!s)throw Error('Enter a function');
   const t=[];let i=0;
@@ -454,7 +469,7 @@ function tokenize(s){
     if(/[a-z]/i.test(c)){let j=i;while(j<s.length&&/[a-z]/i.test(s[j]))j++;let w=s.slice(i,j).toLowerCase();i=j;
       while(w){const f=FN.find(f=>w.startsWith(f));
         if(f){w=w.slice(f.length);let base=null;
-          if(f==='log'&&!w){let j2=i;if(s[j2]==='_')j2++;let j3=j2;while(j3<s.length&&/[0-9.]/.test(s[j3]))j3++;if(j3>j2&&(s[j3]==='('||s[i]==='_')){base=Number(s.slice(j2,j3));i=j3}}
+          if((f==='log'||f==='root')&&!w){let j2=i;if(s[j2]==='_')j2++;let j3=j2;while(j3<s.length&&/[0-9.]/.test(s[j3]))j3++;if(j3>j2&&(s[j3]==='('||s[i]==='_')){base=Number(s.slice(j2,j3));i=j3}}
           t.push({t:'f',f,base});continue}
         if(w.startsWith('pi')){t.push({t:'n',v:Math.PI});w=w.slice(2);continue}
         if(w[0]==='x'){t.push({t:'x'});w=w.slice(1);continue}
@@ -490,7 +505,7 @@ function compile(n,R){switch(n.o){
   case '^':{const a=compile(n.a,R),b=compile(n.b,R);return x=>rpow(a(x),b(x))}
   case 'f':{const a=compile(n.a,R),L=Math.log(n.base||10);
     const g={sin:u=>Math.sin(u*R),cos:u=>Math.cos(u*R),tan:u=>Math.tan(u*R),csc:u=>1/Math.sin(u*R),sec:u=>1/Math.cos(u*R),cot:u=>1/Math.tan(u*R),
-      log:u=>u>0?Math.log(u)/L:NaN,ln:u=>u>0?Math.log(u):NaN,sqrt:u=>u>=0?Math.sqrt(u):NaN,abs:Math.abs,asin:u=>Math.abs(u)<=1?Math.asin(u)/R:NaN,acos:u=>Math.abs(u)<=1?Math.acos(u)/R:NaN,atan:u=>Math.atan(u)/R,cbrt:Math.cbrt}[n.f];return x=>g(a(x))}}}
+      log:u=>u>0?Math.log(u)/L:NaN,ln:u=>u>0?Math.log(u):NaN,sqrt:u=>u>=0?Math.sqrt(u):NaN,abs:Math.abs,asin:u=>Math.abs(u)<=1?Math.asin(u)/R:NaN,acos:u=>Math.abs(u)<=1?Math.acos(u)/R:NaN,atan:u=>Math.atan(u)/R,cbrt:Math.cbrt,root:u=>{const k=n.base||2;if(Number.isInteger(k)&&k%2===1)return Math.sign(u)*Math.pow(Math.abs(u),1/k);return u>=0?Math.pow(u,1/k):NaN}}[n.f];return x=>g(a(x))}}}
 const hasX=n=>n.o==='x'||(n.a&&hasX(n.a))||(n.b&&hasX(n.b));
 const hasTrig=n=>(n.o==='f'&&['sin','cos','tan','csc','sec','cot'].includes(n.f))||(n.a&&hasTrig(n.a))||(n.b&&hasTrig(n.b));
 const NR={nr:1};
@@ -816,7 +831,7 @@ function mML(n){const P={'+':1,'-':1,'*':2,'/':2,neg:3,'^':4};const pr=m=>m.o===
     case 'neg':return '<mo>−</mo>'+w(n.a,3);
     case '^':{if(isN(n.b)&&Math.abs(n.b.v-0.5)<1e-12)return '<msqrt>'+mML(n.a)+'</msqrt>';return '<msup><mrow>'+w(n.a,5)+'</mrow><mrow>'+mML(n.b)+'</mrow></msup>'}
     case 'f':{const a=mML(n.a);
-      if(n.f==='sqrt')return '<msqrt>'+a+'</msqrt>';if(n.f==='cbrt')return '<mroot><mrow>'+a+'</mrow><mn>3</mn></mroot>';if(n.f==='abs')return '<mo>|</mo>'+a+'<mo>|</mo>';
+      if(n.f==='sqrt')return '<msqrt>'+a+'</msqrt>';if(n.f==='cbrt')return '<mroot><mrow>'+a+'</mrow><mn>3</mn></mroot>';if(n.f==='root')return '<mroot><mrow>'+a+'</mrow><mn>'+(n.base||2)+'</mn></mroot>';if(n.f==='abs')return '<mo>|</mo>'+a+'<mo>|</mo>';
       const inv={asin:'sin',acos:'cos',atan:'tan'}[n.f];if(inv)return '<msup><mi>'+inv+'</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup>'+par(a);
       if(n.f==='log'&&n.base&&n.base!==10)return '<msub><mi>log</mi>'+mNum(n.base)+'</msub>'+par(a);
       return '<mi>'+n.f+'</mi>'+(n.a.o==='f'&&n.a.f==='abs'?a:par(a))}}}
@@ -832,7 +847,7 @@ function pStr(n){const P={'+':1,'-':1,'*':2,'/':2,neg:3,'^':4};const pr=m=>P[m.o
     case '/':return w(n.a,3)+'/'+w(n.b,3);
     case 'neg':return MI+w(n.a,3);
     case '^':{const b=pStr(n.b);return w(n.a,5)+(isN(n.b)&&Number.isInteger(n.b.v)&&n.b.v>0?sup(n.b.v):'^('+b+')')}
-    case 'f':{const nm={asin:'sin⁻¹',acos:'cos⁻¹',atan:'tan⁻¹',sqrt:'√',cbrt:'∛',log:n.base&&n.base!==10?'log_'+fmtNum(n.base):'log'}[n.f]||n.f;return n.f==='abs'?'|'+pStr(n.a)+'|':nm+'('+pStr(n.a)+')'}}}
+    case 'f':{const nm={asin:'sin⁻¹',acos:'cos⁻¹',atan:'tan⁻¹',sqrt:'√',cbrt:'∛',root:'root_'+(n.base||2),log:n.base&&n.base!==10?'log_'+fmtNum(n.base):'log'}[n.f]||n.f;return n.f==='abs'?'|'+pStr(n.a)+'|':nm+'('+pStr(n.a)+')'}}}
 function numIneq(fNode,gNode,rel,r){const deg=S.unit==='deg',R=deg?Math.PI/180:1,f=compile(fNode,R),gF=compile(gNode,R),trig=hasTrig(fNode)||hasTrig(gNode);if(trig&&!deg)PI_AXIS=true;
   const hh=x=>{if(r&&(x<r.lo-1e-12||x>r.hi+1e-12))return NaN;const a=f(x),b=gF(x);return isFinite(a)&&isFinite(b)?a-b:NaN},fin=isFinite;
   const snapN=x=>{if(trig&&!deg){const q=frac(x/Math.PI,24);if(q&&Math.abs(q[0]/q[1]*Math.PI-x)<1e-7)return q[0]/q[1]*Math.PI}const q=frac(Math.round(x*1e7)/1e7,64);return q&&Math.abs(q[0]/q[1]-x)<1e-7?q[0]/q[1]:x};
@@ -1422,6 +1437,16 @@ $('dzList').addEventListener('input',e=>{const t=e.target;if(t.type==='color'){S
 $('dzList').addEventListener('change',e=>{if(e.target.type==='color'){DPAL=-1;dzRows()}});
 $('dzList').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('dzi')){e.preventDefault();clearTimeout(dzT);dzBuild();dzAdd(+e.target.dataset.i+1,true)}});
 $('dzList').addEventListener('focusin',e=>{if(e.target.classList.contains('dzi')){const i=+e.target.dataset.i;if(i!==DSEL){dzSel(i);dzRefresh()}}});
+let KPI=null,KPS=0,KPE=0;
+$('dzList').addEventListener('focusout',e=>{if(e.target.classList.contains('dzi')){KPI=+e.target.dataset.i;KPS=e.target.selectionStart;KPE=e.target.selectionEnd}});
+$('kp').addEventListener('pointerdown',e=>{if(e.target.closest('button'))e.preventDefault()});
+$('kp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;let el=document.activeElement;
+  if(!el||!el.classList||!el.classList.contains('dzi')){el=document.querySelector('.dzi[data-i="'+(KPI!=null?KPI:(DSEL>=0?DSEL:0))+'"]');if(!el)return;el.focus();if(KPI!=null)el.setSelectionRange(KPS,KPE)}
+  const k=b.dataset.k,st=el.selectionStart,en=el.selectionEnd,v=el.value,sel=v.slice(st,en);
+  let ins=k,cur;const mk=k.indexOf('|')>=0&&k!=='|‸|'?'|':k==='|‸|'?'‸':null;
+  if(k==='|‸|'){ins='||';cur=1;if(sel){ins='|'+sel+'|';cur=ins.length}}
+  else if(mk){const p=k.indexOf('|');ins=k.slice(0,p)+sel+k.slice(p+1);cur=sel?ins.length:p}else cur=ins.length;
+  el.value=v.slice(0,st)+ins+v.slice(en);el.setSelectionRange(st+cur,st+cur);el.dispatchEvent(new Event('input',{bubbles:true}))});
 $('dzAdd').onclick=()=>dzAdd(S.dz.length,true);
 $('dzClr').onclick=()=>{if(!confirm('Delete every expression?'))return;S.dz=[{s:'',c:DZC[0],on:true}];DSEL=-1;DTP=null;DPAL=-1;dzRows();save();dzRefresh()};
 dzBuild();dzRows();
