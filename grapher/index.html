@@ -36,7 +36,7 @@ button,input,select{font:inherit;color:inherit}
 .btn.on{background:var(--co);border-color:var(--co);color:#fff}
 @media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.ctrl{grid-column:1!important;grid-row:auto!important}}
 </style>
-<header class="strip"><h1>Bossé Function Grapher</h1><p>Polynomial, rational, exponential, logarithmic, trigonometric and combined functions. Every key point, asymptote and hole is labelled.</p></header>
+<header class="strip"><h1>Bossé Function Grapher</h1><p>Type any functions, equations or inequalities. Every key point, asymptote and hole is labelled.</p></header>
 <main class="wrap">
 <section class="plot card">
   <div class="fig" id="fig"><canvas id="cv" aria-label="Graph of the function"></canvas></div>
@@ -68,6 +68,7 @@ button,input,select{font:inherit;color:inherit}
 fieldset{border:0;padding:0;margin:0;display:grid;gap:10px}
 [hidden]{display:none!important}
 body.dz .nd{display:none!important}
+body.lm .lmh{display:none!important}
 .dzr{display:grid;grid-template-columns:38px 1fr 38px 38px;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
 .dzr .dzi{font-family:"Space Grotesk",Inter,sans-serif;font-size:17px}
 .dzr.sel .dzi{border-color:var(--co2);box-shadow:0 0 0 1px var(--co2)}
@@ -84,7 +85,7 @@ body.dz .nd{display:none!important}
 .dze:empty{display:none}
 </style>
 <aside class="ctrl card" aria-label="Function controls">
-  <div><span class="lab">Function family</span>
+  <div class="lmh"><span class="lab">Function family</span>
   <div class="tabs" role="tablist" id="tabs">
     <button class="btn" data-t="poly">Polynomial / Rational</button>
     <button class="btn" data-t="exp">Exponential</button>
@@ -92,7 +93,6 @@ body.dz .nd{display:none!important}
     <button class="btn" data-t="trig">Trig</button>
     <button class="btn" data-t="comb">Combined</button>
     <button class="btn" data-t="compo">f(g(x))</button>
-    <button class="btn" data-t="desmos">Desmos</button>
   </div></div>
 
   <fieldset id="p_poly">
@@ -162,12 +162,12 @@ body.dz .nd{display:none!important}
   <fieldset id="p_desmos">
     <div id="dzList"></div>
     <div class="row"><button class="btn" id="dzAdd" type="button">+ Add expression</button><button class="btn" id="dzClr" type="button">Clear all</button></div>
-    <p class="hint">Type y = 2x + 1, f(x) = x^2 (then use f(x − 3)), x = 4, y &lt; x^2 − 1, a point (2, 3), or add a restriction like {−2 &lt; x &lt; 3}. Press Enter for a new line. Tap the numbered circle to show or hide an expression and the colour button to change its colour.</p>
+    <p class="hint">Type anything: y = x^3 − 4x, y = (x + 1)/(x − 2), y = 3(2)^(x − 1), y = log_2(x + 3), y = 2sin(3(x − π/4)) + 1, f(x) = x^2 then y = f(x − 3), log(x) &lt; 3x − 2, sin(x) = 1/2, y &lt; x^2, x = 4, (2, 3), {−2 &lt; x &lt; 3}. The outlined expression gets the full analysis: tap a curve or a line to choose it. <a href="https://awdss314.github.io/math-hub/grapher/classic/">Classic grapher</a></p>
   </fieldset>
 
   <div id="ineqBox"><span class="lab">Inequality (optional)</span>
     <div class="row"><span>f(x)</span><select class="in" id="rel" style="flex:0 0 6.5em" aria-label="Relation"><option value="">graph only</option><option value="<">&lt;</option><option value="≤">≤</option><option value=">">&gt;</option><option value="≥">≥</option><option value="=">=</option></select><input class="in" id="poly_g" style="flex:1" aria-label="Right side g(x)" placeholder="0" autocomplete="off" spellcheck="false"></div></div>
-  <div class="eq nd" id="eq"></div>
+  <div class="eq nd lmh" id="eq"></div>
   <div class="err" id="err" role="alert"></div>
 
   <div id="unitBox"><span class="lab">Angle units</span>
@@ -176,7 +176,7 @@ body.dz .nd{display:none!important}
   <div class="nd"><label class="chk"><input type="checkbox" id="restrict"> Restrict the domain</label>
     <div class="row" id="domRow"><input class="in" id="dom_lo" style="flex:1" aria-label="Domain start"> <span>to</span> <input class="in" id="dom_hi" style="flex:1" aria-label="Domain end"></div></div>
 
-  <div class="nd"><label class="chk"><input type="checkbox" id="isx"> Find the point(s) of intersection</label>
+  <div class="nd lmh"><label class="chk"><input type="checkbox" id="isx"> Find the point(s) of intersection</label>
     <div id="isxRow"><div class="row"><span>g(x) =</span><input class="in" id="isx_g" style="flex:1" aria-label="g(x), the function to intersect with" autocomplete="off" spellcheck="false"></div>
     <p class="hint">Solves f(x) = g(x). Exact for polynomial and rational functions; otherwise found numerically in the visible window.</p></div></div>
 
@@ -993,10 +993,11 @@ function save(){try{const v={};IDS.forEach(i=>v[i]=$(i).value);localStorage.setI
 for(const k of ['poly','comb']){$(k+'_ex').innerHTML=EX[k].map(([t,v])=>'<option value="'+esc(v)+'">'+esc(t)+'</option>').join('');
   $(k+'_ex').addEventListener('change',e=>{const v=e.target.value;if(v){if(v.startsWith('INEQ:')){const [f,r,g]=v.slice(5).split('|');$(k+'_e').value=f;$('rel').value=r;$('poly_g').value=g}else{$(k+'_e').value=v;if(k==='poly')$('rel').value=''}compute(true)}e.target.selectedIndex=0})}
 
-function restr(){if(!S.restrict)return null;const lo=cval($('dom_lo').value,'Domain start'),hi=cval($('dom_hi').value,'Domain end');if(!(lo<hi))throw Error('The domain start must be less than the end');return {lo,hi}}
+function restr(){if(S.list&&LMR)return LMR;if(!S.restrict)return null;const lo=cval($('dom_lo').value,'Domain start'),hi=cval($('dom_hi').value,'Domain end');if(!(lo<hi))throw Error('The domain start must be less than the end');return {lo,hi}}
 let B=null,A=null,lastRows='',lastCalc='';
 let BASE={};
-function makeBase(){if(S.tab==='desmos'){dzBuild();const pi=dzPi();return ()=>({F:()=>NaN,vas:[],has:[],holes:[],pts:[],rows:[],pi,fit:pi?{x0:-2*Math.PI,x1:2*Math.PI,y0:-4,y1:4}:{x0:-10,x1:10,y0:-7,y1:7}})}
+function makeBase(){if(S.list)return lmBase();return makeBase0()}
+function makeBase0(){if(S.tab==='desmos'){dzBuild();const pi=dzPi();return ()=>({F:()=>NaN,vas:[],has:[],holes:[],pts:[],rows:[],pi,fit:pi?{x0:-2*Math.PI,x1:2*Math.PI,y0:-4,y1:4}:{x0:-10,x1:10,y0:-7,y1:7}})}
   const r=restr();PI_AXIS=false;BASE={r};
   if(S.tab==='compo'){const clean=t=>t.replace(/^\s*(y|[fg]\s*\(\s*x\s*\))\s*=/i,'').trim(),fs=clean($('compo_f').value),gs=clean($('compo_g').value);if(!fs||!gs)throw Error('Enter both f(x) and g(x)');
     let fN,gN;try{fN=parse(fs)}catch(e){throw Error('f(x): '+e.message)}try{gN=parse(gs)}catch(e){throw Error('g(x): '+e.message)}
@@ -1060,7 +1061,9 @@ function compute(refit){TRC=null;let b=null,msg='';EXR.clear();try{b=makeBuilder
   save();render()}
 let PCOL=new Map();const PAL=['#c2410c','#15803d','#7e22ce','#be185d','#0e7490','#a16207','#4338ca','#047857','#9f1239'];
 const hashCol=(x,y)=>{const h=Math.abs(Math.sin(Math.round(x*1e5)*12.9898+Math.round(y*1e5)*78.233)*43758.5453);return PAL[Math.floor((h-Math.floor(h))*PAL.length)]};
-function syncUI(){document.querySelectorAll('#tabs .btn').forEach(b=>b.classList.toggle('on',b.dataset.t===S.tab));
+function syncUI(){if(S.list){document.body.classList.add('lm');document.body.classList.remove('dz');['poly','exp','log','trig','comb','compo'].forEach(t=>$('p_'+t).hidden=true);$('p_desmos').hidden=false;$('ineqBox').hidden=true;
+    $('unitBox').hidden=!S.dz.some(r=>/sin|cos|tan|csc|sec|cot/i.test(r.s));document.querySelectorAll('[data-u]').forEach(b=>b.classList.toggle('on',b.dataset.u===S.unit));$('domRow').hidden=!S.restrict;$('hideFBox').hidden=!S.inv;document.querySelectorAll('[data-l]').forEach(b=>b.classList.toggle('on',(b.dataset.l==='dec')===!!S.lblDec));$('dataBox').hidden=!S.data;$('tovBox').hidden=!S.tov;return}
+  document.querySelectorAll('#tabs .btn').forEach(b=>b.classList.toggle('on',b.dataset.t===S.tab));
   ['poly','exp','log','trig','comb','compo','desmos'].forEach(t=>$('p_'+t).hidden=t!==S.tab);document.body.classList.toggle('dz',S.tab==='desmos');$('cOut').value=S.couter||'f';$('cIn').value=S.cinner||'g';$('cshow').checked=!!S.cshow;
   document.querySelectorAll('#tfn .btn').forEach(b=>b.classList.toggle('on',b.dataset.f===S.fn));
   document.querySelectorAll('[data-u]').forEach(b=>b.classList.toggle('on',b.dataset.u===S.unit));
@@ -1068,7 +1071,7 @@ function syncUI(){document.querySelectorAll('#tabs .btn').forEach(b=>b.classList
 $('tabs').addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(!t)return;S.tab=t.dataset.t;syncUI();compute(true)});
 $('tfn').addEventListener('click',e=>{const t=e.target.closest('[data-f]');if(!t)return;S.fn=t.dataset.f;syncUI();compute(true)});
 $('unitBox').addEventListener('click',e=>{const t=e.target.closest('[data-u]');if(!t||t.dataset.u===S.unit)return;const toDeg=t.dataset.u==='deg';
-  const ids=S.tab==='trig'?['t_d','dom_lo','dom_hi']:['dom_lo','dom_hi'];
+  const ids=S.tab==='trig'&&!S.list?['t_d','dom_lo','dom_hi']:['dom_lo','dom_hi'];
   for(const id of ids){try{const v=cval($(id).value,'');const nv=toDeg?v*180/Math.PI:v*Math.PI/180;$(id).value=toDeg?fmtNum(nv).replace(MI,'-'):(fmtPi(nv)||String(Math.round(nv*1e4)/1e4)).replace(MI,'-')}catch(err){}}
   S.unit=t.dataset.u;syncUI();compute(true)});
 let tmr;IDS.forEach(i=>$(i).addEventListener(i==='rel'?'change':'input',()=>{if(i.startsWith('tv')){save();req();return}clearTimeout(tmr);tmr=setTimeout(()=>compute(!i.startsWith('dom')||true),250)}));
@@ -1177,14 +1180,14 @@ function drawGrid(A,yl){
   for(let y=Math.ceil(iy(H)/sy)*sy;y<=iy(0);y+=sy){if(Math.abs(y)<sy/2)continue;const t=tickLab(y,sy,false);halo(t,ay-5,Y(y)+4,'#5a6378','right');tb(t,ay-5,Y(y)+4,'right')}
   halo('0',ay-5,ax+13,'#5a6378','right');ctx.font='italic 700 16px Inter,system-ui,sans-serif';halo('x',W-10,ax-7,'#10162b','right');halo(yl,Math.min(ay+8,W-42),18,'#10162b','left');ctx.font='11px Inter,system-ui,sans-serif';obs.push([W-24,ax-23,18,19],[Math.min(ay+6,W-44),2,42,21]);
   return obs}
-function render(){if(S.tab==='desmos'){renderDesmos();return}if(!B)return;const win={x0:ix(0),x1:ix(W)};try{A=B(win)}catch(e){$('err').textContent=e.message;return}
+function render(){if(S.tab==='desmos'||(S.list&&LMAIN<0)){renderDesmos();return}if(!B)return;const win={x0:ix(0),x1:ix(W)};try{A=B(win)}catch(e){$('err').textContent=e.message;return}
   const TV=A,DP=S.data?dataPts():[],RG=S.data?regress(DP):{},RT=S.data?regText(RG,DP.length):[];
   if(S.data&&!S.dataF)A={...A,F:()=>NaN,vas:[],has:[],obl:null,holes:[],pts:[],guides:[],ineq:null,isxG:null,pi:false,degAxis:false,rows:[]};
   const AI=A;if(S.inv&&S.hideF&&!(S.data&&!S.dataF))A={...A,F:()=>NaN,vas:[],has:[],obl:null,holes:[],pts:[],guides:[],ineq:null};
   if(S.data){const rr=RT.map(o=>[o.rowLab,o.eq?'<b>'+o.eq+'</b>'+o.stats.map(([k,v])=>' &nbsp; '+k+' = '+v).join(''):'not available ('+dataNeed(o.rowLab)+')']);A={...A,rows:[['Data',DP.length+' point'+(DP.length===1?'':'s')+' plotted'],...rr,...A.rows]};
     $('regOut').innerHTML=RT.map(o=>'<div class="reg" style="--c:'+o.c+'">'+(o.eq?'<b>'+o.eq+'</b>'+o.stats.map(([k,v])=>'<span>'+k+' = '+v+'</span>').join(''):'<span>'+o.rowLab+' '+dataNeed(o.rowLab)+'</span>')+'</div>').join('')}
-  const obs=drawGrid(A,S.data&&!S.dataF?'y':'f(x)');
-  const labels=[],RED='#d62828',BLUE='#1240e0',INK='#10162b';
+  const obs=drawGrid(A,S.list?'y':S.data&&!S.dataF?'y':'f(x)');if(S.list)lmDrawExtras(obs);
+  const labels=[],RED='#d62828',BLUE=lmCol(),INK='#10162b';
   for(const g of (A.guides||[])){if(g.F)curve(g.F,{col:g.col||'#9aa3ba',lw:g.col?2:1.5,dash:g.col?[8,6]:[5,5],arrows:!!g.col});else if(g.y!==undefined){ctx.strokeStyle='#9aa3ba';ctx.lineWidth=1.5;ctx.setLineDash([5,5]);ctx.beginPath();ctx.moveTo(0,Y(g.y));ctx.lineTo(W,Y(g.y));ctx.stroke();ctx.setLineDash([]);if(g.y!==0)labels.push({t:'Midline y = '+fxL(g.y),k:'ha',y:Y(g.y),col:'#5a6378',p:5,key:'g'+g.y.toFixed(6),as:1});HITS.push({t:'h',Y:Y(g.y),key:'g'+g.y.toFixed(6)})}}
   ctx.lineWidth=2.6;ctx.strokeStyle=RED;ctx.setLineDash([9,6]);
   for(const v of A.vas){const p=X(v);if(p<-2||p>W+2)continue;ctx.beginPath();ctx.moveTo(p,0);ctx.lineTo(p,H);ctx.stroke();labels.push({t:'V.A. x = '+fxL(v),k:'va',x:p,col:RED,p:0,key:'va'+v.toFixed(6),as:1});HITS.push({t:'v',X:p,key:'va'+v.toFixed(6)})}
@@ -1246,6 +1249,7 @@ function render(){if(S.tab==='desmos'){renderDesmos();return}if(!B)return;const 
     const bl=pos[1]+pos[3]/2+SZ*0.36+(hasF?2:hasR?1:0);
     if(tag){ctx.fillStyle='#fff';ctx.strokeStyle=L.col;ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect?ctx.roundRect(pos[0],pos[1],pos[2],pos[3],5):ctx.rect(pos[0],pos[1],pos[2],pos[3]);ctx.fill();ctx.stroke();mDraw(IT,pos[0]+6,bl,SZ,L.col,WT)}
     else{{const nx=Math.max(pos[0],Math.min(L.x,pos[0]+pos[2])),ny=Math.max(pos[1],Math.min(L.y,pos[1]+pos[3]));if(Math.hypot(nx-L.x,ny-L.y)>11){ctx.strokeStyle=L.col;ctx.lineWidth=1.3;ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(L.x,L.y);ctx.lineTo(nx,ny);ctx.stroke()}}ctx.fillStyle='rgba(255,255,255,0.88)';ctx.fillRect(pos[0],pos[1],pos[2],pos[3]);mDraw(IT,pos[0]+3,bl,SZ,L.col,WT)}}
+  if(S.list)for(const L of XLAB)dzLabel(L[0],L[1],L[2],L[3],obs);
   {const tt=trText();if(tt){const px=X(TRC.x),py=Y(tt.y);if(px>=-8&&px<=W+8&&py>=-8&&py<=H+8){ctx.fillStyle=tt.hole?'#fff':BLUE;ctx.strokeStyle=tt.hole?BLUE:'#fff';ctx.lineWidth=tt.hole?3:2.5;ctx.beginPath();ctx.arc(px,py,7,0,7);ctx.fill();ctx.stroke();obs.push([px-7,py-7,14,14]);dzLabel(tt.t,px,py,BLUE,obs)}}}
   $('note').textContent=hidden?hidden+' label'+(hidden>1?'s':'')+' hidden to avoid overlap. Zoom in, or tap a dot to show its label.':'Tap a dot or asymptote to show its label · drag to pan · pinch to zoom';
   {const on=S.calc&&!(S.data&&!S.dataF);$('calcCard').hidden=!on;if(on){const h=A.calc||'<p>Not available for this function.</p>';if(h!==lastCalc){$('calcOut').innerHTML=mathHTML(h);lastCalc=h}}}
@@ -1259,8 +1263,9 @@ function render(){if(S.tab==='desmos'){renderDesmos();return}if(!B)return;const 
   const html=A.rows.map(([k,v])=>'<tr><td>'+esc(k)+'</td><td>'+mathHTML(String(v).replace(/= ≈ /g,'≈ '))+'</td></tr>').join('');if(html!==lastRows){$('feat').innerHTML=html;lastRows=html}
   const e=(S.data&&!S.dataF)?['','Data list &amp; regression']:TV.rows[0];$('eq').innerHTML=e?mathHTML(e[1]):''}
 /* ---------- Desmos tab: many expressions, show/hide, colours, trace ---------- */
-const DZC=['#c74440','#2d70b3','#388c46','#6042a6','#fa7e19','#000000'];
+const DZC=['#2d70b3','#6042a6','#fa7e19','#388c46','#c74440','#000000'];
 if(!Array.isArray(S.dz)||!S.dz.length)S.dz=[{s:'y = x^2 - 4',c:DZC[0],on:true},{s:'y = 2x + 1',c:DZC[1],on:true}];
+if(S.dz[0]&&S.dz[0].c==='#c74440'&&S.dz[0].s==='y = x^2 - 4'){S.dz[0].c=DZC[0];if(S.dz[1]&&S.dz[1].c==='#2d70b3')S.dz[1].c=DZC[1]}
 let DZ=[],DSEL=-1,DTP=null,DTR=null,DKP=[],DPAL=-1,dzT=0;
 const DZREL='=<>≤≥',DZFLIP={'<':'>','>':'<','≤':'≥','≥':'≤','=':'='};
 function dzTop(s,chars){let d=0;for(let i=0;i<s.length;i++){const c=s[i];if('([{'.includes(c))d++;else if(')]}'.includes(c))d--;else if(!d&&chars.includes(c))return i}return -1}
@@ -1288,13 +1293,17 @@ function dzParse(raw,defs){const Rr=S.unit==='deg'?Math.PI/180:1;let s=raw.repla
   const k=dzTop(s,DZREL);let rel='=',L='y',Rt=s;
   if(k>=0){rel=s[k];L=s.slice(0,k).trim();Rt=s.slice(k+1).trim();if(dzTop(Rt,DZREL)>=0)throw Error('Use only one = or inequality sign')}
   const Ln=L.replace(/\s+/g,'').toLowerCase(),Rn=Rt.replace(/\s+/g,'').toLowerCase(),dm=Ln.match(/^([a-df-wz])\(x\)$/);
-  const fn=(e,r2,name)=>{if(!e.trim())throw Error('Type the right side');const node=parse(dzExpand(e,defs)),F0=compile(node,Rr),F=dom?x=>(x<dom.lo-1e-12||x>dom.hi+1e-12)?NaN:F0(x):F0;return {t:'fn',node,F,rel:r2,dom,name,trig:hasTrig(node),src:e}};
+  const msk=F0=>dom?x=>(x<dom.lo-1e-12||x>dom.hi+1e-12)?NaN:F0(x):F0;
+  const fn=(e,r2,name)=>{if(!e.trim())throw Error('Type the right side');const srcE=dzExpand(e,defs),node=parse(srcE),F=msk(compile(node,Rr));return {t:'fn',node,F,rel:r2,dom,name,trig:hasTrig(node),src:e,srcE}};
   if(Ln==='y')return fn(Rt,rel);
   if(dm){if(rel!=='=')throw Error('Define a function with =, like f(x) = x^2');return fn(Rt,'=',dm[1])}
   if(Rn==='y')return fn(L,DZFLIP[rel]);
-  if(Ln==='x')return {t:'vl',v:dzNum(Rt,defs,Rr),rel};
-  if(Rn==='x')return {t:'vl',v:dzNum(L,defs,Rr),rel:DZFLIP[rel]};
-  throw Error('Use y = …, x = …, f(x) = …, an inequality like y < x^2, or a point (a, b)')}
+  const nx=t=>{try{return hasX(parse(dzExpand(t,defs)))}catch(e){return true}};
+  if(Ln==='x'&&!nx(Rt))return {t:'vl',v:dzNum(Rt,defs,Rr),rel};
+  if(Rn==='x'&&!nx(L))return {t:'vl',v:dzNum(L,defs,Rr),rel:DZFLIP[rel]};
+  if(!L.trim()||!Rt.trim())throw Error('Type both sides');
+  const ls=dzExpand(L,defs),rs=dzExpand(Rt,defs),lN=parse(ls),rN=parse(rs);
+  return {t:'eqn',node:lN,F:msk(compile(lN,Rr)),gF:msk(compile(rN,Rr)),rel,dom,trig:hasTrig(lN)||hasTrig(rN),lsrc:ls,rsrc:rs,src:ls}}
 function dzBuild(){const defs={};
   S.dz.forEach(r=>{const m=r.s.match(/^\s*([a-df-wz])\s*\(\s*x\s*\)\s*=(.*)$/i);if(m)defs[m[1].toLowerCase()]=m[2].replace(/\{[^{}]*\}\s*$/,'').trim()});
   DZ=S.dz.map((r,i)=>{try{return {...dzParse(r.s,defs),ok:true,i}}catch(e){return {ok:false,err:e.message||'Check this expression',i}}})}
@@ -1349,11 +1358,11 @@ function renderDesmos(){const pi=dzPi(),degA=S.unit==='deg'&&DZ.some((d,i)=>dzVi
   if(d&&d.t==='fn'&&dzVis(DSEL)){const f=k=>DKP.filter(q=>q.kind===k).map(q=>PT(q.x,q.y)),L=a=>a.length?a.join(', '):'none';
     rows=[['Selected','<span style="color:'+S.dz[DSEL].c+';font-weight:600">'+esc(S.dz[DSEL].s)+'</span>'],['Zeros (in view)',L(f('zero'))],['y-intercept',L(f('yint'))],['Local maximum (in view)',L(f('max'))],['Local minimum (in view)',L(f('min'))],['Intersections (in view)',L(f('isect'))]];
     if(DTP&&DTP.i===DSEL){const y=DTP.hole!=null?DTP.hole:d.F(DTP.x);if(isFinite(y))rows.splice(1,0,['Trace',DTP.snap?dzName(DTP.x,y)+PT(DTP.x,y):'('+dzDec(DTP.x)+', '+dzDec(y)+')'])}}
-  else rows=[['How to use','Tap a curve to select it. Its zeros, maximum and minimum points, y-intercept and intersections appear as grey dots: tap one for its coordinates. Drag along the curve to trace it.']];
+  else rows=S.list?[['How to use','Type a function such as y = x^2 − 4 in the list. The outlined expression gets the full analysis here.']]:[['How to use','Tap a curve to select it. Its zeros, maximum and minimum points, y-intercept and intersections appear as grey dots: tap one for its coordinates. Drag along the curve to trace it.']];
   const html=rows.map(([k,v])=>'<tr><td>'+esc(k)+'</td><td>'+mathHTML(v)+'</td></tr>').join('');if(html!==lastRows){$('feat').innerHTML=html;lastRows=html}
   $('calcCard').hidden=true}
 function dzHitCurve(px,py,touch){const tol=touch?24:12;let best=-1,bd=tol;
-  DZ.forEach((d,i)=>{if(!dzVis(i)||d.t!=='fn')return;for(let dx=-tol;dx<=tol;dx+=2){const y=d.F(ix(px+dx));if(!isFinite(y))continue;const dd=Math.hypot(dx,Y(y)-py);if(dd<=bd){bd=dd;best=i}}});return best}
+  DZ.forEach((d,i)=>{if(!dzVis(i)||(d.t!=='fn'&&d.t!=='eqn'))return;for(let dx=-tol;dx<=tol;dx+=2){const y=d.F(ix(px+dx));if(!isFinite(y))continue;const dd=Math.hypot(dx,Y(y)-py);if(dd<=bd){bd=dd;best=i}}});return best}
 function dzTrace(i,px){const d=DZ[i];let x=ix(px);if(d.dom)x=Math.max(d.dom.lo,Math.min(d.dom.hi,x));let snap=false;
   let hole=null;if(i===DSEL)for(const q of DKP)if(Math.abs(X(q.x)-px)<9){x=q.x;snap=true;if(q.kind==='hole')hole=q.y;break}DTP={i,x,snap,hole}}
 function dzRows(){const el=$('dzList');
@@ -1364,21 +1373,76 @@ function dzRows(){const el=$('dzList');
     '<div class="dze"></div></div>').join('');dzErrs()}
 function dzErrs(){document.querySelectorAll('#dzList .dzr').forEach(r=>{const d=DZ[+r.dataset.i];r.querySelector('.dze').textContent=d&&!d.ok?d.err:''})}
 function dzSel(i){DSEL=i;document.querySelectorAll('#dzList .dzr').forEach(r=>r.classList.toggle('sel',+r.dataset.i===i))}
-function dzAdd(at,focus){S.dz.splice(at,0,{s:'',c:DZC[S.dz.length%DZC.length],on:true});if(DSEL>=at)DSEL++;if(DTP&&DTP.i>=at)DTP.i++;dzBuild();dzRows();save();req();if(focus){const el=document.querySelector('.dzi[data-i="'+at+'"]');if(el)el.focus()}}
+const dzRefresh=rf=>{if(S.list)compute(!!rf);else{dzBuild();req()}};
+const syncUnit=()=>{$('unitBox').hidden=!S.dz.some(r=>/sin|cos|tan|csc|sec|cot/i.test(r.s))};
+function dzAdd(at,focus){S.dz.splice(at,0,{s:'',c:DZC[S.dz.length%DZC.length],on:true});if(DSEL>=at)DSEL++;if(DTP&&DTP.i>=at)DTP.i++;dzRows();save();dzRefresh();if(focus){const el=document.querySelector('.dzi[data-i="'+at+'"]');if(el)el.focus()}}
 $('dzList').addEventListener('click',e=>{const row=e.target.closest('.dzr');if(!row)return;const i=+row.dataset.i,b=e.target.closest('[data-a],[data-col]');if(!b)return;
   if(b.dataset.col){S.dz[i].c=b.dataset.col;DPAL=-1}
   else if(b.dataset.a==='tog')S.dz[i].on=!S.dz[i].on;
   else if(b.dataset.a==='pal')DPAL=DPAL===i?-1:i;
   else if(b.dataset.a==='del'){S.dz.splice(i,1);if(DSEL===i)DSEL=-1;else if(DSEL>i)DSEL--;if(DTP&&DTP.i===i)DTP=null;else if(DTP&&DTP.i>i)DTP.i--;DPAL=-1;if(!S.dz.length)S.dz.push({s:'',c:DZC[0],on:true});dzBuild()}
-  dzRows();save();req()});
+  dzRows();save();dzRefresh()});
 $('dzList').addEventListener('input',e=>{const t=e.target;if(t.type==='color'){S.dz[+t.dataset.i].c=t.value;const row=t.closest('.dzr');row.querySelector('.dzc').style.setProperty('--c',t.value);row.querySelector('.dzs').style.background=t.value;save();req();return}
-  if(!t.classList.contains('dzi'))return;const i=+t.dataset.i;S.dz[i].s=t.value;clearTimeout(dzT);dzT=setTimeout(()=>{dzBuild();dzErrs();save();req()},180)});
+  if(!t.classList.contains('dzi'))return;const i=+t.dataset.i;S.dz[i].s=t.value;clearTimeout(dzT);dzT=setTimeout(()=>{dzRefresh(i===LMAIN||LMAIN<0);dzErrs();save();if(S.list)syncUnit()},180)});
 $('dzList').addEventListener('change',e=>{if(e.target.type==='color'){DPAL=-1;dzRows()}});
 $('dzList').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('dzi')){e.preventDefault();clearTimeout(dzT);dzBuild();dzAdd(+e.target.dataset.i+1,true)}});
-$('dzList').addEventListener('focusin',e=>{if(e.target.classList.contains('dzi')){const i=+e.target.dataset.i;if(i!==DSEL){dzSel(i);req()}}});
+$('dzList').addEventListener('focusin',e=>{if(e.target.classList.contains('dzi')){const i=+e.target.dataset.i;if(i!==DSEL){dzSel(i);dzRefresh()}}});
 $('dzAdd').onclick=()=>dzAdd(S.dz.length,true);
-$('dzClr').onclick=()=>{if(!confirm('Delete every expression?'))return;S.dz=[{s:'',c:DZC[0],on:true}];DSEL=-1;DTP=null;DPAL=-1;dzBuild();dzRows();save();req()};
+$('dzClr').onclick=()=>{if(!confirm('Delete every expression?'))return;S.dz=[{s:'',c:DZC[0],on:true}];DSEL=-1;DTP=null;DPAL=-1;dzRows();save();dzRefresh()};
 dzBuild();dzRows();
+/* ---------- List mode: one expression list, full analysis of the selected expression ---------- */
+S.list=true;let LMAIN=-1,LMR=null,XLAB=[];
+const lmNum=v=>{if(!isFinite(v))throw Error('A value is not a number');if(v===Math.E)return 'e';const f=frac(v,1000);if(f&&Math.abs(f[0]/f[1]-v)<1e-12)return f[1]===1?String(f[0]):f[0]+'/'+f[1];
+  const p=frac(v/Math.PI,24);if(p&&Math.abs(p[0]/p[1]*Math.PI-v)<1e-12)return (p[0]<0?'-':'')+(Math.abs(p[0])===1?'':Math.abs(p[0]))+'π'+(p[1]===1?'':'/'+p[1]);return String(v)};
+function lmLin(n){if(!hasX(n))return null;let q;try{q=toRat(n)}catch(e){return null}if(dg(q.d)>0||dg(q.n)!==1)return null;return {k:q.n[1]/q.d[0],m:q.n[0]/q.d[0]}}
+function lmFam(node){const cv=n=>compile(n,1)(0);let c=0,core=node,a=1;
+  if(core.o==='+'){if(!hasX(core.b)){c=cv(core.b);core=core.a}else if(!hasX(core.a)){c=cv(core.a);core=core.b}}
+  else if(core.o==='-'&&!hasX(core.b)){c=-cv(core.b);core=core.a}
+  else if(core.o==='-'&&!hasX(core.a)){c=cv(core.a);core={o:'neg',a:core.b}}
+  for(let g=0;g<6;g++){if(core.o==='neg'){a=-a;core=core.a;continue}
+    if(core.o==='*'){if(!hasX(core.a)){a*=cv(core.a);core=core.b;continue}if(!hasX(core.b)){a*=cv(core.b);core=core.a;continue}}
+    if(core.o==='/'&&!hasX(core.b)){a/=cv(core.b);core=core.a;continue}break}
+  if(!isFinite(a)||!isFinite(c)||a===0)return null;
+  if(core.o==='^'&&!hasX(core.a)&&hasX(core.b)){const b=cv(core.a),L=lmLin(core.b);if(L&&L.k&&b>0&&b!==1&&isFinite(b))return {fam:'exp',a,b,k:L.k,d:-L.m/L.k,c}}
+  if(core.o==='f'&&core.f==='log'){const L=lmLin(core.a);if(L&&L.k)return {fam:'log',a,b:core.base||10,k:L.k,d:-L.m/L.k,c}}
+  if(core.o==='f'&&['sin','cos','tan','csc','sec','cot'].includes(core.f)){const L=lmLin(core.a);if(L&&L.k)return {fam:'trig',fn:core.f,a,k:L.k,d:-L.m/L.k,c}}
+  return null}
+function lmSetup(d,plain){$('rel').value='';$('poly_g').value='';
+  if(d.t==='eqn'){S.tab='comb';$('comb_e').value=d.lsrc;$('rel').value=d.rel;$('poly_g').value=d.rsrc;return}
+  const m=plain?null:lmFam(d.node),set=(p,o)=>Object.entries(o).forEach(([k,v])=>$(p+k).value=lmNum(v));
+  if(m&&m.fam==='exp'){S.tab='exp';set('e_',{a:m.a,b:m.b,k:m.k,d:m.d,c:m.c});return}
+  if(m&&m.fam==='log'){S.tab='log';set('l_',{a:m.a,b:m.b,k:m.k,d:m.d,c:m.c});return}
+  if(m&&m.fam==='trig'){S.tab='trig';S.fn=m.fn;set('t_',{a:m.a,k:m.k,d:m.d,c:m.c});return}
+  let rat=false;try{toRat(d.node);rat=true}catch(e){}S.tab=rat?'poly':'comb';$(S.tab+'_e').value=d.srcE}
+const lmOk=i=>dzVis(i)&&(DZ[i].t==='fn'||DZ[i].t==='eqn');
+function lmBase(){dzBuild();LMAIN=-1;LMR=null;const M=lmOk(DSEL)?DSEL:DZ.findIndex((d,i)=>lmOk(i));
+  if(M<0){S.tab='desmos';const pi=dzPi();return ()=>({F:()=>NaN,vas:[],has:[],holes:[],pts:[],rows:[],pi,fit:pi?{x0:-2*Math.PI,x1:2*Math.PI,y0:-4,y1:4}:{x0:-10,x1:10,y0:-7,y1:7}})}
+  if(DSEL!==M)dzSel(M);LMAIN=M;const d=DZ[M];if(d.dom&&isFinite(d.dom.lo)&&isFinite(d.dom.hi))LMR={lo:d.dom.lo,hi:d.dom.hi};
+  let b0;lmSetup(d,false);try{b0=makeBase0()}catch(e){if(d.t==='eqn')throw e;lmSetup(d,true);b0=makeBase0()}
+  return w=>lmExtra(b0(w),w,d,M)}
+function lmExtra(a,w,d,M){let F=a.F;if(d.dom&&!LMR){const D=d.dom,F0=F;F=x=>(x<D.lo-1e-12||x>D.hi+1e-12)?NaN:F0(x)}
+  let x0,x1;if(w){x0=w.x0;x1=w.x1}else if(a.fit){x0=a.fit.x0;x1=a.fit.x1}else{x0=-10;x1=10}
+  const pts=[],names=[];
+  DZ.forEach((e,j)=>{if(j===M||!dzVis(j))return;let found=[];
+    if(e.t==='fn'||e.t==='eqn'){const lo=Math.max(x0,e.dom?e.dom.lo:-Infinity),hi=Math.min(x1,e.dom?e.dom.hi:Infinity);if(hi>lo)found=isxNumeric(F,e.F,lo,hi,!!a.pi).map(x=>({x,y:niceX(F(x),false)}))}
+    if(e.t==='vl'){const y=F(e.v);if(isFinite(y))found=[{x:e.v,y:niceX(y,false)}]}
+    found=found.filter(p=>isFinite(p.y));found.forEach(p=>pts.push({...p,kind:'isect'}));
+    if(e.t!=='pts'&&e.t!=='empty')names.push('<span style="color:'+S.dz[j].c+';font-weight:600">'+esc(S.dz[j].s)+'</span>: '+(found.length?found.map(p=>'POI '+ptStr(p.x,p.y)).join(', '):'none in view'))});
+  const rows=names.length?[a.rows[0],['Points of intersection (in view)',names.join('<br>')],...a.rows.slice(1)]:a.rows;
+  return {...a,F,pts:[...a.pts,...pts],rows}}
+function lmDrawExtras(obs){XLAB=[];
+  DZ.forEach((d,i)=>{if(!dzVis(i))return;const c=S.dz[i].c;ctx.save();ctx.globalAlpha=0.16;ctx.fillStyle=c;
+    if(d.t==='fn'&&d.rel!=='='){const up=d.rel==='>'||d.rel==='≥';for(let px=0;px<W;px++){const y=d.F(ix(px+0.5));if(!isFinite(y))continue;const q=Math.max(-2,Math.min(H+2,Y(y)));if(up)ctx.fillRect(px,0,1,q);else ctx.fillRect(px,q,1,H-q)}}
+    if(d.t==='vl'&&d.rel!=='='){const q=Math.max(0,Math.min(W,X(d.v)));if(d.rel==='>'||d.rel==='≥')ctx.fillRect(q,0,W-q,H);else ctx.fillRect(0,0,q,H)}
+    ctx.restore()});
+  CP=[];DZ.forEach((d,i)=>{if(!dzVis(i)||i===LMAIN)return;const c=S.dz[i].c,dash=d.rel==='<'||d.rel==='>'?[9,7]:null;
+    if(d.t==='fn')curve(d.F,{col:c,lw:2.6,dash,jump:true,dom:d.dom?{a:d.dom.lo,b:d.dom.hi}:undefined});
+    if(d.t==='eqn'){curve(d.F,{col:c,lw:2.6,jump:true});ctx.save();ctx.globalAlpha=0.55;curve(d.gF,{col:c,lw:2.2,dash:[6,5],jump:true});ctx.restore()}
+    if(d.t==='vl'){const p=X(d.v);if(p>=-2&&p<=W+2){ctx.strokeStyle=c;ctx.lineWidth=2.6;ctx.setLineDash(dash||[]);ctx.beginPath();ctx.moveTo(p,0);ctx.lineTo(p,H);ctx.stroke();ctx.setLineDash([])}}
+    if(d.t==='pts')for(const q of d.pts){const px=X(q.x),py=Y(q.y);if(px<-6||px>W+6||py<-6||py>H+6)continue;
+      ctx.fillStyle=c;ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(px,py,5.5,0,7);ctx.fill();ctx.stroke();obs.push([px-6,py-6,12,12]);
+      const key='z'+i+':'+q.x+','+q.y;HITS.push({t:'p',X:px,Y:py,key});if(PIN.has(key)||S.ptLab)XLAB.push([PT(q.x,q.y),px,py,c])}})}
+const lmCol=()=>S.list&&LMAIN>=0&&S.dz[LMAIN]?S.dz[LMAIN].c:'#1240e0';
 let raf=0;const req=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;render()})};
 function size(){const r=fig.getBoundingClientRect();dpr=window.devicePixelRatio||1;const w=Math.round(r.width),h=Math.round(r.height);if(w===W&&h===H&&cv.width===Math.round(w*dpr))return false;
   const kx=W?w/W:1,ky=H?h/H:1;W=w;H=h;cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);return {kx,ky}}
@@ -1388,6 +1452,8 @@ fig.addEventListener('wheel',e=>{e.preventDefault();const r=fig.getBoundingClien
 const ptrs=new Map();let pinch=null;
 let tap=null;
 fig.addEventListener('pointerdown',e=>{if(S.tab==='desmos'&&ptrs.size===0){const r=fig.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top,tch=e.pointerType!=='mouse',hp=hitAt(px,py,tch);TPEND=null;if(hp){const ci=dzHitCurve(px,py,tch);if(ci>=0){TPEND=e.pointerId;TPI=ci}}if(!hp){const ci=dzHitCurve(px,py,tch);if(ci>=0){fig.setPointerCapture(e.pointerId);DTR=e.pointerId;if(ci!==DSEL){dzSel(ci);render()}dzTrace(ci,px);req();return}}}
+  else if(S.list&&ptrs.size===0&&LMAIN>=0&&(()=>{const r=fig.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top,tch=e.pointerType!=='mouse';if(hitAt(px,py,tch))return false;const ci=dzHitCurve(px,py,tch);if(ci<0||ci===LMAIN)return false;
+    dzSel(ci);compute(false);fig.setPointerCapture(e.pointerId);DTR=e.pointerId;trSet(px);req();return true})()){return}
   else if(ptrs.size===0&&A&&A.F){TPEND=null;const r=fig.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top,tch=e.pointerType!=='mouse',hp=hitAt(px,py,tch);if(trHit(A.F,px,py,tch)){if(!hp){fig.setPointerCapture(e.pointerId);DTR=e.pointerId;trSet(px);req();return}TPEND=e.pointerId}}
   fig.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});tap=ptrs.size===1?{x:e.clientX,y:e.clientY,touch:e.pointerType!=='mouse'}:null;fig.style.cursor='grabbing';if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch=Math.hypot(a.x-b.x,a.y-b.y)}});
 fig.addEventListener('pointermove',e=>{if(TPEND!==null&&TPEND===e.pointerId&&tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>6){TPEND=null;ptrs.delete(e.pointerId);tap=null;DTR=e.pointerId;if(S.tab==='desmos'&&TPI>=0){if(TPI!==DSEL){dzSel(TPI);render()}const r=fig.getBoundingClientRect();dzTrace(TPI,e.clientX-r.left)}}if(DTR!==null&&DTR===e.pointerId){const r=fig.getBoundingClientRect();if(S.tab==='desmos'){if(DTP)dzTrace(DTP.i,e.clientX-r.left)}else trSet(e.clientX-r.left);req();return}const p=ptrs.get(e.pointerId);if(!p){if(e.pointerType==='mouse'){const r=fig.getBoundingClientRect();fig.style.cursor=hitAt(e.clientX-r.left,e.clientY-r.top,false)?'pointer':'grab'}return}if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>6)tap=null;const r=fig.getBoundingClientRect();
