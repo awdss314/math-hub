@@ -217,6 +217,8 @@ body.lm .lmh,body.cm .lmh{display:none!important}
     <label class="chk nd" id="hideFBox" style="padding-left:28px"><input type="checkbox" id="hideF"> Hide f(x) — show only f⁻¹</label>
     <label class="chk nd"><input type="checkbox" id="tanl"> Show tangent line</label>
     <div class="nd" id="tanBox" style="padding-left:28px"><div class="row" style="align-items:center;gap:8px"><span>at x =</span><input class="in" id="tan_x" value="1" style="flex:1" aria-label="x-value of the point of tangency"></div><p class="hint" style="margin:4px 0 0">Type any x-value (like 2, 1/2 or π/4), or trace along the curve and the tangent follows the dot.</p></div>
+    <label class="chk"><input type="checkbox" id="xsc"> Choose the x-scale</label>
+    <div id="xscBox" style="padding-left:28px"><div class="row" style="align-items:center;gap:8px"><span>x-scale =</span><input class="in" id="xscv" value="1" style="flex:1" aria-label="Distance between x-axis grid lines"></div><p class="hint" id="xscHint" style="margin:4px 0 0">Distance between the grid lines on the x-axis, like 1, 0.5, 5 or π/6 (in Degrees, 30 or 45).</p></div>
     <label class="chk nd"><input type="checkbox" id="calc"> Calculus Analysis (f′ and f″ sign charts)</label>
     <label class="chk nd"><input type="checkbox" id="names"> Name each point (x-int, max, hole…)</label>
     <label class="chk nd"><input type="checkbox" id="guides"> Guides (midline, related sin/cos curve)</label>
@@ -1120,6 +1122,9 @@ $('cOut').addEventListener('change',e=>{S.couter=e.target.value;save();compute(t
 $('cshow').addEventListener('change',e=>{S.cshow=e.target.checked;compute(false)});
 $('inv').addEventListener('change',e=>{S.inv=e.target.checked;syncUI();save();render()});
 $('tanl').checked=!!S.tanl;if(S.tan_x!=null)$('tan_x').value=S.tan_x;$('tanBox').hidden=!S.tanl;
+$('xsc').checked=!!S.xsc;if(S.xscv!=null)$('xscv').value=S.xscv;$('xscBox').hidden=!S.xsc;
+$('xsc').addEventListener('change',e=>{S.xsc=e.target.checked;if(S.xscv==null)S.xscv=$('xscv').value;$('xscBox').hidden=!S.xsc;save();req()});
+$('xscv').addEventListener('input',e=>{S.xscv=e.target.value;save();req()});
 $('tanl').addEventListener('change',e=>{S.tanl=e.target.checked;$('tanBox').hidden=!S.tanl;save();req()});
 $('tan_x').addEventListener('input',e=>{S.tan_x=e.target.value;save();req()});
 $('hideF').addEventListener('change',e=>{S.hideF=e.target.checked;save();render()});
@@ -1206,7 +1211,10 @@ function curve(F,opt){const {vas=[],dom={a:-Infinity,b:Infinity},col,lw,dash,arr
   ctx.setLineDash([])}
 function drawGrid(A,yl){
   PI_AXIS=!!A.pi;HITS=[];ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
-  const sx=niceStep(70/V.sx,A.pi,A.degAxis),sy=niceStep(46/V.sy,false,false);
+  let sx=niceStep(70/V.sx,A.pi,A.degAxis),sy=niceStep(46/V.sy,false,false),xPi=A.pi,labEv=1,custom=false;XSCN='';
+  if(S.xsc){let v=NaN;try{v=cval(String(S.xscv||'').replace(/θ/g,'x'),'The x-scale')}catch(e){XSCN=e.message}
+    if(isFinite(v)&&v>0){custom=true;let k=1;while(v*k*V.sx<10)k*=2;sx=v*k;if(k>1)XSCN='Zoomed out: showing every '+(k)+' x-scale units';
+      const fp=frac(v/Math.PI,24);xPi=!!(fp&&!frac(v,1000));labEv=Math.max(1,Math.ceil(46/(sx*V.sx)))}else if(!XSCN)XSCN='The x-scale must be a positive number'}
   ctx.lineWidth=1;ctx.strokeStyle='#e6eaf3';ctx.beginPath();
   for(let x=Math.ceil(ix(0)/sx)*sx;x<=ix(W);x+=sx){const p=Math.round(X(x))+.5;ctx.moveTo(p,0);ctx.lineTo(p,H)}
   for(let y=Math.ceil(iy(H)/sy)*sy;y<=iy(0);y+=sy){const p=Math.round(Y(y))+.5;ctx.moveTo(0,p);ctx.lineTo(W,p)}ctx.stroke();
@@ -1215,9 +1223,10 @@ function drawGrid(A,yl){
   {const ah=(x,y,dx,dy)=>{const s=11,w=5;ctx.fillStyle='#10162b';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-dx*s-dy*w,y-dy*s+dx*w);ctx.lineTo(x-dx*s+dy*w,y-dy*s-dx*w);ctx.closePath();ctx.fill()};
    if(Y(0)>=0&&Y(0)<=H){ah(W-1,Y(0),1,0);ah(1,Y(0),-1,0)}if(X(0)>=0&&X(0)<=W){ah(X(0),1,0,-1);ah(X(0),H-1,0,1)}}
   ctx.font='11px Inter,system-ui,sans-serif';const obs=[];const tb=(t,x,y,al)=>{const w=ctx.measureText(t).width;obs.push([al==='center'?x-w/2:al==='right'?x-w:x,y-10,w,12])};
-  for(let x=Math.ceil(ix(0)/sx)*sx;x<=ix(W);x+=sx){if(Math.abs(x)<sx/2)continue;const t=tickLab(x,sx,A.pi);halo(t,X(x),ax+13,'#5a6378','center');tb(t,X(x),ax+13,'center')}
+  for(let x=Math.ceil(ix(0)/sx)*sx;x<=ix(W);x+=sx){if(Math.abs(x)<sx/2)continue;if(custom&&Math.round(x/sx)%labEv!==0)continue;const t=custom?(xPi?(fmtPi(x)||dec(x)):negs(String(Number(x.toFixed(6))))):tickLab(x,sx,A.pi);halo(t,X(x),ax+13,'#5a6378','center');tb(t,X(x),ax+13,'center')}
   for(let y=Math.ceil(iy(H)/sy)*sy;y<=iy(0);y+=sy){if(Math.abs(y)<sy/2)continue;const t=tickLab(y,sy,false);halo(t,ay-5,Y(y)+4,'#5a6378','right');tb(t,ay-5,Y(y)+4,'right')}
   halo('0',ay-5,ax+13,'#5a6378','right');ctx.font='italic 700 16px Inter,system-ui,sans-serif';halo(XV,W-10,ax-7,'#10162b','right');halo(yl,Math.min(ay+8,W-42),18,'#10162b','left');ctx.font='11px Inter,system-ui,sans-serif';obs.push([W-24,ax-23,18,19],[Math.min(ay+6,W-44),2,42,21]);
+  {const xh=$('xscHint');if(xh&&S.xsc)xh.textContent=XSCN||'Distance between the grid lines on the x-axis, like 1, 0.5, 5 or π/6 (in Degrees, 30 or 45).'}
   return obs}
 function render(){if(S.tab==='desmos'&&!S.list||(S.list&&LMAIN<0&&!S.data)){renderDesmos();return}if(!B)return;const win={x0:ix(0),x1:ix(W)};try{A=B(win)}catch(e){$('err').textContent=e.message;return}
   const TV=A,DP=S.data?dataPts():[],RG=S.data?regress(DP):{},RT=S.data?regText(RG,DP.length):[];
@@ -1382,7 +1391,7 @@ function dzLabel(t,px,py,col,obs){const IT=mParse(t),hasF=IT.some(o=>o.t==='f'),
   ctx.fillStyle='rgba(255,255,255,0.92)';ctx.strokeStyle=col;ctx.lineWidth=1;ctx.beginPath();ctx.roundRect?ctx.roundRect(b[0],b[1],b[2],b[3],4):ctx.rect(b[0],b[1],b[2],b[3]);ctx.fill();ctx.stroke();
   mDraw(IT,b[0]+4,b[1]+b[3]/2+SZ*0.36+(hasF?2:0),SZ,col,600)}
 const DZNM={zero:'x-int',yint:'y-int',max:'max',min:'min',isect:'POI',hole:'hole'};
-let TRC=null,TPEND=null,TPI=-1,NLAB=[],TANROW=null;const TRNM={infl:'Infl. Pt.',isect:'POI',zero:'x-int',yint:'y-int',max:'max',min:'min',end:'endpoint',hole:'hole'};
+let TRC=null,TPEND=null,TPI=-1,NLAB=[],TANROW=null,XSCN='';const TRNM={infl:'Infl. Pt.',isect:'POI',zero:'x-int',yint:'y-int',max:'max',min:'min',end:'endpoint',hole:'hole'};
 function trSnapPts(){return (A&&A.pts||[]).filter(p=>isFinite(p.y)&&!(p.kind==='infl'&&S.infl===false))}
 function trName(x,y){const m=trSnapPts().filter(q=>Math.abs(q.x-x)<1e-9&&Math.abs(q.y-y)<1e-7*(1+Math.abs(y)));const k=[...new Set(m.map(q=>TRNM[q.kind]).filter(Boolean))],ct=m.find(q=>q.ct);if(ct)k.push(ct.ct[0].toUpperCase()+ct.ct.slice(1));return k.length?k.join(' & ')+' ':''}
 function trHit(F,px,py,touch){const tol=touch?24:12;let bd=tol+1;for(let dx=-tol;dx<=tol;dx+=2){const y=F(ix(px+dx));if(!isFinite(y))continue;bd=Math.min(bd,Math.hypot(dx,Y(y)-py))}return bd<=tol}
