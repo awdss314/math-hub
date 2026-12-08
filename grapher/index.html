@@ -68,7 +68,8 @@ button,input,select{font:inherit;color:inherit}
 fieldset{border:0;padding:0;margin:0;display:grid;gap:10px}
 [hidden]{display:none!important}
 body.dz .nd{display:none!important}
-body.lm .lmh{display:none!important}
+body.lm .lmh,body.cm .lmh{display:none!important}
+#lm_ex{margin-bottom:6px}
 .dzr{display:grid;grid-template-columns:38px 1fr 38px 38px;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
 .dzr .dzi{font-family:"Space Grotesk",Inter,sans-serif;font-size:17px}
 .dzr.sel .dzi{border-color:var(--co2);box-shadow:0 0 0 1px var(--co2)}
@@ -85,6 +86,8 @@ body.lm .lmh{display:none!important}
 .dze:empty{display:none}
 </style>
 <aside class="ctrl card" aria-label="Function controls">
+  <div><span class="lab">Mode</span>
+  <div class="tabs" id="modes"><button class="btn" data-m="list" type="button">Graph</button><button class="btn" data-m="compo" type="button">f(g(x)) and inverses</button></div></div>
   <div class="lmh"><span class="lab">Function family</span>
   <div class="tabs" role="tablist" id="tabs">
     <button class="btn" data-t="poly">Polynomial / Rational</button>
@@ -160,6 +163,7 @@ body.lm .lmh{display:none!important}
   </fieldset>
 
   <fieldset id="p_desmos">
+    <select class="in" id="lm_ex" aria-label="Examples"></select>
     <div id="dzList"></div>
     <div class="row"><button class="btn" id="dzAdd" type="button">+ Add expression</button><button class="btn" id="dzClr" type="button">Clear all</button></div>
     <p class="hint">Type anything: y = x^3 − 4x, y = (x + 1)/(x − 2), y = 3(2)^(x − 1), y = log_2(x + 3), y = 2sin(3(x − π/4)) + 1, f(x) = x^2 then y = f(x − 3), log(x) &lt; 3x − 2, sin(x) = 1/2, y &lt; x^2, x = 4, (2, 3), {−2 &lt; x &lt; 3}. The outlined expression gets the full analysis: tap a curve or a line to choose it. <a href="https://awdss314.github.io/math-hub/grapher/classic/">Classic grapher</a></p>
@@ -1061,7 +1065,8 @@ function compute(refit){TRC=null;let b=null,msg='';EXR.clear();try{b=makeBuilder
   save();render()}
 let PCOL=new Map();const PAL=['#c2410c','#15803d','#7e22ce','#be185d','#0e7490','#a16207','#4338ca','#047857','#9f1239'];
 const hashCol=(x,y)=>{const h=Math.abs(Math.sin(Math.round(x*1e5)*12.9898+Math.round(y*1e5)*78.233)*43758.5453);return PAL[Math.floor((h-Math.floor(h))*PAL.length)]};
-function syncUI(){if(S.list){document.body.classList.add('lm');document.body.classList.remove('dz');['poly','exp','log','trig','comb','compo'].forEach(t=>$('p_'+t).hidden=true);$('p_desmos').hidden=false;$('ineqBox').hidden=true;
+function syncUI(){document.querySelectorAll('#modes .btn').forEach(b=>b.classList.toggle('on',(b.dataset.m==='compo')===!S.list));document.body.classList.toggle('cm',!S.list);if(!S.list)document.body.classList.remove('lm');
+  if(S.list){document.body.classList.add('lm');document.body.classList.remove('dz');['poly','exp','log','trig','comb','compo'].forEach(t=>$('p_'+t).hidden=true);$('p_desmos').hidden=false;$('ineqBox').hidden=true;
     $('unitBox').hidden=!S.dz.some(r=>/sin|cos|tan|csc|sec|cot/i.test(r.s));document.querySelectorAll('[data-u]').forEach(b=>b.classList.toggle('on',b.dataset.u===S.unit));$('domRow').hidden=!S.restrict;$('hideFBox').hidden=!S.inv;document.querySelectorAll('[data-l]').forEach(b=>b.classList.toggle('on',(b.dataset.l==='dec')===!!S.lblDec));$('dataBox').hidden=!S.data;$('tovBox').hidden=!S.tov;return}
   document.querySelectorAll('#tabs .btn').forEach(b=>b.classList.toggle('on',b.dataset.t===S.tab));
   ['poly','exp','log','trig','comb','compo','desmos'].forEach(t=>$('p_'+t).hidden=t!==S.tab);document.body.classList.toggle('dz',S.tab==='desmos');$('cOut').value=S.couter||'f';$('cIn').value=S.cinner||'g';$('cshow').checked=!!S.cshow;
@@ -1391,7 +1396,7 @@ $('dzAdd').onclick=()=>dzAdd(S.dz.length,true);
 $('dzClr').onclick=()=>{if(!confirm('Delete every expression?'))return;S.dz=[{s:'',c:DZC[0],on:true}];DSEL=-1;DTP=null;DPAL=-1;dzRows();save();dzRefresh()};
 dzBuild();dzRows();
 /* ---------- List mode: one expression list, full analysis of the selected expression ---------- */
-S.list=true;let LMAIN=-1,LMR=null,XLAB=[];
+S.list=S.mode!=='compo';if(!S.list)S.tab='compo';let LMAIN=-1,LMR=null,XLAB=[];
 const lmNum=v=>{if(!isFinite(v))throw Error('A value is not a number');if(v===Math.E)return 'e';const f=frac(v,1000);if(f&&Math.abs(f[0]/f[1]-v)<1e-12)return f[1]===1?String(f[0]):f[0]+'/'+f[1];
   const p=frac(v/Math.PI,24);if(p&&Math.abs(p[0]/p[1]*Math.PI-v)<1e-12)return (p[0]<0?'-':'')+(Math.abs(p[0])===1?'':Math.abs(p[0]))+'π'+(p[1]===1?'':'/'+p[1]);return String(v)};
 function lmLin(n){if(!hasX(n))return null;let q;try{q=toRat(n)}catch(e){return null}if(dg(q.d)>0||dg(q.n)!==1)return null;return {k:q.n[1]/q.d[0],m:q.n[0]/q.d[0]}}
@@ -1442,6 +1447,21 @@ function lmDrawExtras(obs){XLAB=[];
     if(d.t==='pts')for(const q of d.pts){const px=X(q.x),py=Y(q.y);if(px<-6||px>W+6||py<-6||py>H+6)continue;
       ctx.fillStyle=c;ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(px,py,5.5,0,7);ctx.fill();ctx.stroke();obs.push([px-6,py-6,12,12]);
       const key='z'+i+':'+q.x+','+q.y;HITS.push({t:'p',X:px,Y:py,key});if(PIN.has(key)||S.ptLab)XLAB.push([PT(q.x,q.y),px,py,c])}})}
+
+const LMEX=[['Polynomial / Rational',[['Quartic in factored form','y = (x + 2)^2(x - 1)(x - 3)'],['Cubic in standard form','y = x^3 - 2x^2 - 5x + 6'],['Quartic with irrational zeros','y = x^4 - 5x^2 + 4x'],['Reciprocal of a quadratic','y = 1/(x^2 - 4)'],['Rational with a hole','y = (2x^2 - 8)/(x^2 - x - 6)'],['Linear over linear','y = (3x + 1)/(x - 2)'],['Oblique asymptote','y = (x^2 + 1)/(x - 1)'],['Line with a hole','y = (x^2 - x - 6)/(x - 3)'],['Reciprocal of linear','y = 1/(2x - 5)']]],
+  ['Exponential',[['y = 2^x','y = 2^x'],['Transformed','y = 3(2)^(x - 1) + 4'],['Reflected, base 1/2','y = -(1/2)^(x + 2) + 3'],['Horizontal compression','y = 5(3)^(2x) - 1']]],
+  ['Logarithmic',[['y = log x','y = log(x)'],['Base 2, shifted','y = log_2(x + 3) - 1'],['Reflected and stretched','y = -2log_3(x - 1) + 4'],['Horizontal compression','y = log(2x)']]],
+  ['Trig',[['y = sin x','y = sin(x)'],['Transformed sine','y = 2sin(3(x - π/4)) + 1'],['Reflected cosine','y = -3cos(2x) + 1'],['Tangent','y = tan(x/2)'],['Secant','y = sec(x)'],['Cosecant','y = csc(x - π/2)']]],
+  ['Combined',[['Product: x² sin x','y = x^2 sin(x)'],['Sum: sin x + cos 2x','y = sin(x) + cos(2x)'],['Damped wave','y = 2^(-x) sin(4x)'],['Difference: 2^x − x²','y = 2^x - x^2'],['Composition: log(x² − 4)','y = log(x^2 - 4)'],['Quotient with a hole: sin x / x','y = sin(x)/x'],['Absolute value','y = |x^2 - 4|'],['Sum: x + 1/x','y = x + 1/x']]],
+  ['Equations and inequalities',[['x³ − 4x ≥ 0','x^3 - 4x ≥ 0'],['(x + 1)/(x − 2) < 3','(x + 1)/(x - 2) < 3'],['log x < 3x − 2','log(x) < 3x - 2'],['2^x ≥ x + 2','2^x ≥ x + 2'],['sin x = 1/2','sin(x) = 1/2'],['sin x = x','sin(x) = x']]],
+  ['Several at once',[['Line and parabola: intersections','SET:y = x^2 - 4|y = 2x + 1'],['Composition with f and g','SET:f(x) = x^2 - 3|g(x) = 2x + 1|y = f(g(x))'],['Transformations of a parabola','SET:y = x^2|y = (x - 3)^2 + 1|y = -2(x + 1)^2 + 4'],['Region between curves','SET:y ≥ x^2 - 4|y ≤ 2x + 1']]]];
+$('lm_ex').innerHTML='<option value="">Examples…</option>'+LMEX.map(([g,l])=>'<optgroup label="'+esc(g)+'">'+l.map(([t,v])=>'<option value="'+esc(v)+'">'+esc(t)+'</option>').join('')+'</optgroup>').join('');
+$('lm_ex').addEventListener('change',e=>{const v=e.target.value;e.target.selectedIndex=0;if(!v)return;
+  if(v.startsWith('SET:')){S.dz=v.slice(4).split('|').map((t,i)=>({s:t,c:DZC[i%DZC.length],on:true}));DSEL=-1}
+  else{let i=DSEL>=0&&S.dz[DSEL]?DSEL:0;if(!S.dz.length)S.dz.push({s:'',c:DZC[0],on:true});S.dz[i].s=v;S.dz[i].on=true;DSEL=i}
+  DTP=null;DPAL=-1;dzBuild();dzRows();save();syncUnit();compute(true)});
+$('modes').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;const toList=b.dataset.m==='list';if(toList===S.list)return;
+  S.list=toList;S.mode=toList?'list':'compo';if(!toList)S.tab='compo';LMAIN=-1;syncUI();compute(true)});
 const lmCol=()=>S.list&&LMAIN>=0&&S.dz[LMAIN]?S.dz[LMAIN].c:'#1240e0';
 let raf=0;const req=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;render()})};
 function size(){const r=fig.getBoundingClientRect();dpr=window.devicePixelRatio||1;const w=Math.round(r.width),h=Math.round(r.height);if(w===W&&h===H&&cv.width===Math.round(w*dpr))return false;
