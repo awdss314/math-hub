@@ -1072,7 +1072,7 @@ function compute(refit){TRC=null;let b=null,msg='';EXR.clear();try{b=makeBuilder
 let PCOL=new Map();const PAL=['#c2410c','#15803d','#7e22ce','#be185d','#0e7490','#a16207','#4338ca','#047857','#9f1239'];
 const hashCol=(x,y)=>{const h=Math.abs(Math.sin(Math.round(x*1e5)*12.9898+Math.round(y*1e5)*78.233)*43758.5453);return PAL[Math.floor((h-Math.floor(h))*PAL.length)]};
 function syncUI(){const md=S.mode||'list';document.querySelectorAll('#modes .btn').forEach(b=>b.classList.toggle('on',b.dataset.m===md));
-  {const dw=$('dataWrap'),tgt=md==='data'?$('dataSlot'):$('dataHome');if(dw.parentNode!==tgt.parentNode||dw.previousSibling!==tgt)tgt.after(dw);$('dataChk').hidden=md==='data';dw.classList.toggle('nd',md!=='data')}document.body.classList.toggle('cm',!S.list);if(!S.list)document.body.classList.remove('lm');
+  {const dw=$('dataWrap'),tgt=md==='data'?$('dataSlot'):$('dataHome');if(dw.parentNode!==tgt.parentNode||dw.previousSibling!==tgt)tgt.after(dw);$('dataChk').hidden=md==='data';dw.hidden=md!=='data'}document.body.classList.toggle('cm',!S.list);if(!S.list)document.body.classList.remove('lm');
   if(S.list){document.body.classList.add('lm');document.body.classList.remove('dz');['poly','exp','log','trig','comb','compo'].forEach(t=>$('p_'+t).hidden=true);$('p_desmos').hidden=md==='data';$('ineqBox').hidden=true;
     $('unitBox').hidden=!S.dz.some(r=>/sin|cos|tan|csc|sec|cot/i.test(r.s));document.querySelectorAll('[data-u]').forEach(b=>b.classList.toggle('on',b.dataset.u===S.unit));$('domRow').hidden=!S.restrict;$('hideFBox').hidden=!S.inv;document.querySelectorAll('[data-l]').forEach(b=>b.classList.toggle('on',(b.dataset.l==='dec')===!!S.lblDec));$('dataBox').hidden=!S.data;$('tovBox').hidden=!S.tov;return}
   document.querySelectorAll('#tabs .btn').forEach(b=>b.classList.toggle('on',b.dataset.t===S.tab));
@@ -1417,7 +1417,7 @@ $('dzAdd').onclick=()=>dzAdd(S.dz.length,true);
 $('dzClr').onclick=()=>{if(!confirm('Delete every expression?'))return;S.dz=[{s:'',c:DZC[0],on:true}];DSEL=-1;DTP=null;DPAL=-1;dzRows();save();dzRefresh()};
 dzBuild();dzRows();
 /* ---------- List mode: one expression list, full analysis of the selected expression ---------- */
-S.list=S.mode!=='compo';if(!S.list)S.tab='compo';if(S.mode==='data')S.data=true;let LMAIN=-1,LMR=null,XLAB=[];
+S.list=S.mode!=='compo';if(!S.list)S.tab='compo';if(S.mode==='data')S.data=true;else{S.data=false;$('data').checked=false}let LMAIN=-1,LMR=null,XLAB=[];
 const lmNum=v=>{if(!isFinite(v))throw Error('A value is not a number');if(v===Math.E)return 'e';const f=frac(v,1000);if(f&&Math.abs(f[0]/f[1]-v)<1e-12)return f[1]===1?String(f[0]):f[0]+'/'+f[1];
   const p=frac(v/Math.PI,24);if(p&&Math.abs(p[0]/p[1]*Math.PI-v)<1e-12)return (p[0]<0?'-':'')+(Math.abs(p[0])===1?'':Math.abs(p[0]))+'π'+(p[1]===1?'':'/'+p[1]);return String(v)};
 function lmLin(n){if(!hasX(n))return null;let q;try{q=toRat(n)}catch(e){return null}if(dg(q.d)>0||dg(q.n)!==1)return null;return {k:q.n[1]/q.d[0],m:q.n[0]/q.d[0]}}
