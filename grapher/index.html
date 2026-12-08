@@ -1198,7 +1198,7 @@ function render(){if(S.tab==='desmos'&&!S.list||(S.list&&LMAIN<0&&!S.data)){rend
   const AI=A;if(S.inv&&S.hideF&&!(S.data&&!S.dataF))A={...A,F:()=>NaN,vas:[],has:[],obl:null,holes:[],pts:[],guides:[],ineq:null};
   if(S.data){const rr=RT.map(o=>[o.rowLab,o.eq?'<b>'+o.eq+'</b>'+o.stats.map(([k,v])=>' &nbsp; '+k+' = '+v).join(''):'not available ('+dataNeed(o.rowLab)+')']);A={...A,rows:[['Data',DP.length+' point'+(DP.length===1?'':'s')+' plotted'],...rr,...A.rows]};
     $('regOut').innerHTML=RT.map(o=>'<div class="reg" style="--c:'+o.c+'">'+(o.eq?'<b>'+o.eq+'</b>'+o.stats.map(([k,v])=>'<span>'+k+' = '+v+'</span>').join(''):'<span>'+o.rowLab+' '+dataNeed(o.rowLab)+'</span>')+'</div>').join('')}
-  const obs=drawGrid(A,S.list?'y':S.data&&!S.dataF?'y':'f(x)');if(S.list&&!(S.mode==='data'&&!S.dataF))lmDrawExtras(obs);
+  const obs=drawGrid(A,S.list?(LMAIN>=0&&DZ[LMAIN]&&DZ[LMAIN].name&&S.mode!=='data'?DZ[LMAIN].name+'(x)':'y'):S.data&&!S.dataF?'y':'f(x)');if(S.list&&!(S.mode==='data'&&!S.dataF))lmDrawExtras(obs);
   const labels=[],RED='#d62828',BLUE=lmCol(),INK='#10162b';
   for(const g of (A.guides||[])){if(g.F)curve(g.F,{col:g.col||'#9aa3ba',lw:g.col?2:1.5,dash:g.col?[8,6]:[5,5],arrows:!!g.col});else if(g.y!==undefined){ctx.strokeStyle='#9aa3ba';ctx.lineWidth=1.5;ctx.setLineDash([5,5]);ctx.beginPath();ctx.moveTo(0,Y(g.y));ctx.lineTo(W,Y(g.y));ctx.stroke();ctx.setLineDash([]);if(g.y!==0)labels.push({t:'Midline y = '+fxL(g.y),k:'ha',y:Y(g.y),col:'#5a6378',p:5,key:'g'+g.y.toFixed(6),as:1});HITS.push({t:'h',Y:Y(g.y),key:'g'+g.y.toFixed(6)})}}
   ctx.lineWidth=2.6;ctx.strokeStyle=RED;ctx.setLineDash([9,6]);
@@ -1454,8 +1454,17 @@ function lmExtra(a,w,d,M){let F=a.F;if(d.dom&&!LMR){const D=d.dom,F0=F;F=x=>(x<D
     if(e.t==='vl'){const y=F(e.v);if(isFinite(y))found=[{x:e.v,y:niceX(y,false)}]}
     found=found.filter(p=>isFinite(p.y));found.forEach(p=>pts.push({...p,kind:'isect'}));
     if(e.t==='fn'||e.t==='eqn'||e.t==='vl')names.push('<span style="color:'+S.dz[j].c+';font-weight:600">'+esc(S.dz[j].s)+'</span>: '+(found.length?found.map(p=>'POI '+ptStr(p.x,p.y)).join(', '):'none in view'))});
-  const rows=names.length?[a.rows[0],['Points of intersection (in view)',names.join('<br>')],...a.rows.slice(1)]:a.rows;
+  let rows=names.length?[a.rows[0],['Points of intersection (in view)',names.join('<br>')],...a.rows.slice(1)]:a.rows;
+  const rr=lmRestr(d);if(rr)rows=[rows[0],['Restrictions',rr],...rows.slice(1)];
   return {...a,F,pts:[...a.pts,...pts],rows}}
+const LMRC=new Map();
+function lmRestr(d){if(!d||!d.node)return null;const logs=[],seen=new Set();
+  const walk=n=>{if(!n||typeof n!=='object')return;if(n.o==='f'&&(n.f==='log'||n.f==='ln')&&hasX(n.a)){const k=pStr(n.a)+'|'+(n.base||n.f);if(!seen.has(k)){seen.add(k);logs.push(n)}}for(const c of ['a','b'])if(n[c])walk(n[c]);if(n.args)n.args.forEach(walk)};
+  walk(d.node);if(d.t==='eqn'&&d.rsrc){try{walk(parse(d.rsrc))}catch(e){}}if(!logs.length)return null;
+  return logs.map(n=>{const key=pStr(n.a)+'|'+S.unit+'|'+S.lblDec;if(!LMRC.has(key)){let sol='';try{let I;const z={o:'n',v:0};try{const q=toRat(n.a);I=ineq(n.a,z,'>',null,analyzeRational(q.n,q.d,null))}catch(e){if(e!==NR)throw e;I=numIneq(n.a,z,'>',null)}
+      const row=I.rows.find(q=>q[0]==='Solution');sol=row?row[1].replace(/<p[\s\S]*$/,''):''}catch(e){sol=''}LMRC.set(key,sol)}
+    const lg=(n.f==='ln'?'ln':'log'+(n.base?'<sub>'+n.base+'</sub>':''))+'('+MM(n.a)+')';
+    return lg+' requires '+MM(n.a)+' &gt; 0'+(LMRC.get(key)?', so '+LMRC.get(key):'')}).join('<br>')}
 function lmDrawExtras(obs){XLAB=[];
   DZ.forEach((d,i)=>{if(!dzVis(i))return;const c=S.dz[i].c;ctx.save();ctx.globalAlpha=0.16;ctx.fillStyle=c;
     if(d.t==='fn'&&d.rel!=='='){const up=d.rel==='>'||d.rel==='≥';for(let px=0;px<W;px++){const y=d.F(ix(px+0.5));if(!isFinite(y))continue;const q=Math.max(-2,Math.min(H+2,Y(y)));if(up)ctx.fillRect(px,0,1,q);else ctx.fillRect(px,q,1,H-q)}}
