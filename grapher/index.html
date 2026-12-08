@@ -84,7 +84,7 @@ body.lm .lmh,body.cm .lmh{display:none!important}
 .dzcc input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .dze{grid-column:2/-1;color:var(--red);font-size:13px}
 .dze:empty{display:none}
-.dzv{grid-column:2/-1;font-size:18px;font-weight:600;color:var(--ink);padding:0 2px}
+.dzv{grid-column:2/-1;font-size:17px;color:var(--ink);padding:0 2px;line-height:1.5}
 .dzv:empty{display:none}
 </style>
 <aside class="ctrl card" aria-label="Function controls">
@@ -802,7 +802,8 @@ function mML(n){const P={'+':1,'-':1,'*':2,'/':2,neg:3,'^':4};const pr=m=>m.o===
   switch(n.o){case 'n':return num(n.v);case 'x':return '<mi>x</mi>';
     case '+':return isN(n.b)&&n.b.v<0?mML(n.a)+'<mo>−</mo>'+num(-n.b.v):(n.b.o==='neg'?mML(n.a)+'<mo>−</mo>'+w(n.b.a,2):mML(n.a)+'<mo>+</mo>'+mML(n.b));
     case '-':return mML(n.a)+'<mo>−</mo>'+w(n.b,2);
-    case '*':{const imp=isN(n.a)&&!isN(n.b);if(imp&&n.a.v===-1)return '<mo>−</mo>'+w(n.b,2);return w(n.a,2)+(imp?'':'<mo>·</mo>')+w(n.b,2)}
+    case '*':{const imp=isN(n.a)&&!isN(n.b);if(imp&&n.a.v===-1)return '<mo>−</mo>'+w(n.b,2);const sn=m=>m.o==='n'||((m.o==='^'||m.o==='*')&&sn(m.a));
+      if(imp&&n.b.o==='^'&&isN(n.b.a))return w(n.a,2)+'<msup><mrow>'+par(mML(n.b.a))+'</mrow><mrow>'+mML(n.b.b)+'</mrow></msup>';return w(n.a,2)+(imp&&!sn(n.b)?'':'<mo>·</mo>')+w(n.b,2)}
     case '/':return '<mfrac><mrow>'+mML(n.a)+'</mrow><mrow>'+mML(n.b)+'</mrow></mfrac>';
     case 'neg':return '<mo>−</mo>'+w(n.a,3);
     case '^':{if(isN(n.b)&&Math.abs(n.b.v-0.5)<1e-12)return '<msqrt>'+mML(n.a)+'</msqrt>';return '<msup><mrow>'+w(n.a,5)+'</mrow><mrow>'+mML(n.b)+'</mrow></msup>'}
@@ -1063,7 +1064,7 @@ function makeBuilder(){const b0=makeBase();if(!S.isx||S.tab==='desmos')return b0
     const txt=pts.length?pts.map(p=>'POI '+ptStr(p.x,p.y)).join('<br>'):'none in view (pan or zoom out to search further)';
     return {...a,isxG:G,fit,pts:[...a.pts,...pts],rows:[a.rows[0],gRow,['Points of intersection (in view)','<b>'+txt+'</b>'],...a.rows.slice(1)]}}}
 function compute(refit){TRC=null;let b=null,msg='';EXR.clear();try{b=makeBuilder()}catch(e){msg=e.message||'Check the input'}
-  $('err').textContent=msg;if(b){B=b;if(refit){PIN.clear();const a=B(null);if(a.fit)fitTo(a.fit)}
+  $('err').textContent=msg;if(b){B=b;if(refit){PIN.clear();const a=B(null);if(S.data){const P=dataPts();if(P.length&&(!S.dataF||!a.fit||LMAIN<0&&S.list))dataFit();else if(P.length){const f=a.fit;fitTo({x0:Math.min(f.x0,...P.map(p=>p[0]-1)),x1:Math.max(f.x1,...P.map(p=>p[0]+1)),y0:Math.min(f.y0,...P.map(p=>p[1]-1)),y1:Math.max(f.y1,...P.map(p=>p[1]+1))})}else if(a.fit)fitTo(a.fit)}else if(a.fit)fitTo(a.fit)}
     PCOL=new Map();try{const a1=B(null);if(a1===B(null)){const L=[...a1.pts.filter(p=>isFinite(p.y)).map(p=>({x:p.x,k:'p'+p.x.toFixed(6)+','+p.y.toFixed(6)})),...a1.holes.filter(h=>isFinite(h.y)).map(h=>({x:h.x,k:'h'+h.x.toFixed(6)}))].sort((u,v)=>u.x-v.x);
       const seen=new Map();L.forEach(o=>{if(!seen.has(o.x.toFixed(7)))seen.set(o.x.toFixed(7),seen.size);PCOL.set(o.k,PAL[seen.get(o.x.toFixed(7))%PAL.length])})}}catch(e){}}
   save();render()}
@@ -1189,7 +1190,7 @@ function drawGrid(A,yl){
   for(let y=Math.ceil(iy(H)/sy)*sy;y<=iy(0);y+=sy){if(Math.abs(y)<sy/2)continue;const t=tickLab(y,sy,false);halo(t,ay-5,Y(y)+4,'#5a6378','right');tb(t,ay-5,Y(y)+4,'right')}
   halo('0',ay-5,ax+13,'#5a6378','right');ctx.font='italic 700 16px Inter,system-ui,sans-serif';halo('x',W-10,ax-7,'#10162b','right');halo(yl,Math.min(ay+8,W-42),18,'#10162b','left');ctx.font='11px Inter,system-ui,sans-serif';obs.push([W-24,ax-23,18,19],[Math.min(ay+6,W-44),2,42,21]);
   return obs}
-function render(){if(S.tab==='desmos'||(S.list&&LMAIN<0)){renderDesmos();return}if(!B)return;const win={x0:ix(0),x1:ix(W)};try{A=B(win)}catch(e){$('err').textContent=e.message;return}
+function render(){if(S.tab==='desmos'&&!S.list||(S.list&&LMAIN<0&&!S.data)){renderDesmos();return}if(!B)return;const win={x0:ix(0),x1:ix(W)};try{A=B(win)}catch(e){$('err').textContent=e.message;return}
   const TV=A,DP=S.data?dataPts():[],RG=S.data?regress(DP):{},RT=S.data?regText(RG,DP.length):[];
   if(S.data&&!S.dataF)A={...A,F:()=>NaN,vas:[],has:[],obl:null,holes:[],pts:[],guides:[],ineq:null,isxG:null,pi:false,degAxis:false,rows:[]};
   const AI=A;if(S.inv&&S.hideF&&!(S.data&&!S.dataF))A={...A,F:()=>NaN,vas:[],has:[],obl:null,holes:[],pts:[],guides:[],ineq:null};
@@ -1383,7 +1384,18 @@ function dzRows(){const el=$('dzList');
     '<div class="dzp"'+(DPAL===i?'':' hidden')+'>'+DZC.map(c=>'<button type="button" data-col="'+c+'" style="background:'+c+'" class="'+(c===r.c?'on':'')+'" aria-label="Colour '+c+'"></button>').join('')+'<label class="dzcc" title="Any colour"><input type="color" data-i="'+i+'" value="'+r.c+'" aria-label="Choose any colour">+</label></div>'+
     '<div class="dzv"></div><div class="dze"></div></div>').join('');dzErrs()}
 function dzErrs(){document.querySelectorAll('#dzList .dzr').forEach(r=>{const d=DZ[+r.dataset.i];r.querySelector('.dze').textContent=d&&!d.ok?d.err:'';const vv=r.querySelector('.dzv');if(!vv)return;
-    let h='';if(d&&d.ok&&d.t==='val'){if(!isFinite(d.v))h='= undefined';else{const t=S.lblDec?dec(d.v):VX(null,d.v);h=/^≈/.test(t)?t:'= '+t}}vv.innerHTML=h?mathHTML(h):''})}
+    let h='';try{h=d&&d.ok?dzPretty(d,S.dz[+r.dataset.i].s):''}catch(e){h=''}vv.innerHTML=h?mathHTML(h):''})}
+const dzRaw=t=>esc(t.replace(/<=/g,'≤').replace(/>=/g,'≥')).replace(/\^\(?(-?[\dx]+)\)?/g,(m,q)=>'<sup>'+q.replace(/-/g,'−')+'</sup>').replace(/\*/g,'·').replace(/sqrt/g,'√').replace(/-/g,'−').replace(/π|pi/g,'π');
+const dzM=t=>{try{return MM(parse(t))}catch(e){return dzRaw(t)}};
+function dzPretty(d,raw){const body=raw.replace(/\{[^{}]*\}\s*$/,'').trim(),rm=raw.match(/\{([^{}]*)\}\s*$/),rs=rm?', <span style="color:var(--mut)">'+dzRaw(rm[1].trim())+'</span>':'';
+  const named=t=>/(^|[^a-z])[a-df-wz]\s*\(/i.test(t.replace(/sqrt|sin|cos|tan|csc|sec|cot|log|ln|abs|cbrt/gi,''));
+  if(d.t==='val'){const t=!isFinite(d.v)?'undefined':S.lblDec?dec(d.v):VX(null,d.v);return (named(body)?dzRaw(body):dzM(d.src))+(/^≈/.test(t)?' '+t:' = '+t)}
+  if(d.t==='fn'){const lhs=d.name?d.name+'(x)':'y',ex=named(d.src)?dzRaw(d.src)+' = ':'';return lhs+' '+d.rel+' '+ex+MM(d.node)+rs}
+  if(d.t==='eqn'){const k=dzTop(body.replace(/<=/g,'≤').replace(/>=/g,'≥'),DZREL),b2=body.replace(/<=/g,'≤').replace(/>=/g,'≥'),L=b2.slice(0,k),Rt=b2.slice(k+1);
+    return (named(L)?dzRaw(L.trim())+' = ':'')+dzM(d.lsrc)+' '+d.rel+' '+(named(Rt)?dzRaw(Rt.trim())+' = ':'')+dzM(d.rsrc)+rs}
+  if(d.t==='vl')return 'x '+d.rel+' '+VX(null,d.v);
+  if(d.t==='pts')return d.pts.map(q=>PT(q.x,q.y)).join(', ');
+  return ''}
 function dzSel(i){DSEL=i;document.querySelectorAll('#dzList .dzr').forEach(r=>r.classList.toggle('sel',+r.dataset.i===i))}
 const dzRefresh=rf=>{if(S.list)compute(!!rf);else{dzBuild();req()}};
 const syncUnit=()=>{$('unitBox').hidden=!S.dz.some(r=>/sin|cos|tan|csc|sec|cot/i.test(r.s))};
@@ -1492,7 +1504,7 @@ function hitAt(px,py,touch){const R=touch?24:14,L=touch?14:9;let best=null,bd=R;
 const up=e=>{TPEND=null;if(DTR!==null&&DTR===e.pointerId){DTR=null;return}const wasTap=tap&&e.type==='pointerup'&&ptrs.size===1;ptrs.delete(e.pointerId);pinch=null;fig.style.cursor='grab';
   if(wasTap){const r=fig.getBoundingClientRect(),h=hitAt(e.clientX-r.left,e.clientY-r.top,tap.touch);if(h){if(PIN.has(h.key))PIN.delete(h.key);else PIN.add(h.key);req()}else if(S.tab==='desmos'&&(DTP||DSEL>=0)){DTP=null;dzSel(-1);req()}else if(TRC){TRC=null;req()}}tap=null};fig.addEventListener('pointerup',up);fig.addEventListener('pointercancel',up);
 $('zin').onclick=()=>zoomAt(1.4,W/2,H/2);$('zout').onclick=()=>zoomAt(1/1.4,W/2,H/2);
-$('fit').onclick=()=>{if(S.data&&!S.dataF){dataFit();req();return}if(!B)return;const a=B(null);if(a.fit)fitTo(a.fit);req()};
+$('fit').onclick=()=>{if(S.data&&(!S.dataF||S.list&&LMAIN<0)){dataFit();req();return}if(S.data&&B){compute(true);return}if(!B)return;const a=B(null);if(a.fit)fitTo(a.fit);req()};
 $('img').onclick=()=>{render();$('ovimg').src=cv.toDataURL('image/png');$('ov').hidden=false};
 $('ovx').onclick=()=>{$('ov').hidden=true};
 size();syncUI();compute(true);
