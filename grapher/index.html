@@ -1352,8 +1352,8 @@ function renderDesmos(){const pi=dzPi(),degA=S.unit==='deg'&&DZ.some((d,i)=>dzVi
     if(d.t==='vl'&&d.rel!=='='){const q=Math.max(0,Math.min(W,X(d.v)));if(d.rel==='>'||d.rel==='≥')ctx.fillRect(q,0,W-q,H);else ctx.fillRect(0,0,q,H)}
     ctx.restore()});
   CP=[];DZ.forEach((d,i)=>{if(!dzVis(i))return;const c=S.dz[i].c,lw=i===DSEL?3.6:2.6,dash=d.rel==='<'||d.rel==='>'?[9,7]:null;
-    if(d.t==='fn')curve(d.F,{col:c,lw,dash,jump:true,dom:d.dom?{a:d.dom.lo,b:d.dom.hi}:undefined});
-    if(d.t==='vl'){const p=X(d.v);if(p>=-2&&p<=W+2){ctx.strokeStyle=c;ctx.lineWidth=lw;ctx.setLineDash(dash||[]);ctx.beginPath();ctx.moveTo(p,0);ctx.lineTo(p,H);ctx.stroke();ctx.setLineDash([])}}});
+    if(d.t==='fn')curve(d.F,{col:c,lw,dash,jump:true,arrows:!d.dom,dom:d.dom?{a:d.dom.lo,b:d.dom.hi}:undefined});
+    if(d.t==='vl'){const p=X(d.v);if(p>=-2&&p<=W+2){ctx.strokeStyle=c;ctx.lineWidth=lw;ctx.setLineDash(dash||[]);ctx.beginPath();ctx.moveTo(p,2);ctx.lineTo(p,H-2);ctx.stroke();ctx.setLineDash([]);if(d.rel==='='){arrow({X:p,Y:12},{X:p,Y:1},c);arrow({X:p,Y:H-12},{X:p,Y:H-1},c)}}}});
   const lab=[];
   DZ.forEach((d,i)=>{if(!dzVis(i)||d.t!=='pts')return;const c=S.dz[i].c;for(const q of d.pts){const px=X(q.x),py=Y(q.y);if(px<-6||px>W+6||py<-6||py>H+6)continue;
     ctx.fillStyle=c;ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(px,py,5.5,0,7);ctx.fill();ctx.stroke();obs.push([px-6,py-6,12,12]);
@@ -1448,7 +1448,7 @@ function lmExtra(a,w,d,M){let F=a.F;if(d.dom&&!LMR){const D=d.dom,F0=F;F=x=>(x<D
   let x0,x1;if(w){x0=w.x0;x1=w.x1}else if(a.fit){x0=a.fit.x0;x1=a.fit.x1}else{x0=-10;x1=10}
   const pts=[],names=[];
   DZ.forEach((e,j)=>{if(j===M||!dzVis(j))return;let found=[];
-    if(e.t==='fn'||e.t==='eqn'){const lo=Math.max(x0,e.dom?e.dom.lo:-Infinity),hi=Math.min(x1,e.dom?e.dom.hi:Infinity);if(hi>lo)found=isxNumeric(F,e.F,lo,hi,!!a.pi).map(x=>({x,y:niceX(F(x),false)}))}
+    if(e.t==='fn'||e.t==='eqn'){const lo=Math.max(x0,e.dom?e.dom.lo:-Infinity),hi=Math.min(x1,e.dom?e.dom.hi:Infinity);if(hi>lo){const same=[0.13,0.37,0.61,0.83,0.29].every(t=>{const x=lo+(hi-lo)*t,u=F(x),v=e.F(x);return !(isFinite(u)&&isFinite(v))||Math.abs(u-v)<1e-9*(1+Math.abs(u))});if(!same)found=isxNumeric(F,e.F,lo,hi,!!a.pi).slice(0,30).map(x=>({x,y:niceX(F(x),false)}))}}
     if(e.t==='vl'){const y=F(e.v);if(isFinite(y))found=[{x:e.v,y:niceX(y,false)}]}
     found=found.filter(p=>isFinite(p.y));found.forEach(p=>pts.push({...p,kind:'isect'}));
     if(e.t==='fn'||e.t==='eqn'||e.t==='vl')names.push('<span style="color:'+S.dz[j].c+';font-weight:600">'+esc(S.dz[j].s)+'</span>: '+(found.length?found.map(p=>'POI '+ptStr(p.x,p.y)).join(', '):'none in view'))});
@@ -1460,9 +1460,9 @@ function lmDrawExtras(obs){XLAB=[];
     if(d.t==='vl'&&d.rel!=='='){const q=Math.max(0,Math.min(W,X(d.v)));if(d.rel==='>'||d.rel==='≥')ctx.fillRect(q,0,W-q,H);else ctx.fillRect(0,0,q,H)}
     ctx.restore()});
   CP=[];DZ.forEach((d,i)=>{if(!dzVis(i)||i===LMAIN)return;const c=S.dz[i].c,dash=d.rel==='<'||d.rel==='>'?[9,7]:null;
-    if(d.t==='fn')curve(d.F,{col:c,lw:2.6,dash,jump:true,dom:d.dom?{a:d.dom.lo,b:d.dom.hi}:undefined});
-    if(d.t==='eqn'){curve(d.F,{col:c,lw:2.6,jump:true});ctx.save();ctx.globalAlpha=0.55;curve(d.gF,{col:c,lw:2.2,dash:[6,5],jump:true});ctx.restore()}
-    if(d.t==='vl'){const p=X(d.v);if(p>=-2&&p<=W+2){ctx.strokeStyle=c;ctx.lineWidth=2.6;ctx.setLineDash(dash||[]);ctx.beginPath();ctx.moveTo(p,0);ctx.lineTo(p,H);ctx.stroke();ctx.setLineDash([])}}
+    if(d.t==='fn')curve(d.F,{col:c,lw:2.6,dash,jump:true,arrows:!d.dom,dom:d.dom?{a:d.dom.lo,b:d.dom.hi}:undefined});
+    if(d.t==='eqn'){curve(d.F,{col:c,lw:2.6,jump:true,arrows:!d.dom});ctx.save();ctx.globalAlpha=0.55;curve(d.gF,{col:c,lw:2.2,dash:[6,5],jump:true});ctx.restore()}
+    if(d.t==='vl'){const p=X(d.v);if(p>=-2&&p<=W+2){ctx.strokeStyle=c;ctx.lineWidth=2.6;ctx.setLineDash(dash||[]);ctx.beginPath();ctx.moveTo(p,2);ctx.lineTo(p,H-2);ctx.stroke();ctx.setLineDash([]);if(d.rel==='='){arrow({X:p,Y:12},{X:p,Y:1},c);arrow({X:p,Y:H-12},{X:p,Y:H-1},c)}}}
     if(d.t==='pts')for(const q of d.pts){const px=X(q.x),py=Y(q.y);if(px<-6||px>W+6||py<-6||py>H+6)continue;
       ctx.fillStyle=c;ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(px,py,5.5,0,7);ctx.fill();ctx.stroke();obs.push([px-6,py-6,12,12]);
       const key='z'+i+':'+q.x+','+q.y;HITS.push({t:'p',X:px,Y:py,key});if(PIN.has(key)||S.ptLab)XLAB.push([PT(q.x,q.y),px,py,c])}})}
