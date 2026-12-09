@@ -4,7 +4,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Grapher"><meta name="theme-color" content="#0b1020">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"></noscript>
 <style>
 /* VOICE: exact and calm, a plotting sheet for a math classroom
    IDEA: graph paper with every key feature annotated, plus a datasheet of features
@@ -1812,6 +1812,7 @@ $('pwForm').addEventListener('submit',async e=>{e.preventDefault();const p=$('pw
   if(XPH.includes(h)||XPT.some(t=>t[1]===h)){XP=true;try{localStorage.setItem(XPK,'1')}catch(e2){}$('pwov').hidden=true;xpApply()}else{$('pwErr').textContent='That password is not correct.';$('pwIn').select()}});
 xpApply(true);
 size();syncUI();compute(true);if(SHAREV){Object.assign(V,SHAREV);req()}
+try{document.fonts&&document.fonts.addEventListener('loadingdone',()=>req())}catch(e){}
 }
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
