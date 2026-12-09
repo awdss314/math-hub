@@ -293,6 +293,7 @@ td:first-child{color:var(--mut);font-weight:500;width:12em}
 #ov .box{background:var(--card);border-radius:10px;padding:12px;max-width:min(96vw,1200px);display:grid;gap:8px}
 #ov img{max-width:100%;max-height:75vh;border:1px solid var(--line)}
 </style>
+<div class="rsz" id="rsz" role="separator" aria-orientation="vertical" aria-label="Drag to resize the Key features and Calculus Analysis panel" title="Drag to make the features panel wider or narrower · double-click to reset" tabindex="0"><span></span></div>
 <div class="rail">
 <section class="feat card"><h2>Key features</h2><table><tbody id="feat"></tbody></table></section>
 <style>
@@ -1847,7 +1848,9 @@ kbd{font:500 11px "JetBrains Mono",ui-monospace,monospace;padding:1px 5px;border
 @media(max-width:1100px){.kbd-hint{display:none}}
 
 /* three-column workspace */
-.wrap{max-width:none;padding:14px max(1.4vw,12px) 28px;gap:14px;grid-template-columns:380px minmax(0,1fr) 360px;align-items:start}
+.wrap{max-width:none;padding:14px max(1.4vw,12px) 28px;gap:14px;grid-template-columns:380px minmax(0,1fr) var(--railW,360px);align-items:start}
+.rsz{display:none}
+@media(min-width:1351px){.wrap>.rsz{display:block;grid-column:3!important;grid-row:1!important;justify-self:start;margin-left:-14px;width:14px;height:calc(100vh - 86px);position:sticky;top:72px;z-index:5;cursor:col-resize;touch-action:none}.rsz span{position:absolute;left:5px;top:50%;width:4px;height:56px;margin-top:-28px;border-radius:4px;background:var(--line);transition:background .15s,height .15s}.rsz:hover span,.rsz:focus-visible span,body.rszing .rsz span{background:var(--co2);height:96px;margin-top:-48px}.rsz:focus{outline:none}body.rszing{cursor:col-resize;user-select:none;-webkit-user-select:none}body.student .wrap>.rsz{display:none}}
 .wrap>.ctrl{grid-column:1!important;grid-row:1!important;position:sticky;top:72px;max-height:calc(100vh - 86px);overflow:auto;scrollbar-width:thin}
 .wrap>.plot{grid-column:2!important;grid-row:1!important;position:sticky;top:72px;padding:0;overflow:hidden}
 .wrap>.rail{grid-column:3!important;grid-row:1!important;display:grid;gap:14px;position:sticky;top:72px;max-height:calc(100vh - 86px);overflow:auto;scrollbar-width:thin}
@@ -1942,5 +1945,20 @@ body.student .wrap{grid-template-columns:380px minmax(0,1fr)}
   let t='auto';try{t=localStorage.getItem(K)||'auto'}catch(e){}if(!order.includes(t))t='auto';
   const apply=()=>{if(t==='auto')root.removeAttribute('data-theme');else root.setAttribute('data-theme',t);lab.textContent=names[t]};apply();
   document.getElementById('themeBtn').onclick=()=>{t=order[(order.indexOf(t)+1)%order.length];try{localStorage.setItem(K,t)}catch(e){}apply()}})();
+</script>
+<script>
+(function(){const K='bosse-rail-w',el=document.getElementById('rsz'),root=document.documentElement,DEF=360;
+  const clamp=w=>Math.max(240,Math.min(w,window.innerWidth-380-300-60));
+  const set=w=>{w=Math.round(clamp(w));root.style.setProperty('--railW',w+'px');return w};
+  let w=DEF;try{w=+localStorage.getItem(K)||DEF}catch(e){}set(w);
+  const keep=v=>{try{localStorage.setItem(K,String(v))}catch(e){}};
+  let x0=0,w0=0,id=null;
+  el.addEventListener('pointerdown',e=>{id=e.pointerId;el.setPointerCapture(id);x0=e.clientX;w0=document.querySelector('.wrap>.rail').getBoundingClientRect().width;document.body.classList.add('rszing');e.preventDefault()});
+  el.addEventListener('pointermove',e=>{if(id!==e.pointerId)return;w=set(w0+(x0-e.clientX))});
+  const end=e=>{if(id!==e.pointerId)return;id=null;document.body.classList.remove('rszing');keep(w)};
+  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+  el.addEventListener('dblclick',()=>{w=set(DEF);keep(w)});
+  el.addEventListener('keydown',e=>{const d=e.key==='ArrowLeft'?24:e.key==='ArrowRight'?-24:0;if(d){w=set(w+d);keep(w);e.preventDefault()}});
+  window.addEventListener('resize',()=>set(w))})();
 </script>
 </body></html>
