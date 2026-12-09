@@ -1,6 +1,6 @@
 // Offline cache for the MHF4U Function Grapher. Bump VERSION when index.html changes.
 // Cache first (the app opens instantly), refreshed in the background; a new VERSION installs and the page reloads once.
-const VERSION='grapher-v76';
+const VERSION='grapher-v77';
 const FILES=['./','index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png','classic/index.html','saved/index.html','standard/index.html'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSION).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});

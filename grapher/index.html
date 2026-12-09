@@ -43,8 +43,9 @@ body{visibility:hidden}/* shown once the full stylesheet below has loaded, so no
 <header class="appbar">
   <div class="brand"><svg class="logo" width="36" height="36" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="url(#lg)"/><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6366f1"/><stop offset="1" stop-color="#0ea5e9"/></linearGradient></defs><path d="M7 25V7M7 25h18" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".55"/><path d="M8 22c4-1 5-12 9-12s4 7 7 7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="17" cy="10" r="2.2" fill="#fff"/></svg>
     <div><h1>Bossé Grapher <span class="pro">Pro</span></h1><p>Exact analysis for every function you can type</p></div></div>
-  <div class="bar-r"><span class="kbd-hint" aria-hidden="true">Shortcuts: <kbd>+</kbd> <kbd>−</kbd> zoom · <kbd>F</kbd> fit · <kbd>N</kbd> new line</span>
+  <div class="bar-r"><span class="kbd-hint" aria-hidden="true">Shortcuts: <kbd>+</kbd> <kbd>−</kbd> zoom · <kbd>F</kbd> fit · <kbd>N</kbd> new line · <kbd>P</kbd> present</span>
     <button class="ibtn xpbtn" id="xpBtn" type="button" aria-pressed="false" title="Expert Mode shows the full analysis"><span class="xpsw" aria-hidden="true"></span><span id="xpLab">Expert Mode</span></button>
+    <button class="ibtn" id="presBtn" type="button" aria-pressed="false" title="Presentation Mode: bigger, bolder text and graph for the classroom screen (P)"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M3 4h18v12H3zM12 16v4M8 20h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg><span>Present</span></button>
     <button class="ibtn" id="themeBtn" type="button" title="Auto, Light, Dark (dark grid) or Hybrid (dark page, white grid)" aria-label="Switch theme"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z" fill="currentColor"/></svg><span id="themeLab">Auto</span></button></div>
 </header>
 <main class="wrap">
@@ -1316,7 +1317,7 @@ $('asLab').addEventListener('change',e=>{S.asLab=e.target.checked;save();render(
 $('guides').addEventListener('change',e=>{S.guides=e.target.checked;compute(false)});
 
 /* ---------- view & drawing ---------- */
-const cv=$('cv'),fig=$('fig'),ctx=cv.getContext('2d');let W=600,H=400,dpr=1;const V={cx:0,cy:0,sx:40,sy:40};
+const cv=$('cv'),fig=$('fig'),ctx=cv.getContext('2d');let W=600,H=400,dpr=1,PS=1;const V={cx:0,cy:0,sx:40,sy:40};
 const X=x=>W/2+(x-V.cx)*V.sx,Y=y=>H/2-(y-V.cy)*V.sy,ix=X0=>V.cx+(X0-W/2)/V.sx,iy=Y0=>V.cy-(Y0-H/2)/V.sy;
 function fitTo(f){V.cx=(f.x0+f.x1)/2;V.cy=(f.y0+f.y1)/2;let sx=W/(f.x1-f.x0),sy=H/(f.y1-f.y0);if(!A||!A.pi){const q=Math.max(sx,sy)/Math.min(sx,sy);if(q<2.2&&!(S.tab==='trig'))sx=sy=Math.min(sx,sy)}V.sx=sx;V.sy=sy}
 function niceStep(raw,pi,degA){if(pi){const m=[1/12,1/6,1/4,1/3,1/2,1,2,4,8,16,32,64,128];for(const k of m)if(k*Math.PI>=raw)return k*Math.PI;return 256*Math.PI}
@@ -1353,7 +1354,7 @@ function curve(F,opt){const {vas=[],dom={a:-Infinity,b:Infinity},col,lw,dash,arr
         ctx.setLineDash([]);if(s.aE)arrow(back(s.pts,true),s.pts[s.pts.length-1],col);if(s.aS)arrow(back(s.pts,false),s.pts[0],col);ctx.setLineDash(dash||[])}}}
   ctx.setLineDash([])}
 function drawGrid(A,yl){
-  PI_AXIS=!!A.pi;HITS=[];ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+  PI_AXIS=!!A.pi;HITS=[];ctx.setTransform(dpr*PS,0,0,dpr*PS,0,0);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
   let sx=niceStep(70/V.sx,A.pi,A.degAxis),sy=niceStep(46/V.sy,false,false),xPi=A.pi,labEv=1,custom=false;XSCN='';
   if(S.xsc){let v=NaN;try{v=cval(String(S.xscv||'').replace(/θ/g,'x'),'The x-scale')}catch(e){XSCN=e.message}
     if(isFinite(v)&&v>0){custom=true;let k=1;while(v*k*V.sx<10)k*=2;sx=v*k;if(k>1)XSCN='Zoomed out: showing every '+(k)+' x-scale units';
@@ -1768,33 +1769,35 @@ $('modes').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(
   LMAIN=-1;syncUI();save();compute(true)});
 const lmCol=()=>S.list&&LMAIN>=0&&S.dz[LMAIN]?S.dz[LMAIN].c:'#1240e0';
 let raf=0;const req=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;render()})};
-function size(){const r=fig.getBoundingClientRect();dpr=window.devicePixelRatio||1;const w=Math.round(r.width),h=Math.round(r.height);if(w===W&&h===H&&cv.width===Math.round(w*dpr))return false;
-  const kx=W?w/W:1,ky=H?h/H:1;W=w;H=h;cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);return {kx,ky}}
+function size(){const r=fig.getBoundingClientRect();dpr=window.devicePixelRatio||1;const w=r.width/PS,h=r.height/PS;if(Math.abs(w-W)<.01&&Math.abs(h-H)<.01&&cv.width===Math.round(r.width*dpr))return false;
+  const kx=W?w/W:1,ky=H?h/H:1;W=w;H=h;cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);return {kx,ky}}
 const ro=new ResizeObserver(()=>{const s=size();if(s&&A&&B){V.sx*=s.kx;V.sy*=s.ky}req()});ro.observe(fig);
 function zoomAt(f,px,py,fy){if(fy===undefined)fy=f;const x=ix(px),y=iy(py);V.sx*=f;V.sy*=fy;V.cx=x-(px-W/2)/V.sx;V.cy=y+(py-H/2)/V.sy;req()}
-fig.addEventListener('wheel',e=>{e.preventDefault();const r=fig.getBoundingClientRect(),dl=e.deltaY||e.deltaX,f=Math.pow(1.0015,-dl);zoomAt(e.altKey?1:f,e.clientX-r.left,e.clientY-r.top,e.shiftKey?1:f)},{passive:false});
+fig.addEventListener('wheel',e=>{e.preventDefault();const r=fig.getBoundingClientRect(),dl=e.deltaY||e.deltaX,f=Math.pow(1.0015,-dl);zoomAt(e.altKey?1:f,(e.clientX-r.left)/PS,(e.clientY-r.top)/PS,e.shiftKey?1:f)},{passive:false});
 const ptrs=new Map();let pinch=null;
 let tap=null;
-fig.addEventListener('pointerdown',e=>{if(S.tab==='desmos'&&ptrs.size===0){const r=fig.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top,tch=e.pointerType!=='mouse',hp=hitAt(px,py,tch);TPEND=null;if(hp){const ci=dzHitCurve(px,py,tch);if(ci>=0){TPEND=e.pointerId;TPI=ci}}if(!hp){const ci=dzHitCurve(px,py,tch);if(ci>=0){fig.setPointerCapture(e.pointerId);DTR=e.pointerId;if(ci!==DSEL){dzSel(ci);render()}dzTrace(ci,px);req();return}}}
-  else if(S.list&&ptrs.size===0&&LMAIN>=0&&(()=>{const r=fig.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top,tch=e.pointerType!=='mouse';if(hitAt(px,py,tch))return false;const ci=dzHitCurve(px,py,tch);if(ci<0||ci===LMAIN)return false;
+fig.addEventListener('pointerdown',e=>{if(S.tab==='desmos'&&ptrs.size===0){const r=fig.getBoundingClientRect(),px=(e.clientX-r.left)/PS,py=(e.clientY-r.top)/PS,tch=e.pointerType!=='mouse',hp=hitAt(px,py,tch);TPEND=null;if(hp){const ci=dzHitCurve(px,py,tch);if(ci>=0){TPEND=e.pointerId;TPI=ci}}if(!hp){const ci=dzHitCurve(px,py,tch);if(ci>=0){fig.setPointerCapture(e.pointerId);DTR=e.pointerId;if(ci!==DSEL){dzSel(ci);render()}dzTrace(ci,px);req();return}}}
+  else if(S.list&&ptrs.size===0&&LMAIN>=0&&(()=>{const r=fig.getBoundingClientRect(),px=(e.clientX-r.left)/PS,py=(e.clientY-r.top)/PS,tch=e.pointerType!=='mouse';if(hitAt(px,py,tch))return false;const ci=dzHitCurve(px,py,tch);if(ci<0||ci===LMAIN)return false;
     dzSel(ci);compute(false);fig.setPointerCapture(e.pointerId);DTR=e.pointerId;trSet(px);req();return true})()){return}
-  else if(ptrs.size===0&&A&&A.F){TPEND=null;const r=fig.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top,tch=e.pointerType!=='mouse',hp=hitAt(px,py,tch);if(trHit(A.F,px,py,tch)){if(!hp){fig.setPointerCapture(e.pointerId);DTR=e.pointerId;trSet(px);req();return}TPEND=e.pointerId}}
+  else if(ptrs.size===0&&A&&A.F){TPEND=null;const r=fig.getBoundingClientRect(),px=(e.clientX-r.left)/PS,py=(e.clientY-r.top)/PS,tch=e.pointerType!=='mouse',hp=hitAt(px,py,tch);if(trHit(A.F,px,py,tch)){if(!hp){fig.setPointerCapture(e.pointerId);DTR=e.pointerId;trSet(px);req();return}TPEND=e.pointerId}}
   fig.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});tap=ptrs.size===1?{x:e.clientX,y:e.clientY,touch:e.pointerType!=='mouse'}:null;fig.style.cursor='grabbing';if(ptrs.size===2){const [a,b]=[...ptrs.values()],dx=Math.abs(a.x-b.x),dy=Math.abs(a.y-b.y),ang=Math.atan2(dy,dx)*180/Math.PI;pinch={d:Math.hypot(dx,dy),dx,dy,m:ang<25?'x':ang>65?'y':'xy'}}});
-fig.addEventListener('pointermove',e=>{if(TPEND!==null&&TPEND===e.pointerId&&tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>6){TPEND=null;ptrs.delete(e.pointerId);tap=null;DTR=e.pointerId;if(S.tab==='desmos'&&TPI>=0){if(TPI!==DSEL){dzSel(TPI);render()}const r=fig.getBoundingClientRect();dzTrace(TPI,e.clientX-r.left)}}if(DTR!==null&&DTR===e.pointerId){const r=fig.getBoundingClientRect();if(S.tab==='desmos'){if(DTP)dzTrace(DTP.i,e.clientX-r.left)}else trSet(e.clientX-r.left);req();return}const p=ptrs.get(e.pointerId);if(!p){if(e.pointerType==='mouse'){const r=fig.getBoundingClientRect();fig.style.cursor=hitAt(e.clientX-r.left,e.clientY-r.top,false)?'pointer':'grab'}return}if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>6)tap=null;const r=fig.getBoundingClientRect();
-  if(ptrs.size===1){V.cx-=(e.clientX-p.x)/V.sx;V.cy+=(e.clientY-p.y)/V.sy;p.x=e.clientX;p.y=e.clientY;req()}
-  else if(ptrs.size===2){p.x=e.clientX;p.y=e.clientY;const [a,b]=[...ptrs.values()];const dx=Math.abs(a.x-b.x),dy=Math.abs(a.y-b.y),d=Math.hypot(dx,dy),cx=(a.x+b.x)/2-r.left,cy=(a.y+b.y)/2-r.top;if(pinch){if(pinch.m==='x'&&pinch.dx>8&&dx>8)zoomAt(dx/pinch.dx,cx,cy,1);else if(pinch.m==='y'&&pinch.dy>8&&dy>8)zoomAt(1,cx,cy,dy/pinch.dy);else if(pinch.m==='xy')zoomAt(d/pinch.d,cx,cy);pinch={...pinch,d,dx,dy}}}});
+fig.addEventListener('pointermove',e=>{if(TPEND!==null&&TPEND===e.pointerId&&tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>6){TPEND=null;ptrs.delete(e.pointerId);tap=null;DTR=e.pointerId;if(S.tab==='desmos'&&TPI>=0){if(TPI!==DSEL){dzSel(TPI);render()}const r=fig.getBoundingClientRect();dzTrace(TPI,(e.clientX-r.left)/PS)}}if(DTR!==null&&DTR===e.pointerId){const r=fig.getBoundingClientRect();if(S.tab==='desmos'){if(DTP)dzTrace(DTP.i,(e.clientX-r.left)/PS)}else trSet((e.clientX-r.left)/PS);req();return}const p=ptrs.get(e.pointerId);if(!p){if(e.pointerType==='mouse'){const r=fig.getBoundingClientRect();fig.style.cursor=hitAt((e.clientX-r.left)/PS,(e.clientY-r.top)/PS,false)?'pointer':'grab'}return}if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>6)tap=null;const r=fig.getBoundingClientRect();
+  if(ptrs.size===1){V.cx-=(e.clientX-p.x)/PS/V.sx;V.cy+=(e.clientY-p.y)/PS/V.sy;p.x=e.clientX;p.y=e.clientY;req()}
+  else if(ptrs.size===2){p.x=e.clientX;p.y=e.clientY;const [a,b]=[...ptrs.values()];const dx=Math.abs(a.x-b.x),dy=Math.abs(a.y-b.y),d=Math.hypot(dx,dy),cx=((a.x+b.x)/2-r.left)/PS,cy=((a.y+b.y)/2-r.top)/PS;if(pinch){if(pinch.m==='x'&&pinch.dx>8&&dx>8)zoomAt(dx/pinch.dx,cx,cy,1);else if(pinch.m==='y'&&pinch.dy>8&&dy>8)zoomAt(1,cx,cy,dy/pinch.dy);else if(pinch.m==='xy')zoomAt(d/pinch.d,cx,cy);pinch={...pinch,d,dx,dy}}}});
 function hitAt(px,py,touch){const R=touch?24:14,L=touch?14:9;let best=null,bd=R;
   for(const h of HITS)if(h.t==='p'){const d=Math.hypot(h.X-px,h.Y-py);if(d<bd){bd=d;best=h}}if(best)return best;
   for(const h of HITS){const d=h.t==='v'?Math.abs(h.X-px):h.t==='h'?Math.abs(h.Y-py):h.t==='o'?Math.abs(h.f(px)-py):1e9;if(d<L)return h}return null}
 const up=e=>{TPEND=null;if(DTR!==null&&DTR===e.pointerId){DTR=null;return}const wasTap=tap&&e.type==='pointerup'&&ptrs.size===1;ptrs.delete(e.pointerId);pinch=null;fig.style.cursor='grab';
-  if(wasTap){const r=fig.getBoundingClientRect(),h=hitAt(e.clientX-r.left,e.clientY-r.top,tap.touch);if(h){if(PIN.has(h.key))PIN.delete(h.key);else PIN.add(h.key);req()}else if(S.tab==='desmos'&&(DTP||DSEL>=0)){DTP=null;dzSel(-1);req()}else if(TRC){TRC=null;req()}}tap=null};fig.addEventListener('pointerup',up);fig.addEventListener('pointercancel',up);
+  if(wasTap){const r=fig.getBoundingClientRect(),h=hitAt((e.clientX-r.left)/PS,(e.clientY-r.top)/PS,tap.touch);if(h){if(PIN.has(h.key))PIN.delete(h.key);else PIN.add(h.key);req()}else if(S.tab==='desmos'&&(DTP||DSEL>=0)){DTP=null;dzSel(-1);req()}else if(TRC){TRC=null;req()}}tap=null};fig.addEventListener('pointerup',up);fig.addEventListener('pointercancel',up);
 $('zin').onclick=()=>zoomAt(1.4,W/2,H/2);$('zout').onclick=()=>zoomAt(1/1.4,W/2,H/2);$('zxin').onclick=()=>zoomAt(1.4,W/2,H/2,1);$('zxout').onclick=()=>zoomAt(1/1.4,W/2,H/2,1);$('zyin').onclick=()=>zoomAt(1,W/2,H/2,1.4);$('zyout').onclick=()=>zoomAt(1,W/2,H/2,1/1.4);
 $('fit').onclick=()=>{if(S.data&&(!S.dataF||S.list&&LMAIN<0)){dataFit();req();return}if(S.data&&B){compute(true);return}if(!B)return;const a=B(null);if(a.fit)fitTo(a.fit);req()};
 $('img').onclick=()=>{render();$('ovimg').src=cv.toDataURL('image/png');$('ov').hidden=false};
 $('ovx').onclick=()=>{$('ov').hidden=true};
-{const co=$('coord');fig.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'){co.style.opacity=0;return}const r=fig.getBoundingClientRect(),x=ix(e.clientX-r.left),y=iy(e.clientY-r.top),f=v=>{const a=Math.abs(v),d=a>=1000?0:a>=100?1:a>=10?2:3;return negs(String(+v.toFixed(d)))};co.textContent='('+f(x)+', '+f(y)+')';co.style.opacity=1});fig.addEventListener('pointerleave',()=>{co.style.opacity=0})}
+{const co=$('coord');fig.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'){co.style.opacity=0;return}const r=fig.getBoundingClientRect(),x=ix((e.clientX-r.left)/PS),y=iy((e.clientY-r.top)/PS),f=v=>{const a=Math.abs(v),d=a>=1000?0:a>=100?1:a>=10?2:3;return negs(String(+v.toFixed(d)))};co.textContent='('+f(x)+', '+f(y)+')';co.style.opacity=1});fig.addEventListener('pointerleave',()=>{co.style.opacity=0})}
 document.addEventListener('keydown',e=>{const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='SELECT'||t.tagName==='TEXTAREA'))return;if(e.metaKey||e.ctrlKey||e.altKey)return;
-  if(e.key==='+'||e.key==='='){$('zin').click();e.preventDefault()}else if(e.key==='-'||e.key==='_'){$('zout').click();e.preventDefault()}else if(e.key==='f'||e.key==='F'){$('fit').click();e.preventDefault()}else if((e.key==='n'||e.key==='N')&&S.list){$('dzAdd').click();e.preventDefault()}});
+  if(e.key==='+'||e.key==='='){$('zin').click();e.preventDefault()}else if(e.key==='-'||e.key==='_'){$('zout').click();e.preventDefault()}else if(e.key==='f'||e.key==='F'){$('fit').click();e.preventDefault()}else if((e.key==='n'||e.key==='N')&&S.list){$('dzAdd').click();e.preventDefault()}else if(e.key==='p'||e.key==='P'){$('presBtn').click();e.preventDefault()}});
+{const K='bosse-present',b=$('presBtn');const ap=on=>{document.body.classList.toggle('present',on);b.setAttribute('aria-pressed',on?'true':'false');PS=on?1.5:1;const z=size();if(z&&A&&B){V.sx*=z.kx;V.sy*=z.ky}req()};
+  let on=false;try{on=localStorage.getItem(K)==='1'}catch(e){}ap(on);b.addEventListener('click',()=>{on=!on;try{localStorage.setItem(K,on?'1':'0')}catch(e){}ap(on)})}
 const XPH=['f17f7c58ebd5a0311bfec1e5c1da4de20facc7632b5f6b789b460c95fd6c7ce1'];
 /* teacher passwords: one entry per teacher, ['name','sha-256 of bosse-grapher|password'] */
 const XPT=[['Ms. Orban','84298cb86e684f0a7db239473e918329b22f301a9cab4e7e882a4cf30a6c4ad9']];
@@ -1819,6 +1822,13 @@ try{document.fonts&&document.fonts.addEventListener('loadingdone',()=>req())}cat
 <script>if('serviceWorker' in navigator&&location.protocol.startsWith('http')){const had=!!navigator.serviceWorker.controller;let done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload()}});navigator.serviceWorker.register('sw.js').catch(()=>{})}</script>
 <style>
 body{visibility:visible}
+/* Presentation Mode: bigger, bolder text for the classroom screen; the graph itself is drawn 1.5x by the script */
+body.present .ctrl,body.present .rail,body.present .tools{zoom:1.22}
+body.present{font-weight:600}
+body.present .ctrl *,body.present .rail *,body.present .tools *{font-weight:inherit}body.present h2,body.present .btn,body.present button{font-weight:700}
+body.present #coord{font-size:20px;font-weight:700}
+body.present .kbd-hint{display:none}
+#presBtn[aria-pressed=true]{background:var(--co2);color:#fff;border-color:transparent}
 /* ===== Bossé Grapher Pro: professional skin ===== */
 :root{
   --bg:light-dark(#f3f5fa,#070a14);
@@ -1942,6 +1952,8 @@ body.student .wrap{grid-template-columns:380px minmax(0,1fr)}
 .pwbox h2{font-size:18px;margin-bottom:6px}.pwbox p{margin:0 0 12px;color:var(--mut);font-size:13.5px}.pwbox .in{width:100%;min-height:44px;font-size:16px}
 .pwerr{color:#d62828!important;min-height:18px;margin:8px 0 10px!important}
 
+body.present .wrap{grid-template-columns:430px minmax(0,1fr) var(--railW,360px)}body.present.student .wrap{grid-template-columns:430px minmax(0,1fr)}
+@media(max-width:1350px){body.present .wrap,body.present.student .wrap{grid-template-columns:410px minmax(0,1fr)}}@media(max-width:900px){body.present .wrap,body.present.student .wrap{grid-template-columns:minmax(0,1fr)}}
 </style>
 <script>
 (function(){const K='bosse-pro-theme',root=document.documentElement,lab=document.getElementById('themeLab'),order=['auto','light','dark','hybrid'],names={auto:'Auto',light:'Light',dark:'Dark',hybrid:'Hybrid'};
