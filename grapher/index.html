@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bossé Function Grapher</title>
+<title>Bossé Grapher Pro</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Grapher"><meta name="theme-color" content="#1240e0">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Grapher"><meta name="theme-color" content="#0b1020">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 /* VOICE: exact and calm, a plotting sheet for a math classroom
    IDEA: graph paper with every key feature annotated, plus a datasheet of features
@@ -37,10 +37,16 @@ button,input,select{font:inherit;color:inherit}
 .btn.on{background:var(--co);border-color:var(--co);color:#fff}
 @media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.ctrl{grid-column:1!important;grid-row:auto!important}}
 </style>
-<header class="strip"><h1>Bossé Function Grapher</h1><p>Type any functions, equations or inequalities. Every key point, asymptote and hole is labelled.</p></header>
+<header class="appbar">
+  <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="url(#lg)"/><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6366f1"/><stop offset="1" stop-color="#0ea5e9"/></linearGradient></defs><path d="M7 25V7M7 25h18" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".55"/><path d="M8 22c4-1 5-12 9-12s4 7 7 7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="17" cy="10" r="2.2" fill="#fff"/></svg>
+    <div><h1>Bossé Grapher <span class="pro">Pro</span></h1><p>Exact analysis for every function you can type</p></div></div>
+  <div class="bar-r"><span class="kbd-hint" aria-hidden="true">Shortcuts: <kbd>+</kbd> <kbd>−</kbd> zoom · <kbd>F</kbd> fit · <kbd>N</kbd> new line</span>
+    <button class="ibtn xpbtn" id="xpBtn" type="button" aria-pressed="false" title="Expert Mode shows the full analysis"><span class="xpsw" aria-hidden="true"></span><span id="xpLab">Expert Mode</span></button>
+    <button class="ibtn" id="themeBtn" type="button" title="Light, dark or automatic theme" aria-label="Switch theme"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z" fill="currentColor"/></svg><span id="themeLab">Auto</span></button></div>
+</header>
 <main class="wrap">
 <section class="plot card">
-  <div class="fig" id="fig"><canvas id="cv" aria-label="Graph of the function"></canvas></div>
+  <div class="fig" id="fig"><canvas id="cv" aria-label="Graph of the function"></canvas><div class="coord" id="coord" aria-hidden="true"></div></div>
   <div class="tools">
     <button class="btn" id="zin" title="Zoom in">+</button>
     <button class="btn" id="zout" title="Zoom out">−</button>
@@ -220,23 +226,23 @@ body.lm .lmh,body.cm .lmh{display:none!important}
     <p class="hint">Solves f(x) = g(x). Exact for polynomial and rational functions; otherwise found numerically in the visible window.</p></div></div>
 
   <div><span class="lab">Display</span>
-    <span class="lab" style="font-size:12px">Show values as</span>
+    <div class="xp"><span class="lab" style="font-size:12px">Show values as</span>
     <div class="seg" id="lblBox" style="margin-bottom:8px"><button class="btn" data-l="ex">Exact</button><button class="btn" data-l="dec">Decimal</button></div>
     <span class="lab" style="font-size:12px">Write answers in</span>
-    <div class="seg" id="notBox" style="margin-bottom:8px"><button class="btn" data-n="int">Interval notation</button><button class="btn" data-n="set">Set notation</button></div>
+    <div class="seg" id="notBox" style="margin-bottom:8px"><button class="btn" data-n="int">Interval notation</button><button class="btn" data-n="set">Set notation</button></div></div>
     <p class="hint nd" style="margin:0 0 4px">Tap any dot or asymptote on the graph to show or hide its label.</p>
     <label class="chk nd"><input type="checkbox" id="ptLab"> Show all point labels</label>
     <label class="chk nd"><input type="checkbox" id="asLab"> Show all asymptote labels</label>
     <label class="chk nd"><input type="checkbox" id="infl"> Show points of inflection</label>
-    <label class="chk nd"><input type="checkbox" id="inv"> Show inverse f⁻¹(x)</label>
-    <label class="chk nd" id="hideFBox" style="padding-left:28px"><input type="checkbox" id="hideF"> Hide f(x) — show only f⁻¹</label>
-    <label class="chk nd"><input type="checkbox" id="sec"> Show secant line (AROC)</label>
-    <div class="nd" id="secBox" style="padding-left:28px"><div class="row" style="align-items:center;gap:8px"><span>from x =</span><input class="in kpin" id="sec_a" value="1" style="flex:1" aria-label="First x-value"><span>to x =</span><input class="in kpin" id="sec_b" value="3" style="flex:1" aria-label="Second x-value"></div><p class="hint" style="margin:4px 0 0">Trace along the curve and the second point follows the dot. With the tangent line on too, watch the AROC approach the IROC.</p></div>
-    <label class="chk nd"><input type="checkbox" id="tanl"> Show tangent line</label>
-    <div class="nd" id="tanBox" style="padding-left:28px"><div class="row" style="align-items:center;gap:8px"><span>at x =</span><input class="in" id="tan_x" value="1" style="flex:1" aria-label="x-value of the point of tangency"></div><p class="hint" style="margin:4px 0 0">Type any x-value (like 2, 1/2 or π/4), or trace along the curve and the tangent follows the dot.</p></div>
-    <label class="chk nd"><input type="checkbox" id="calc"> Calculus Analysis (f′ and f″ sign charts)</label>
-    <label class="chk nd"><input type="checkbox" id="d1"> Graph the derivative f′(x)</label>
-    <label class="chk nd"><input type="checkbox" id="d2"> Graph the second derivative f″(x)</label>
+    <label class="chk nd xp"><input type="checkbox" id="inv"> Show inverse f⁻¹(x)</label>
+    <label class="chk nd xp" id="hideFBox" style="padding-left:28px"><input type="checkbox" id="hideF"> Hide f(x) — show only f⁻¹</label>
+    <label class="chk nd xp"><input type="checkbox" id="sec"> Show secant line (AROC)</label>
+    <div class="nd xp" id="secBox" style="padding-left:28px"><div class="row" style="align-items:center;gap:8px"><span>from x =</span><input class="in kpin" id="sec_a" value="1" style="flex:1" aria-label="First x-value"><span>to x =</span><input class="in kpin" id="sec_b" value="3" style="flex:1" aria-label="Second x-value"></div><p class="hint" style="margin:4px 0 0">Trace along the curve and the second point follows the dot. With the tangent line on too, watch the AROC approach the IROC.</p></div>
+    <label class="chk nd xp"><input type="checkbox" id="tanl"> Show tangent line</label>
+    <div class="nd xp" id="tanBox" style="padding-left:28px"><div class="row" style="align-items:center;gap:8px"><span>at x =</span><input class="in" id="tan_x" value="1" style="flex:1" aria-label="x-value of the point of tangency"></div><p class="hint" style="margin:4px 0 0">Type any x-value (like 2, 1/2 or π/4), or trace along the curve and the tangent follows the dot.</p></div>
+    <label class="chk nd xp"><input type="checkbox" id="calc"> Calculus Analysis (f′ and f″ sign charts)</label>
+    <label class="chk nd xp"><input type="checkbox" id="d1"> Graph the derivative f′(x)</label>
+    <label class="chk nd xp"><input type="checkbox" id="d2"> Graph the second derivative f″(x)</label>
     <label class="chk nd"><input type="checkbox" id="names"> Name each point (x-int, max, hole…)</label>
     <label class="chk nd"><input type="checkbox" id="guides"> Guides (midline, related sin/cos curve)</label>
   </div>
@@ -285,6 +291,7 @@ td:first-child{color:var(--mut);font-weight:500;width:12em}
 #ov .box{background:var(--card);border-radius:10px;padding:12px;max-width:min(96vw,1200px);display:grid;gap:8px}
 #ov img{max-width:100%;max-height:75vh;border:1px solid var(--line)}
 </style>
+<div class="rail">
 <section class="feat card"><h2>Key features</h2><table><tbody id="feat"></tbody></table></section>
 <style>
 #calcCard h3{font-size:18px;color:var(--co2);margin:18px 0 6px}#calcCard p{margin:4px 0 8px}
@@ -293,7 +300,11 @@ td:first-child{color:var(--mut);font-weight:500;width:12em}
 .sum{margin:10px 0 4px 16px;display:grid;gap:3px}
 </style>
 <section class="feat card nd" id="calcCard" hidden><h2>Calculus Analysis</h2><div id="calcOut"></div></section>
+</div>
 </main>
+<div id="pwov" hidden><form class="pwbox" id="pwForm" autocomplete="off"><h2>Turn on Expert Mode</h2><p>Enter the teacher password. This device will stay unlocked until Expert Mode is turned off.</p>
+<input class="in" id="pwIn" type="password" autocomplete="off" aria-label="Teacher password" placeholder="Password"><p class="pwerr" id="pwErr" role="alert"></p>
+<div class="row" style="justify-content:flex-end;gap:8px"><button class="btn" type="button" id="pwCancel">Cancel</button><button class="btn on" type="submit">Unlock</button></div></form></div>
 <div id="ov" hidden><div class="box"><img id="ovimg" alt="Graph image"><div class="row"><span class="hint" style="flex:1">Right-click or long-press the picture to copy or save it.</span><button class="btn" id="ovx">Close</button></div></div></div>
 
 <script>
@@ -1777,8 +1788,157 @@ $('zin').onclick=()=>zoomAt(1.4,W/2,H/2);$('zout').onclick=()=>zoomAt(1/1.4,W/2,
 $('fit').onclick=()=>{if(S.data&&(!S.dataF||S.list&&LMAIN<0)){dataFit();req();return}if(S.data&&B){compute(true);return}if(!B)return;const a=B(null);if(a.fit)fitTo(a.fit);req()};
 $('img').onclick=()=>{render();$('ovimg').src=cv.toDataURL('image/png');$('ov').hidden=false};
 $('ovx').onclick=()=>{$('ov').hidden=true};
+{const co=$('coord');fig.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'){co.style.opacity=0;return}const r=fig.getBoundingClientRect(),x=ix(e.clientX-r.left),y=iy(e.clientY-r.top),f=v=>{const a=Math.abs(v),d=a>=1000?0:a>=100?1:a>=10?2:3;return negs(String(+v.toFixed(d)))};co.textContent='('+f(x)+', '+f(y)+')';co.style.opacity=1});fig.addEventListener('pointerleave',()=>{co.style.opacity=0})}
+document.addEventListener('keydown',e=>{const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='SELECT'||t.tagName==='TEXTAREA'))return;if(e.metaKey||e.ctrlKey||e.altKey)return;
+  if(e.key==='+'||e.key==='='){$('zin').click();e.preventDefault()}else if(e.key==='-'||e.key==='_'){$('zout').click();e.preventDefault()}else if(e.key==='f'||e.key==='F'){$('fit').click();e.preventDefault()}else if((e.key==='n'||e.key==='N')&&S.list){$('dzAdd').click();e.preventDefault()}});
+const XPH=['f17f7c58ebd5a0311bfec1e5c1da4de20facc7632b5f6b789b460c95fd6c7ce1'];
+/* teacher passwords: one entry per teacher, ['name','sha-256 of bosse-grapher|password'] */
+const XPT=[];
+const XPK='bosse-expert',XPKEYS=['lblDec','setN','tanl','sec','d1','d2','calc','inv','hideF'];
+let XP=false;try{XP=localStorage.getItem(XPK)==='1'}catch(e){}
+function xpApply(first){document.body.classList.toggle('student',!XP);$('xpBtn').setAttribute('aria-pressed',XP?'true':'false');
+  if(!XP){if(!S.xpBak){S.xpBak={};XPKEYS.forEach(k=>S.xpBak[k]=S[k])}S.lblDec=true;S.setN=false;['tanl','sec','d1','d2','calc','inv','hideF'].forEach(k=>S[k]=false)}
+  else if(S.xpBak){XPKEYS.forEach(k=>S[k]=S.xpBak[k]);delete S.xpBak}
+  ['tanl','sec','d1','d2','calc','inv','hideF'].forEach(k=>{const el=$(k);if(el)el.checked=!!S[k]});['secBox','tanBox'].forEach(k=>{const el=$(k);if(el)el.hidden=!S[k==='secBox'?'sec':'tanl']});
+  if(typeof syncNot==='function')syncNot();if(!first){syncUI();save();lastRows='';compute(false)}}
+async function xpHash(p){const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('bosse-grapher|'+p));return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('')}
+$('xpBtn').onclick=()=>{if(XP){XP=false;try{localStorage.removeItem(XPK)}catch(e){}xpApply();return}$('pwErr').textContent='';$('pwIn').value='';$('pwov').hidden=false;setTimeout(()=>$('pwIn').focus(),30)};
+$('pwCancel').onclick=()=>{$('pwov').hidden=true};
+$('pwov').addEventListener('click',e=>{if(e.target.id==='pwov')$('pwov').hidden=true});
+$('pwForm').addEventListener('submit',async e=>{e.preventDefault();const p=$('pwIn').value;let h='';try{h=await xpHash(p)}catch(err){$('pwErr').textContent='This browser cannot check passwords here.';return}
+  if(XPH.includes(h)||XPT.some(t=>t[1]===h)){XP=true;try{localStorage.setItem(XPK,'1')}catch(e2){}$('pwov').hidden=true;xpApply()}else{$('pwErr').textContent='That password is not correct.';$('pwIn').select()}});
+xpApply(true);
 size();syncUI();compute(true);if(SHAREV){Object.assign(V,SHAREV);req()}
 }
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+<style>
+/* ===== Bossé Grapher Pro: professional skin ===== */
+:root{
+  --bg:light-dark(#f3f5fa,#070a14);
+  --card:light-dark(#ffffff,#0f1424);
+  --card2:light-dark(#f8f9fc,#141a2d);
+  --ink:light-dark(#0f172a,#e6eaf5);
+  --mut:light-dark(#64748b,#8f9bb8);
+  --line:light-dark(#e3e8f1,#222a40);
+  --zone:light-dark(#f1f4fb,#161d33);
+  --co:#4f46e5;--co2:light-dark(#4f46e5,#8b8cff);
+  --acc:light-dark(#eef0ff,#1d2048);
+  --shadow:0 1px 2px rgba(15,23,42,.06),0 8px 24px -12px rgba(15,23,42,.18);
+  --r:14px;
+}
+body{font:14.5px/1.55 Inter,system-ui,sans-serif;letter-spacing:-.005em;background:
+  radial-gradient(1200px 500px at 15% -10%,light-dark(rgba(99,102,241,.10),rgba(99,102,241,.16)),transparent 60%),
+  radial-gradient(900px 400px at 100% 0%,light-dark(rgba(14,165,233,.08),rgba(14,165,233,.10)),transparent 60%),var(--bg);min-height:100vh}
+h1,h2,h3{font-family:Inter,system-ui,sans-serif;letter-spacing:-.02em}
+
+/* app bar */
+.appbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px max(2vw,14px);
+  background:light-dark(rgba(255,255,255,.78),rgba(9,12,24,.78));backdrop-filter:saturate(1.6) blur(14px);-webkit-backdrop-filter:saturate(1.6) blur(14px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:34px;height:34px;flex:none;filter:drop-shadow(0 4px 10px rgba(79,70,229,.35))}
+.brand h1{font-size:18px;font-weight:700;line-height:1.1}.brand p{margin:0;color:var(--mut);font-size:12.5px}
+.pro{display:inline-block;margin-left:4px;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:linear-gradient(135deg,#6366f1,#0ea5e9);vertical-align:3px}
+.bar-r{display:flex;align-items:center;gap:12px}.kbd-hint{color:var(--mut);font-size:12px}
+kbd{font:500 11px "JetBrains Mono",ui-monospace,monospace;padding:1px 5px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:var(--card)}
+.ibtn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-weight:600;font-size:13px}
+.ibtn:hover{border-color:var(--co2)}
+@media(max-width:1100px){.kbd-hint{display:none}}
+
+/* three-column workspace */
+.wrap{max-width:none;padding:14px max(1.4vw,12px) 28px;gap:14px;grid-template-columns:380px minmax(0,1fr) 360px;align-items:start}
+.wrap>.ctrl{grid-column:1!important;grid-row:1!important;position:sticky;top:72px;max-height:calc(100vh - 86px);overflow:auto;scrollbar-width:thin}
+.wrap>.plot{grid-column:2!important;grid-row:1!important;position:sticky;top:72px;padding:0;overflow:hidden}
+.wrap>.rail{grid-column:3!important;grid-row:1!important;display:grid;gap:14px;position:sticky;top:72px;max-height:calc(100vh - 86px);overflow:auto;scrollbar-width:thin}
+.fig{height:calc(100vh - 150px);min-height:420px;border-radius:0}
+.tools #fit{margin-left:auto}
+@media(max-width:1350px){.wrap{grid-template-columns:360px minmax(0,1fr)}.wrap>.ctrl{grid-row:1/span 2!important}.wrap>.rail{grid-column:2!important;grid-row:2!important;position:static;max-height:none}}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.wrap>.plot{grid-column:1!important;grid-row:1!important;position:static}.wrap>.ctrl{grid-column:1!important;grid-row:2!important;position:static;max-height:none}.wrap>.rail{grid-column:1!important;grid-row:3!important;position:static;max-height:none}.fig{height:62vh;min-height:340px}}
+
+/* cards */
+.card{border-radius:var(--r);border:1px solid var(--line);box-shadow:var(--shadow);background:var(--card)}
+.ctrl{padding:16px 16px 18px}
+.lab{display:block;margin:16px 0 8px;font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--mut)}
+.ctrl>div:first-child .lab,.ctrl .lab:first-child{margin-top:0}
+
+/* buttons and segmented controls */
+.btn{min-height:36px;border-radius:9px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:13.5px;transition:border-color .15s,background .15s,box-shadow .15s}
+.btn:hover{border-color:light-dark(#c7cdf5,#3a4170);background:var(--card2)}
+.btn.on{background:var(--co);border-color:var(--co);color:#fff;box-shadow:0 6px 16px -8px rgba(79,70,229,.8)}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:12px;background:var(--zone);border:1px solid var(--line)}
+.tabs .btn{flex:1 1 auto;border-color:transparent;background:transparent;box-shadow:none}
+.tabs .btn.on{background:var(--card);color:var(--co2);border-color:var(--line);box-shadow:0 1px 3px rgba(15,23,42,.12)}
+.tabs .btn:hover:not(.on){background:light-dark(rgba(255,255,255,.6),rgba(255,255,255,.04))}
+
+/* inputs */
+.in{border-radius:10px;border:1px solid var(--line);background:var(--card2);transition:border-color .15s,box-shadow .15s}
+.in:focus{outline:none;border-color:var(--co2);box-shadow:0 0 0 4px light-dark(rgba(79,70,229,.14),rgba(139,140,255,.18));background:var(--card)}
+select.in{background-color:var(--card2)}
+.hint{color:var(--mut);font-size:12.5px}
+
+/* expression list */
+.dzr{grid-template-columns:34px 1fr 34px 34px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.dzr .dzi{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:15px;min-height:42px}
+.dzr.sel .dzi{border-color:var(--co2);box-shadow:0 0 0 4px light-dark(rgba(79,70,229,.12),rgba(139,140,255,.16))}
+.dzc{width:30px;height:30px;font-size:12px;box-shadow:0 4px 10px -4px var(--c)}
+.dzb{border-radius:9px;min-width:32px;min-height:32px;font-size:18px}
+.dzv{font-size:16px;color:var(--ink);padding:4px 2px 0}
+.kp{gap:5px}
+.kp button{min-width:40px;min-height:36px;border-radius:9px;background:var(--card2);font-size:15px;font-weight:500;box-shadow:0 1px 0 var(--line)}
+.kp button:hover{background:var(--acc);border-color:light-dark(#c7cdf5,#3a4170)}
+.slr{border-bottom:1px dashed var(--line)}.slr b{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:15px}
+
+/* toggle switches instead of plain checkboxes */
+.chk{display:flex;align-items:center;gap:10px;padding:7px 0;cursor:pointer;font-weight:500}
+.chk input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:none;width:36px;height:21px;margin:0;border-radius:999px;background:light-dark(#d5dbe7,#2b3350);position:relative;cursor:pointer;transition:background .18s}
+.chk input[type=checkbox]::after{content:"";position:absolute;top:2.5px;left:2.5px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .18s}
+.chk input[type=checkbox]:checked{background:var(--co)}
+.chk input[type=checkbox]:checked::after{transform:translateX(15px)}
+.chk input[type=checkbox]:focus-visible{outline:2px solid var(--co2);outline-offset:2px}
+
+/* graph and floating toolbar */
+.fig{background:#fff}
+.plot{display:flex;flex-direction:column}
+.tools{order:-1;position:static;padding:8px 10px;gap:4px;justify-content:flex-start;border-bottom:1px solid var(--line);background:linear-gradient(var(--card),var(--card2))}
+.tools .btn{min-height:32px;min-width:32px;padding:4px 10px;font-size:13px;border-color:transparent;background:transparent}
+.tools .btn:hover{background:var(--acc);border-color:transparent}
+.tools .zgrp{padding-left:4px;border-left:1px solid var(--line)}
+.tools #fit,.tools #img,.tools #share{border:1px solid var(--line)}
+.tools .note{display:none}
+.plot{position:relative}
+.coord{position:absolute;left:12px;bottom:12px;padding:4px 10px;border-radius:8px;font:500 12.5px "JetBrains Mono",ui-monospace,monospace;color:#0f172a;background:rgba(255,255,255,.9);border:1px solid #e3e8f1;box-shadow:0 2px 8px rgba(15,23,42,.08);opacity:0;transition:opacity .15s;pointer-events:none}
+
+/* key features */
+.feat{padding:16px}
+.feat h2{font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.feat h2::before{content:"";width:8px;height:8px;border-radius:50%;background:linear-gradient(135deg,#6366f1,#0ea5e9)}
+.feat table{border-collapse:separate;border-spacing:0;width:100%}
+.feat td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.feat tr:last-child td{border-bottom:0}
+.feat td:first-child{width:36%;color:var(--mut);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.feat tr:nth-child(even) td{background:light-dark(#fafbfe,#121830)}
+.err{border-radius:10px}
+
+/* overlays */
+#ov .box{border-radius:16px;box-shadow:0 30px 60px -20px rgba(0,0,0,.4)}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:light-dark(#d5dbe7,#2b3350);border-radius:10px;border:3px solid transparent;background-clip:padding-box}
+
+body.student .xp,body.student .wrap>.rail{display:none!important}
+body.student .wrap{grid-template-columns:380px minmax(0,1fr)}
+@media(max-width:900px){body.student .wrap{grid-template-columns:minmax(0,1fr)}}
+.xpsw{width:30px;height:18px;border-radius:999px;background:light-dark(#d5dbe7,#2b3350);position:relative;transition:background .18s}
+.xpsw::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .18s}
+.xpbtn[aria-pressed=true] .xpsw{background:var(--co)}.xpbtn[aria-pressed=true] .xpsw::after{transform:translateX(12px)}
+#pwov{position:fixed;inset:0;z-index:60;background:rgba(10,14,30,.55);backdrop-filter:blur(4px);display:grid;place-items:center;padding:16px}
+#pwov[hidden]{display:none!important}
+.pwbox{width:min(400px,100%);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 30px 60px -20px rgba(0,0,0,.45)}
+.pwbox h2{font-size:18px;margin-bottom:6px}.pwbox p{margin:0 0 12px;color:var(--mut);font-size:13.5px}.pwbox .in{width:100%;min-height:44px;font-size:16px}
+.pwerr{color:#d62828!important;min-height:18px;margin:8px 0 10px!important}
+
+</style>
+<script>
+(function(){const K='bosse-pro-theme',root=document.documentElement,lab=document.getElementById('themeLab'),order=['auto','light','dark'],names={auto:'Auto',light:'Light',dark:'Dark'};
+  let t='auto';try{t=localStorage.getItem(K)||'auto'}catch(e){}
+  const apply=()=>{if(t==='auto')root.removeAttribute('data-theme');else root.setAttribute('data-theme',t);lab.textContent=names[t]};apply();
+  document.getElementById('themeBtn').onclick=()=>{t=order[(order.indexOf(t)+1)%3];try{localStorage.setItem(K,t)}catch(e){}apply()}})();
+</script>
 </body></html>
