@@ -228,6 +228,8 @@ body.lm .lmh,body.cm .lmh{display:none!important}
   <div><span class="lab">Display</span>
     <span class="lab" style="font-size:12px">Show values as</span>
     <div class="seg" id="lblBox" style="margin-bottom:8px"><button class="btn" data-l="ex">Exact</button><button class="btn" data-l="dec">Decimal</button></div>
+    <span class="lab" style="font-size:12px">Write answers in</span>
+    <div class="seg" id="notBox" style="margin-bottom:8px"><button class="btn" data-n="int">Interval notation</button><button class="btn" data-n="set">Set notation</button></div>
     <p class="hint nd" style="margin:0 0 4px">Tap any dot or asymptote on the graph to show or hide its label.</p>
     <label class="chk nd"><input type="checkbox" id="ptLab"> Show all point labels</label>
     <label class="chk nd"><input type="checkbox" id="asLab"> Show all asymptote labels</label>
@@ -1150,6 +1152,28 @@ $('isx').addEventListener('change',e=>{S.isx=e.target.checked;syncUI();compute(t
 $('names').addEventListener('change',e=>{S.names=e.target.checked;save();render()});
 $('infl').addEventListener('change',e=>{S.infl=e.target.checked;save();render()});
 $('lblBox').addEventListener('click',e=>{const t=e.target.closest('[data-l]');if(!t)return;S.lblDec=t.dataset.l==='dec';syncUI();compute(false)});
+const syncNot=()=>document.querySelectorAll('[data-n]').forEach(b=>b.classList.toggle('on',(b.dataset.n==='set')===!!S.setN));syncNot();
+$('notBox').addEventListener('click',e=>{const t=e.target.closest('[data-n]');if(!t)return;S.setN=t.dataset.n==='set';syncNot();save();lastRows='';req()});
+/* interval notation -> set notation: x ∈ (a, b) ∪ [c, ∞) becomes {x ∈ ℝ | a < x < b or x ≥ c} */
+function toSet(str){if(!S.setN||typeof str!=='string'||str.indexOf('∈')<0)return str;let out='',i=0;
+  const INF=t=>/^∞$|^\+∞$/.test(t.trim()),NINF=t=>/^(−|-)∞$/.test(t.trim());
+  while(i<str.length){const k=str.indexOf(' ∈ ',i);if(k<0){out+=str.slice(i);break}
+    const v=str[k-1];if(!/[xyθ]/.test(v)||(k>=2&&/[A-Za-z]/.test(str[k-2]))){out+=str.slice(i,k+3);i=k+3;continue}
+    let j=k+3;const pcs=[];let ok=true;
+    while(true){const o=str[j];if(o!=='('&&o!=='['&&o!=='{'){ok=pcs.length>0;break}
+      if(o==='{'){const e=str.indexOf('}',j);if(e<0){ok=false;break}pcs.push({pt:str.slice(j+1,e).trim()});j=e+1}
+      else{let d=0,m=j+1,a=null;for(;m<str.length;m++){const c=str[m];if(c==='('||c==='[')d++;else if((c===')'||c===']')){if(d===0)break;d--}else if(c===','&&d===0&&a===null){a=m}}
+        if(m>=str.length||a===null){ok=false;break}pcs.push({lo:str.slice(j+1,a).trim(),hi:str.slice(a+1,m).trim(),lc:o==='[',rc:str[m]===']'});j=m+1}
+      if(str.startsWith(' ∪ ',j)){j+=3;continue}break}
+    if(!ok||!pcs.length){out+=str.slice(i,k+3);i=k+3;continue}
+    out+=str.slice(i,k-1);const all=pcs.length===1&&pcs[0].lo!=null&&NINF(pcs[0].lo)&&INF(pcs[0].hi);let body;
+    // all reals except isolated points: (−∞, a) ∪ (a, b) ∪ (b, ∞)
+    let holes=null;if(pcs.length>1&&pcs.every(p=>p.lo!=null&&!p.lc&&!p.rc)&&NINF(pcs[0].lo)&&INF(pcs[pcs.length-1].hi)){holes=[];for(let q=0;q<pcs.length-1;q++){if(pcs[q].hi!==pcs[q+1].lo){holes=null;break}holes.push(pcs[q].hi)}}
+    if(all)body='';else if(holes)body=holes.map(h=>v+' ≠ '+h).join(', ');
+    else body=pcs.map(p=>{if(p.pt!=null)return v+' = '+p.pt;const L=NINF(p.lo),U=INF(p.hi);if(L&&U)return v+' ∈ ℝ';
+      if(L)return v+(p.rc?' ≤ ':' < ')+p.hi;if(U)return v+(p.lc?' ≥ ':' > ')+p.lo;return p.lo+(p.lc?' ≤ ':' < ')+v+(p.rc?' ≤ ':' < ')+p.hi}).join(' or ');
+    out+='{'+v+' ∈ ℝ'+(body?' | '+body:'')+'}';i=j}
+  return out}
 $('cOut').addEventListener('change',e=>{S.couter=e.target.value;save();compute(true)});$('cIn').addEventListener('change',e=>{S.cinner=e.target.value;save();compute(true)});
 $('cshow').addEventListener('change',e=>{S.cshow=e.target.checked;compute(false)});
 $('inv').addEventListener('change',e=>{S.inv=e.target.checked;syncUI();save();render()});
@@ -1457,7 +1481,7 @@ function render(){if(S.tab==='desmos'&&!S.list||(S.list&&LMAIN<0&&!S.data)){rend
   {const tt=trText();if(tt)A={...A,rows:[A.rows[0],['Trace',tt.t],...A.rows.slice(1)]}}
   if(TANROW)A={...A,rows:[A.rows[0],TANROW,...A.rows.slice(1)]};
   if(SECROW)A={...A,rows:[A.rows[0],SECROW,...A.rows.slice(1)]};
-  const html=A.rows.map(([k,v])=>'<tr><td'+(k==='Extraneous roots'?' style="color:#d62828;font-weight:700"':'')+'>'+esc(XVr(k))+'</td><td>'+XVr(mathHTML(String(v).replace(/= ≈ /g,'≈ ')))+'</td></tr>').join('');if(html!==lastRows){$('feat').innerHTML=html;lastRows=html}
+  const html=A.rows.map(([k,v])=>'<tr><td'+(k==='Extraneous roots'?' style="color:#d62828;font-weight:700"':'')+'>'+esc(XVr(k))+'</td><td>'+XVr(mathHTML(toSet(String(v)).replace(/= ≈ /g,'≈ ')))+'</td></tr>').join('');if(html!==lastRows){$('feat').innerHTML=html;lastRows=html}
   const e=(S.data&&!S.dataF)?['','Data list &amp; regression']:TV.rows[0];$('eq').innerHTML=e?mathHTML(e[1]):''}
 /* ---------- Desmos tab: many expressions, show/hide, colours, trace ---------- */
 let XV='x';const XVr=t=>XV==='x'||typeof t!=='string'?t:t.replace(/(^|[^A-Za-z])x(?![A-Za-z\u2060])/g,'$1'+XV);
