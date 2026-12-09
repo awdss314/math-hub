@@ -1800,9 +1800,9 @@ document.addEventListener('keydown',e=>{const t=e.target;if(t&&(t.tagName==='INP
   const ap=on=>{document.body.classList.toggle('present',on);b.setAttribute('aria-pressed',on?'true':'false');const pz=PZ[sz];document.documentElement.style.setProperty('--pz',pz);window.RAILK=on?pz*0.88:1;document.documentElement.style.setProperty('--rk',pz*0.88);PS=on?+sz:1;const z=size();if(z&&A&&B){V.sx*=z.kx;V.sy*=z.ky}req()};
   sel.addEventListener('change',()=>{sz=sel.value;try{localStorage.setItem(KS,sz)}catch(e){}ap(document.body.classList.contains('present'))});
   let on=false;try{on=localStorage.getItem(K)==='1'}catch(e){}ap(on);b.addEventListener('click',()=>{on=!on;try{localStorage.setItem(K,on?'1':'0')}catch(e){}ap(on)})}
-const XPH=['f17f7c58ebd5a0311bfec1e5c1da4de20facc7632b5f6b789b460c95fd6c7ce1'];
-/* teacher passwords: one entry per teacher, ['name','sha-256 of bosse-grapher|password'] */
-const XPT=[['Ms. Orban','84298cb86e684f0a7db239473e918329b22f301a9cab4e7e882a4cf30a6c4ad9']];
+const XPH=['9c8b45392f2a9d52927dd7f69a3b1aef0a4e745707065de81e9fa49265eed066'];
+/* teacher passwords: one entry per teacher, ['name', PBKDF2-SHA256 of the password, salt 'bosse-grapher-v2', 600000 rounds, hex] */
+const XPT=[['Ms. Orban','25de78dace621be80c65cc49da23caab613bf5a52a84f42b81ede309020a775c']];
 const XPK='bosse-expert',XPKEYS=['lblDec','setN','sec','d1','d2','calc'];
 let XP=false;try{XP=localStorage.getItem(XPK)==='1'}catch(e){}
 function xpApply(first){document.body.classList.toggle('student',!XP);$('xpBtn').setAttribute('aria-pressed',XP?'true':'false');
@@ -1810,11 +1810,12 @@ function xpApply(first){document.body.classList.toggle('student',!XP);$('xpBtn')
   else if(S.xpBak){XPKEYS.forEach(k=>S[k]=S.xpBak[k]);delete S.xpBak}
   ['tanl','sec','d1','d2','calc','inv','hideF'].forEach(k=>{const el=$(k);if(el)el.checked=!!S[k]});['secBox','tanBox'].forEach(k=>{const el=$(k);if(el)el.hidden=!S[k==='secBox'?'sec':'tanl']});
   if(typeof syncNot==='function')syncNot();if(!first){syncUI();save();lastRows='';compute(false)}}
-async function xpHash(p){const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('bosse-grapher|'+p));return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('')}
+// Slow on purpose: PBKDF2-SHA256, 600,000 rounds, so each guess takes a fraction of a second instead of nanoseconds.
+async function xpHash(p){const E=new TextEncoder(),k=await crypto.subtle.importKey('raw',E.encode(p),'PBKDF2',false,['deriveBits']);const d=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:E.encode('bosse-grapher-v2'),iterations:600000},k,256);return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('')}
 $('xpBtn').onclick=()=>{if(XP){XP=false;try{localStorage.removeItem(XPK)}catch(e){}xpApply();return}$('pwErr').textContent='';$('pwIn').value='';$('pwov').hidden=false;setTimeout(()=>$('pwIn').focus(),30)};
 $('pwCancel').onclick=()=>{$('pwov').hidden=true};
 $('pwov').addEventListener('click',e=>{if(e.target.id==='pwov')$('pwov').hidden=true});
-$('pwForm').addEventListener('submit',async e=>{e.preventDefault();const p=$('pwIn').value;let h='';try{h=await xpHash(p)}catch(err){$('pwErr').textContent='This browser cannot check passwords here.';return}
+$('pwForm').addEventListener('submit',async e=>{e.preventDefault();const p=$('pwIn').value;$('pwErr').textContent='Checking…';let h='';try{h=await xpHash(p)}catch(err){$('pwErr').textContent='This browser cannot check passwords here.';return}
   if(XPH.includes(h)||XPT.some(t=>t[1]===h)){XP=true;try{localStorage.setItem(XPK,'1')}catch(e2){}$('pwov').hidden=true;xpApply()}else{$('pwErr').textContent='That password is not correct.';$('pwIn').select()}});
 xpApply(true);
 size();syncUI();compute(true);if(SHAREV){Object.assign(V,SHAREV);req()}
