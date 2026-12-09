@@ -45,7 +45,7 @@ body{visibility:hidden}/* shown once the full stylesheet below has loaded, so no
     <div><h1>Bossé Grapher <span class="pro">Pro</span></h1><p>Exact analysis for every function you can type</p></div></div>
   <div class="bar-r"><span class="kbd-hint" aria-hidden="true">Shortcuts: <kbd>+</kbd> <kbd>−</kbd> zoom · <kbd>F</kbd> fit · <kbd>N</kbd> new line · <kbd>P</kbd> present</span>
     <button class="ibtn xpbtn" id="xpBtn" type="button" aria-pressed="false" title="Expert Mode shows the full analysis"><span class="xpsw" aria-hidden="true"></span><span id="xpLab">Expert Mode</span></button>
-    <button class="ibtn" id="presBtn" type="button" aria-pressed="false" title="Presentation Mode: bigger, bolder text and graph for the classroom screen (P)"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M3 4h18v12H3zM12 16v4M8 20h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg><span>Present</span></button>
+    <button class="ibtn" id="presBtn" type="button" aria-pressed="false" title="Presentation Mode: bigger, bolder text and graph for the classroom screen (P)"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M3 4h18v12H3zM12 16v4M8 20h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg><span>Present</span></button><select class="ibtn" id="presSz" aria-label="Presentation size" title="How much bigger Presentation Mode makes everything"><option value="1.5">1.5×</option><option value="2">2×</option><option value="2.5">2.5×</option><option value="3">3×</option><option value="3.5">3.5×</option></select>
     <button class="ibtn" id="themeBtn" type="button" title="Auto, Light, Dark (dark grid) or Hybrid (dark page, white grid)" aria-label="Switch theme"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z" fill="currentColor"/></svg><span id="themeLab">Auto</span></button></div>
 </header>
 <main class="wrap">
@@ -1796,7 +1796,9 @@ $('ovx').onclick=()=>{$('ov').hidden=true};
 {const co=$('coord');fig.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'){co.style.opacity=0;return}const r=fig.getBoundingClientRect(),x=ix((e.clientX-r.left)/PS),y=iy((e.clientY-r.top)/PS),f=v=>{const a=Math.abs(v),d=a>=1000?0:a>=100?1:a>=10?2:3;return negs(String(+v.toFixed(d)))};co.textContent='('+f(x)+', '+f(y)+')';co.style.opacity=1});fig.addEventListener('pointerleave',()=>{co.style.opacity=0})}
 document.addEventListener('keydown',e=>{const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='SELECT'||t.tagName==='TEXTAREA'))return;if(e.metaKey||e.ctrlKey||e.altKey)return;
   if(e.key==='+'||e.key==='='){$('zin').click();e.preventDefault()}else if(e.key==='-'||e.key==='_'){$('zout').click();e.preventDefault()}else if(e.key==='f'||e.key==='F'){$('fit').click();e.preventDefault()}else if((e.key==='n'||e.key==='N')&&S.list){$('dzAdd').click();e.preventDefault()}else if(e.key==='p'||e.key==='P'){$('presBtn').click();e.preventDefault()}});
-{const K='bosse-present',b=$('presBtn');const ap=on=>{document.body.classList.toggle('present',on);b.setAttribute('aria-pressed',on?'true':'false');PS=on?2:1;const z=size();if(z&&A&&B){V.sx*=z.kx;V.sy*=z.ky}req()};
+{const K='bosse-present',KS='bosse-present-size',b=$('presBtn'),sel=$('presSz'),PZ={'1.5':1.22,'2':1.45,'2.5':1.62,'3':1.78,'3.5':1.92};let sz='2';try{sz=localStorage.getItem(KS)||'2'}catch(e){}if(!PZ[sz])sz='2';sel.value=sz;
+  const ap=on=>{document.body.classList.toggle('present',on);b.setAttribute('aria-pressed',on?'true':'false');const pz=PZ[sz];document.documentElement.style.setProperty('--pz',pz);window.RAILK=on?pz*0.88:1;document.documentElement.style.setProperty('--rk',pz*0.88);PS=on?+sz:1;const z=size();if(z&&A&&B){V.sx*=z.kx;V.sy*=z.ky}req()};
+  sel.addEventListener('change',()=>{sz=sel.value;try{localStorage.setItem(KS,sz)}catch(e){}ap(document.body.classList.contains('present'))});
   let on=false;try{on=localStorage.getItem(K)==='1'}catch(e){}ap(on);b.addEventListener('click',()=>{on=!on;try{localStorage.setItem(K,on?'1':'0')}catch(e){}ap(on)})}
 const XPH=['f17f7c58ebd5a0311bfec1e5c1da4de20facc7632b5f6b789b460c95fd6c7ce1'];
 /* teacher passwords: one entry per teacher, ['name','sha-256 of bosse-grapher|password'] */
@@ -1823,7 +1825,8 @@ try{document.fonts&&document.fonts.addEventListener('loadingdone',()=>req())}cat
 <style>
 body{visibility:visible}
 /* Presentation Mode: bigger, bolder text for the classroom screen; the graph itself is drawn 1.5x by the script */
-body.present .ctrl,body.present .rail,body.present .tools{zoom:1.45}
+body.present .ctrl,body.present .rail,body.present .tools{zoom:var(--pz,1.45)}
+#presSz{display:none;padding:0 8px;appearance:auto}body.present #presSz{display:inline-flex}
 body.present{font-weight:600}
 body.present .ctrl *,body.present .rail *,body.present .tools *{font-weight:inherit}body.present h2,body.present .btn,body.present button{font-weight:700}
 body.present #coord{font-size:26px;font-weight:700}
@@ -1952,8 +1955,8 @@ body.student .wrap{grid-template-columns:380px minmax(0,1fr)}
 .pwbox h2{font-size:18px;margin-bottom:6px}.pwbox p{margin:0 0 12px;color:var(--mut);font-size:13.5px}.pwbox .in{width:100%;min-height:44px;font-size:16px}
 .pwerr{color:#d62828!important;min-height:18px;margin:8px 0 10px!important}
 
-body.present .wrap{grid-template-columns:500px minmax(0,1fr) max(var(--railW,360px),460px)}body.present.student .wrap{grid-template-columns:500px minmax(0,1fr)}
-@media(max-width:1350px){body.present .wrap,body.present.student .wrap{grid-template-columns:470px minmax(0,1fr)}}@media(max-width:900px){body.present .wrap,body.present.student .wrap{grid-template-columns:minmax(0,1fr)}}
+body.present .wrap{grid-template-columns:calc(345px*var(--pz,1.45)) minmax(0,1fr) calc(var(--railW,360px)*var(--rk,1.28))}body.present.student .wrap{grid-template-columns:calc(345px*var(--pz,1.45)) minmax(0,1fr)}
+@media(max-width:1350px){body.present .wrap,body.present.student .wrap{grid-template-columns:calc(325px*var(--pz,1.45)) minmax(0,1fr)}}@media(max-width:900px){body.present .wrap,body.present.student .wrap{grid-template-columns:minmax(0,1fr)}}
 </style>
 <script>
 (function(){const K='bosse-pro-theme',root=document.documentElement,lab=document.getElementById('themeLab'),order=['auto','light','dark','hybrid'],names={auto:'Auto',light:'Light',dark:'Dark',hybrid:'Hybrid'};
@@ -1968,8 +1971,8 @@ body.present .wrap{grid-template-columns:500px minmax(0,1fr) max(var(--railW,360
   let w=DEF;try{w=+localStorage.getItem(K)||DEF}catch(e){}set(w);
   const keep=v=>{try{localStorage.setItem(K,String(v))}catch(e){}};
   let x0=0,w0=0,id=null;
-  el.addEventListener('pointerdown',e=>{id=e.pointerId;el.setPointerCapture(id);x0=e.clientX;w0=document.querySelector('.wrap>.rail').getBoundingClientRect().width;document.body.classList.add('rszing');e.preventDefault()});
-  el.addEventListener('pointermove',e=>{if(id!==e.pointerId)return;w=set(w0+(x0-e.clientX))});
+  el.addEventListener('pointerdown',e=>{id=e.pointerId;el.setPointerCapture(id);x0=e.clientX;w0=w;document.body.classList.add('rszing');e.preventDefault()});
+  el.addEventListener('pointermove',e=>{if(id!==e.pointerId)return;w=set(w0+(x0-e.clientX)/(window.RAILK||1))});
   const end=e=>{if(id!==e.pointerId)return;id=null;document.body.classList.remove('rszing');keep(w)};
   el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
   el.addEventListener('dblclick',()=>{w=set(DEF);keep(w)});
