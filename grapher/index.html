@@ -54,7 +54,7 @@ button,input,select{font:inherit;color:inherit}
     <span class="zgrp"><button class="btn" id="zyin" title="Zoom in on y only">y +</button><button class="btn" id="zyout" title="Zoom out on y only">y −</button></span>
     <button class="btn" id="fit">Fit to key features</button>
     <button class="btn" id="img">Image</button>
-    <button class="btn" id="share" title="Copy a link to this graph">Share link</button>
+    <button class="btn" id="share" hidden style="display:none">Share link</button>
     <span class="note" id="note">Drag to pan · scroll or pinch to zoom</span>
     <span class="note" style="flex-basis:100%">Zoom one axis: pinch side to side for x, up and down for y · or hold Shift (x) or Option (y) while scrolling</span>
   </div>
@@ -234,12 +234,12 @@ body.lm .lmh,body.cm .lmh{display:none!important}
     <label class="chk nd"><input type="checkbox" id="ptLab"> Show all point labels</label>
     <label class="chk nd"><input type="checkbox" id="asLab"> Show all asymptote labels</label>
     <label class="chk nd"><input type="checkbox" id="infl"> Show points of inflection</label>
-    <label class="chk nd xp"><input type="checkbox" id="inv"> Show inverse f⁻¹(x)</label>
-    <label class="chk nd xp" id="hideFBox" style="padding-left:28px"><input type="checkbox" id="hideF"> Hide f(x) — show only f⁻¹</label>
+    <label class="chk nd"><input type="checkbox" id="inv"> Show inverse f⁻¹(x)</label>
+    <label class="chk nd" id="hideFBox" style="padding-left:28px"><input type="checkbox" id="hideF"> Hide f(x) — show only f⁻¹</label>
     <label class="chk nd xp"><input type="checkbox" id="sec"> Show secant line (AROC)</label>
     <div class="nd xp" id="secBox" style="padding-left:28px"><div class="row" style="align-items:center;gap:8px"><span>from x =</span><input class="in kpin" id="sec_a" value="1" style="flex:1" aria-label="First x-value"><span>to x =</span><input class="in kpin" id="sec_b" value="3" style="flex:1" aria-label="Second x-value"></div><p class="hint" style="margin:4px 0 0">Trace along the curve and the second point follows the dot. With the tangent line on too, watch the AROC approach the IROC.</p></div>
-    <label class="chk nd xp"><input type="checkbox" id="tanl"> Show tangent line</label>
-    <div class="nd xp" id="tanBox" style="padding-left:28px"><div class="row" style="align-items:center;gap:8px"><span>at x =</span><input class="in" id="tan_x" value="1" style="flex:1" aria-label="x-value of the point of tangency"></div><p class="hint" style="margin:4px 0 0">Type any x-value (like 2, 1/2 or π/4), or trace along the curve and the tangent follows the dot.</p></div>
+    <label class="chk nd"><input type="checkbox" id="tanl"> Show tangent line</label>
+    <div class="nd" id="tanBox" style="padding-left:28px"><div class="row" style="align-items:center;gap:8px"><span>at x =</span><input class="in" id="tan_x" value="1" style="flex:1" aria-label="x-value of the point of tangency"></div><p class="hint" style="margin:4px 0 0">Type any x-value (like 2, 1/2 or π/4), or trace along the curve and the tangent follows the dot.</p></div>
     <label class="chk nd xp"><input type="checkbox" id="calc"> Calculus Analysis (f′ and f″ sign charts)</label>
     <label class="chk nd xp"><input type="checkbox" id="d1"> Graph the derivative f′(x)</label>
     <label class="chk nd xp"><input type="checkbox" id="d2"> Graph the second derivative f″(x)</label>
@@ -1794,10 +1794,10 @@ document.addEventListener('keydown',e=>{const t=e.target;if(t&&(t.tagName==='INP
 const XPH=['f17f7c58ebd5a0311bfec1e5c1da4de20facc7632b5f6b789b460c95fd6c7ce1'];
 /* teacher passwords: one entry per teacher, ['name','sha-256 of bosse-grapher|password'] */
 const XPT=[];
-const XPK='bosse-expert',XPKEYS=['lblDec','setN','tanl','sec','d1','d2','calc','inv','hideF'];
+const XPK='bosse-expert',XPKEYS=['lblDec','setN','sec','d1','d2','calc'];
 let XP=false;try{XP=localStorage.getItem(XPK)==='1'}catch(e){}
 function xpApply(first){document.body.classList.toggle('student',!XP);$('xpBtn').setAttribute('aria-pressed',XP?'true':'false');
-  if(!XP){if(!S.xpBak){S.xpBak={};XPKEYS.forEach(k=>S.xpBak[k]=S[k])}S.lblDec=true;S.setN=false;['tanl','sec','d1','d2','calc','inv','hideF'].forEach(k=>S[k]=false)}
+  if(!XP){if(!S.xpBak){S.xpBak={};XPKEYS.forEach(k=>S.xpBak[k]=S[k])}S.lblDec=true;S.setN=false;['sec','d1','d2','calc'].forEach(k=>S[k]=false)}
   else if(S.xpBak){XPKEYS.forEach(k=>S[k]=S.xpBak[k]);delete S.xpBak}
   ['tanl','sec','d1','d2','calc','inv','hideF'].forEach(k=>{const el=$(k);if(el)el.checked=!!S[k]});['secBox','tanBox'].forEach(k=>{const el=$(k);if(el)el.hidden=!S[k==='secBox'?'sec':'tanl']});
   if(typeof syncNot==='function')syncNot();if(!first){syncUI();save();lastRows='';compute(false)}}
