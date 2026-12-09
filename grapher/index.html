@@ -1796,7 +1796,7 @@ $('ovx').onclick=()=>{$('ov').hidden=true};
 {const co=$('coord');fig.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'){co.style.opacity=0;return}const r=fig.getBoundingClientRect(),x=ix((e.clientX-r.left)/PS),y=iy((e.clientY-r.top)/PS),f=v=>{const a=Math.abs(v),d=a>=1000?0:a>=100?1:a>=10?2:3;return negs(String(+v.toFixed(d)))};co.textContent='('+f(x)+', '+f(y)+')';co.style.opacity=1});fig.addEventListener('pointerleave',()=>{co.style.opacity=0})}
 document.addEventListener('keydown',e=>{const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='SELECT'||t.tagName==='TEXTAREA'))return;if(e.metaKey||e.ctrlKey||e.altKey)return;
   if(e.key==='+'||e.key==='='){$('zin').click();e.preventDefault()}else if(e.key==='-'||e.key==='_'){$('zout').click();e.preventDefault()}else if(e.key==='f'||e.key==='F'){$('fit').click();e.preventDefault()}else if((e.key==='n'||e.key==='N')&&S.list){$('dzAdd').click();e.preventDefault()}else if(e.key==='p'||e.key==='P'){$('presBtn').click();e.preventDefault()}});
-{const K='bosse-present',b=$('presBtn');const ap=on=>{document.body.classList.toggle('present',on);b.setAttribute('aria-pressed',on?'true':'false');PS=on?1.5:1;const z=size();if(z&&A&&B){V.sx*=z.kx;V.sy*=z.ky}req()};
+{const K='bosse-present',b=$('presBtn');const ap=on=>{document.body.classList.toggle('present',on);b.setAttribute('aria-pressed',on?'true':'false');PS=on?2:1;const z=size();if(z&&A&&B){V.sx*=z.kx;V.sy*=z.ky}req()};
   let on=false;try{on=localStorage.getItem(K)==='1'}catch(e){}ap(on);b.addEventListener('click',()=>{on=!on;try{localStorage.setItem(K,on?'1':'0')}catch(e){}ap(on)})}
 const XPH=['f17f7c58ebd5a0311bfec1e5c1da4de20facc7632b5f6b789b460c95fd6c7ce1'];
 /* teacher passwords: one entry per teacher, ['name','sha-256 of bosse-grapher|password'] */
@@ -1823,10 +1823,10 @@ try{document.fonts&&document.fonts.addEventListener('loadingdone',()=>req())}cat
 <style>
 body{visibility:visible}
 /* Presentation Mode: bigger, bolder text for the classroom screen; the graph itself is drawn 1.5x by the script */
-body.present .ctrl,body.present .rail,body.present .tools{zoom:1.22}
+body.present .ctrl,body.present .rail,body.present .tools{zoom:1.45}
 body.present{font-weight:600}
 body.present .ctrl *,body.present .rail *,body.present .tools *{font-weight:inherit}body.present h2,body.present .btn,body.present button{font-weight:700}
-body.present #coord{font-size:20px;font-weight:700}
+body.present #coord{font-size:26px;font-weight:700}
 body.present .kbd-hint{display:none}
 #presBtn[aria-pressed=true]{background:var(--co2);color:#fff;border-color:transparent}
 /* ===== Bossé Grapher Pro: professional skin ===== */
@@ -1952,8 +1952,8 @@ body.student .wrap{grid-template-columns:380px minmax(0,1fr)}
 .pwbox h2{font-size:18px;margin-bottom:6px}.pwbox p{margin:0 0 12px;color:var(--mut);font-size:13.5px}.pwbox .in{width:100%;min-height:44px;font-size:16px}
 .pwerr{color:#d62828!important;min-height:18px;margin:8px 0 10px!important}
 
-body.present .wrap{grid-template-columns:430px minmax(0,1fr) var(--railW,360px)}body.present.student .wrap{grid-template-columns:430px minmax(0,1fr)}
-@media(max-width:1350px){body.present .wrap,body.present.student .wrap{grid-template-columns:410px minmax(0,1fr)}}@media(max-width:900px){body.present .wrap,body.present.student .wrap{grid-template-columns:minmax(0,1fr)}}
+body.present .wrap{grid-template-columns:500px minmax(0,1fr) max(var(--railW,360px),460px)}body.present.student .wrap{grid-template-columns:500px minmax(0,1fr)}
+@media(max-width:1350px){body.present .wrap,body.present.student .wrap{grid-template-columns:470px minmax(0,1fr)}}@media(max-width:900px){body.present .wrap,body.present.student .wrap{grid-template-columns:minmax(0,1fr)}}
 </style>
 <script>
 (function(){const K='bosse-pro-theme',root=document.documentElement,lab=document.getElementById('themeLab'),order=['auto','light','dark','hybrid'],names={auto:'Auto',light:'Light',dark:'Dark',hybrid:'Hybrid'};
