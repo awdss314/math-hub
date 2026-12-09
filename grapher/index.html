@@ -20,6 +20,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-u
 h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;margin:0;text-wrap:balance}
 button,input,select{font:inherit;color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+body{visibility:hidden}/* shown once the full stylesheet below has loaded, so nothing flashes unstyled */
 </style></head><body>
 <style>
 .zgrp{display:inline-flex;gap:4px}
@@ -40,7 +41,7 @@ button,input,select{font:inherit;color:inherit}
 @media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.ctrl{grid-column:1!important;grid-row:auto!important}}
 </style>
 <header class="appbar">
-  <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="url(#lg)"/><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6366f1"/><stop offset="1" stop-color="#0ea5e9"/></linearGradient></defs><path d="M7 25V7M7 25h18" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".55"/><path d="M8 22c4-1 5-12 9-12s4 7 7 7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="17" cy="10" r="2.2" fill="#fff"/></svg>
+  <div class="brand"><svg class="logo" width="36" height="36" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="url(#lg)"/><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6366f1"/><stop offset="1" stop-color="#0ea5e9"/></linearGradient></defs><path d="M7 25V7M7 25h18" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".55"/><path d="M8 22c4-1 5-12 9-12s4 7 7 7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="17" cy="10" r="2.2" fill="#fff"/></svg>
     <div><h1>Bossé Grapher <span class="pro">Pro</span></h1><p>Exact analysis for every function you can type</p></div></div>
   <div class="bar-r"><span class="kbd-hint" aria-hidden="true">Shortcuts: <kbd>+</kbd> <kbd>−</kbd> zoom · <kbd>F</kbd> fit · <kbd>N</kbd> new line</span>
     <button class="ibtn xpbtn" id="xpBtn" type="button" aria-pressed="false" title="Expert Mode shows the full analysis"><span class="xpsw" aria-hidden="true"></span><span id="xpLab">Expert Mode</span></button>
@@ -1817,6 +1818,7 @@ try{document.fonts&&document.fonts.addEventListener('loadingdone',()=>req())}cat
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol.startsWith('http')){const had=!!navigator.serviceWorker.controller;let done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload()}});navigator.serviceWorker.register('sw.js').catch(()=>{})}</script>
 <style>
+body{visibility:visible}
 /* ===== Bossé Grapher Pro: professional skin ===== */
 :root{
   --bg:light-dark(#f3f5fa,#070a14);
