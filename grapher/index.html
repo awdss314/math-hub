@@ -1796,7 +1796,7 @@ document.addEventListener('keydown',e=>{const t=e.target;if(t&&(t.tagName==='INP
   if(e.key==='+'||e.key==='='){$('zin').click();e.preventDefault()}else if(e.key==='-'||e.key==='_'){$('zout').click();e.preventDefault()}else if(e.key==='f'||e.key==='F'){$('fit').click();e.preventDefault()}else if((e.key==='n'||e.key==='N')&&S.list){$('dzAdd').click();e.preventDefault()}});
 const XPH=['f17f7c58ebd5a0311bfec1e5c1da4de20facc7632b5f6b789b460c95fd6c7ce1'];
 /* teacher passwords: one entry per teacher, ['name','sha-256 of bosse-grapher|password'] */
-const XPT=[];
+const XPT=[['Ms. Orban','84298cb86e684f0a7db239473e918329b22f301a9cab4e7e882a4cf30a6c4ad9']];
 const XPK='bosse-expert',XPKEYS=['lblDec','setN','sec','d1','d2','calc'];
 let XP=false;try{XP=localStorage.getItem(XPK)==='1'}catch(e){}
 function xpApply(first){document.body.classList.toggle('student',!XP);$('xpBtn').setAttribute('aria-pressed',XP?'true':'false');
