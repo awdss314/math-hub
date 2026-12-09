@@ -12,7 +12,9 @@
    COLOUR and TYPE: cobalt title strip, white paper, ink; red for asymptotes; Space Grotesk + Inter
    LAYOUT: graph first, controls beside (below on phones), features table under the graph */
 :root{color-scheme:light dark;--bg:light-dark(#f4f6fb,#0a0d18);--card:light-dark(#fff,#121829);--ink:light-dark(#10162b,#e8ecf8);--mut:light-dark(#5a6378,#9aa3ba);--line:light-dark(#dfe4f0,#273049);--zone:light-dark(#eef2ff,#18203a);--co:#1240e0;--co2:light-dark(#1240e0,#7d9bff);--red:#d62828}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark],:root[data-theme=hybrid]{color-scheme:dark}
+:root[data-theme=dark] .fig canvas{filter:invert(.93) hue-rotate(180deg) saturate(1.25)}:root[data-theme=dark] .fig{background:#121212!important}
+@media (prefers-color-scheme:dark){:root:not([data-theme]) .fig canvas{filter:invert(.93) hue-rotate(180deg) saturate(1.25)}:root:not([data-theme]) .fig{background:#121212!important}}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;margin:0;text-wrap:balance}
@@ -42,7 +44,7 @@ button,input,select{font:inherit;color:inherit}
     <div><h1>Bossé Grapher <span class="pro">Pro</span></h1><p>Exact analysis for every function you can type</p></div></div>
   <div class="bar-r"><span class="kbd-hint" aria-hidden="true">Shortcuts: <kbd>+</kbd> <kbd>−</kbd> zoom · <kbd>F</kbd> fit · <kbd>N</kbd> new line</span>
     <button class="ibtn xpbtn" id="xpBtn" type="button" aria-pressed="false" title="Expert Mode shows the full analysis"><span class="xpsw" aria-hidden="true"></span><span id="xpLab">Expert Mode</span></button>
-    <button class="ibtn" id="themeBtn" type="button" title="Light, dark or automatic theme" aria-label="Switch theme"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z" fill="currentColor"/></svg><span id="themeLab">Auto</span></button></div>
+    <button class="ibtn" id="themeBtn" type="button" title="Auto, Light, Dark (dark grid) or Hybrid (dark page, white grid)" aria-label="Switch theme"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z" fill="currentColor"/></svg><span id="themeLab">Auto</span></button></div>
 </header>
 <main class="wrap">
 <section class="plot card">
@@ -1936,9 +1938,9 @@ body.student .wrap{grid-template-columns:380px minmax(0,1fr)}
 
 </style>
 <script>
-(function(){const K='bosse-pro-theme',root=document.documentElement,lab=document.getElementById('themeLab'),order=['auto','light','dark'],names={auto:'Auto',light:'Light',dark:'Dark'};
-  let t='auto';try{t=localStorage.getItem(K)||'auto'}catch(e){}
+(function(){const K='bosse-pro-theme',root=document.documentElement,lab=document.getElementById('themeLab'),order=['auto','light','dark','hybrid'],names={auto:'Auto',light:'Light',dark:'Dark',hybrid:'Hybrid'};
+  let t='auto';try{t=localStorage.getItem(K)||'auto'}catch(e){}if(!order.includes(t))t='auto';
   const apply=()=>{if(t==='auto')root.removeAttribute('data-theme');else root.setAttribute('data-theme',t);lab.textContent=names[t]};apply();
-  document.getElementById('themeBtn').onclick=()=>{t=order[(order.indexOf(t)+1)%3];try{localStorage.setItem(K,t)}catch(e){}apply()}})();
+  document.getElementById('themeBtn').onclick=()=>{t=order[(order.indexOf(t)+1)%order.length];try{localStorage.setItem(K,t)}catch(e){}apply()}})();
 </script>
 </body></html>
