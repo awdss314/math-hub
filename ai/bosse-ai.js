@@ -92,6 +92,7 @@
     notset: 'Photo reading isn’t switched on yet. Type the function instead.',
     limit: 'That’s a lot of photos for one hour. Wait a bit, or type the function instead.',
     relay: 'The photo service didn’t accept this Expert Mode password. Turn Expert Mode off and on again with your password; if it still happens, the password needs to be added to the relay’s EXPERT_PASSWORDS list.',
+    'Unknown task.': 'The Question Solver needs the newest relay. Mr. Bossé: paste the new bosse-relay.js into the Cloudflare Worker and deploy it.',
     credit: 'Photo reading is paused (the class credit has run out). Type the function instead, and tell Mr. Bossé.',
     unclear: 'I couldn’t make sense of that picture. Try a clearer, closer photo.',
     busy: 'Photo reading didn’t work just now. Try again in a moment.',
@@ -132,6 +133,17 @@
     finally { if (opts.onEnd) opts.onEnd(); }
   }
 
+  // Send a task with no picture (for example a typed question). Returns the relay's answer, or null.
+  async function textTask(task, extra, opts) {
+    opts = opts || {};
+    if (!RELAY) { toast(MSG.notset); return null; }
+    if (!navigator.onLine) { toast(MSG.offline); return null; }
+    if (opts.onStart) opts.onStart();
+    try { return await call(task, extra || {}); }
+    catch (e) { const t = errText(e); if (t) toast(t, 6000); return null; }
+    finally { if (opts.onEnd) opts.onEnd(); }
+  }
+
   // Turn text with $...$ maths into HTML (uses KaTeX when the page has it).
   function mathHtml(s) {
     const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -148,5 +160,5 @@
   // A device unlocked before photo reading existed knows it is in Expert Mode but has no password saved.
   // Pages call this at start-up: it turns Expert Mode off once, so the next unlock saves the password and nothing asks again.
   function needsUnlock() { return ls.get('bosse-expert') === '1' && !ls.get(PWK); }
-  window.BosseAI = { ready: !!RELAY, photoTask, rememberPassword, needsUnlock, toast, mathHtml, shrink, MSG };
+  window.BosseAI = { ready: !!RELAY, photoTask, textTask, pickFile, rememberPassword, needsUnlock, toast, mathHtml, shrink, MSG };
 })();

@@ -7,6 +7,7 @@
 //   EXPERT_PASSWORDS   (Secret)  the Expert Mode passwords, one per line (or separated by commas)
 //   CHECK_MODEL        (optional Text) model for Check My Work, default claude-haiku-5-5
 //   READ_MODEL         (optional Text) model for reading photos, default claude-haiku-5-5
+//   SOLVE_MODEL        (optional Text) model for the Question Solver, default claude-sonnet-5-5
 //   PER_HOUR           (optional Text) photos per device per hour, default 20
 
 const ALLOWED_ORIGINS = ['https://awdss314.github.io', 'null']; // 'null' = the offline single-file copies
@@ -99,6 +100,38 @@ function checkPrompt(p) {
   return t + '\nThe picture shows the student\'s work. Check it.';
 }
 
+const SOLVE_SYSTEM = `You are Mr. Bossé's solution writer. He teaches high school mathematics in Ontario, Canada (MCV4U Calculus and Vectors, MHF4U Advanced Functions, MCR3U Functions, MAP4C and MBF3C Foundations).
+Solve the question completely and correctly, the way a teacher writes a model solution for students. Work carefully and check your answer before writing it.
+Conventions (follow all that apply):
+- One step per line. Never put two equal signs on the same line: each new line starts again from the left side.
+- Domains, ranges, solutions and intervals in interval notation, e.g. $x \\in (-\\infty, -2) \\cup (3, \\infty)$, never "(a, b) and (c, d)".
+- Exact answers: fractions, not decimals (whole numbers stay as they are); radicals simplified and denominators rationalized. Give a decimal approximation only if the question asks or the answer cannot be exact.
+- Angles: MCV4U units on calculus and MHF4U use radians; MCV4U vectors, MCR3U and MAP4C/MBF3C use degrees. If the course is not given, use the units in the question.
+- Vectors in square brackets, e.g. $\\vec{m} = [2, -1, 4]$; points in round brackets, e.g. $A(1, 2, 3)$.
+- Say "AROC" for average rate of change and "IROC" for instantaneous rate of change.
+- End behaviour: "as $x \\to -\\infty$, $y \\to ...$ and as $x \\to \\infty$, $y \\to ...$", never quadrants.
+- MHF4U: do not use the number e and do not use points of inflection. For polynomial equations, define $P(x)$, use the factor theorem with evaluations written as $P(1) = 0$, divide with synthetic division down to a quadratic, then factor or use the quadratic formula.
+- Inequalities: find the critical values, then test each interval (say which factors are positive or negative on each interval).
+- Trig identities: work on the left side (LS) and the right side (RS) separately until they match, then write LS = RS.
+- MAP4C annuities: use the formula for the payment R directly; do not derive it.
+Write the solution in this exact plain-text format, nothing before or after it:
+QUESTION: the question, restated briefly
+STEP: what this step does, in plain words a Grade 12 student understands (maths inside $...$)
+MATH: one line of working in LaTeX, with no dollar signs
+MATH: the next line of working
+STEP: ...
+ANSWER: the final answer (maths inside $...$)
+Use as many STEP lines as needed, each followed by its MATH lines (a STEP may have no MATH lines). Keep the words short.
+If the picture or question cannot be read, or it is not a mathematics question, write only: UNCLEAR: the reason.`;
+
+function solvePrompt(b) {
+  const course = String(b.course || '').slice(0, 20);
+  let t = course && course !== 'other' ? `Course: ${course}.\n` : '';
+  if (b.text) t += 'Question:\n' + String(b.text).slice(0, 4000) + '\n';
+  if (b.image) t += (b.text ? 'The picture shows the question too (or more of it).' : 'The question is in the picture.') + '\n';
+  return t + 'Write the full solution.';
+}
+
 function parseJSON(text) {
   const a = text.indexOf('{'), b = text.lastIndexOf('}');
   if (a < 0 || b < a) throw new Error('no json');
@@ -106,10 +139,9 @@ function parseJSON(text) {
 }
 
 async function askClaude(env, model, system, image, text, maxTokens) {
-  const content = [
-    { type: 'image', source: { type: 'base64', media_type: image.type, data: image.data } },
-    { type: 'text', text }
-  ];
+  const content = [];
+  if (image) content.push({ type: 'image', source: { type: 'base64', media_type: image.type, data: image.data } });
+  content.push({ type: 'text', text });
   const body = { model, max_tokens: maxTokens, messages: [{ role: 'user', content }] };
   if (system) body.system = system;
   const r = await fetch('https://api.anthropic.com/v1/messages', {
@@ -141,7 +173,8 @@ export default {
     if (b.task === 'ping') return json({ ok: true }, 200, okOrigin);
 
     const img = b.image || {};
-    if (typeof img.data !== 'string' || !/^image\/(jpeg|png|webp|gif)$/.test(img.type || '') || img.data.length > MAX_IMAGE_CHARS)
+    const textOnly = b.task === 'solve' && !b.image && typeof b.text === 'string' && b.text.trim();
+    if (!textOnly && (typeof img.data !== 'string' || !/^image\/(jpeg|png|webp|gif)$/.test(img.type || '') || img.data.length > MAX_IMAGE_CHARS))
       return json({ error: 'That picture could not be sent. Try a smaller one.' }, 400, okOrigin);
 
     const device = (req.headers.get('cf-connecting-ip') || 'x') + '|' + String(b.device || '').slice(0, 40);
@@ -152,6 +185,10 @@ export default {
         const target = b.target === 'grapher' ? 'grapher' : 'calc';
         const t = await askClaude(env, env.READ_MODEL || 'claude-haiku-5-5', null, img, readPrompt(target), 600);
         return json(parseJSON(t), 200, okOrigin);
+      }
+      if (b.task === 'solve') {
+        const t = await askClaude(env, env.SOLVE_MODEL || 'claude-sonnet-5-5', SOLVE_SYSTEM, textOnly ? null : img, solvePrompt(b), 4000);
+        return json({ text: t }, 200, okOrigin);
       }
       if (b.task === 'check') {
         const t = await askClaude(env, env.CHECK_MODEL || 'claude-haiku-5-5', CHECK_SYSTEM, img, checkPrompt(b.problem), 700);

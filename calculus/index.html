@@ -127,6 +127,7 @@ table.vals td:first-child,table.vals th:first-child{text-align:left}
 footer{width:min(1120px,100% - 32px);margin:30px auto 24px;padding-top:12px;border-top:1px solid var(--grid2);font-size:14px;color:var(--mut);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 @media print{
+ body.qsprint main>*:not(#qs),body.qsprint .crumb,body.qsprint header{display:none!important}
  body{background:#fff}.tabs,#dPanel .form,#lPanel .form,.no-print,footer,.crumb{display:none!important}
  .card{box-shadow:none;break-inside:avoid}details.ord{display:block}details.ord>*{display:block}
 }
@@ -144,6 +145,19 @@ body.student .xp{display:none!important}
 .phbtn:hover{background:var(--hl)}
 .phbtn[disabled]{opacity:.6;cursor:wait}
 #cmwOut:not(:empty){margin-top:14px}
+#qsIn{width:100%;min-height:96px;padding:10px 12px;border:2px solid var(--ink);border-radius:4px;background:#fff;font:inherit;font-size:17px;line-height:1.45;resize:vertical;box-sizing:border-box}
+#qsCourse{min-height:46px;padding:6px 10px;border:2px solid var(--ink);border-radius:4px;background:#fff;font:inherit;font-weight:700}
+#qsOut:not(:empty){margin-top:16px}
+.qsol .qq{margin:0 0 12px;font-size:17px}
+.qsteps{margin:0 0 14px;padding:0;list-style:none;counter-reset:qs}
+.qsteps>li{counter-increment:qs;position:relative;padding:12px 14px 12px 52px;border:1px solid var(--line);border-radius:6px;margin-bottom:10px;background:#fff}
+.qsteps>li::before{content:counter(qs);position:absolute;left:12px;top:12px;width:28px;height:28px;border-radius:50%;background:var(--blue);color:#fff;font-weight:700;display:grid;place-items:center;font-size:15px}
+.qsteps p{margin:2px 0 6px}
+.qsteps .qm{overflow-x:auto;overflow-y:hidden}
+.qsteps .qm .katex-display{margin:4px 0;text-align:left}
+.qsteps .qm .katex-display>.katex{text-align:left}
+.qsol .fb .katex{font-size:1.1em}
+.qsbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .fb{padding:14px 16px;border:2px solid var(--ink);border-radius:6px;background:var(--soft)}
 .fb.ok{background:#e7f6ec;border-color:var(--green)}.fb.bad{background:#fff6e5;border-color:var(--orange)}
 .fb h3{margin:0 0 6px;font-size:18px;font-family:var(--display)}
@@ -239,6 +253,18 @@ body.student .xp{display:none!important}
 <button class="phbtn" type="button" id="cmwGo"><span aria-hidden="true">📷</span> Photo of my work</button>
 <div id="cmwOut" aria-live="polite"></div>
 </section>
+
+<section class="card xp" id="qs" style="margin-top:22px">
+<h2>Question Solver</h2>
+<p class="lede no-print" style="margin-bottom:12px">Type any math question, or take a photo of one, and get a full worked solution. Type maths the usual way, like x^3 − 2x or sqrt(x + 1).</p>
+<textarea id="qsIn" class="no-print" rows="4" spellcheck="false" aria-label="Question to solve" placeholder="Example: Find the equation of the tangent line to y = x^3 − 2x at x = 1."></textarea>
+<div class="xprow no-print" style="margin-top:10px">
+<label style="display:flex;align-items:center;gap:8px;font-weight:700">Course <select id="qsCourse"><option value="">Any</option><option>MCV4U</option><option>MHF4U</option><option>MCR3U</option><option>MAP4C</option><option>MBF3C</option></select></label>
+<button class="go" type="button" id="qsGo">Solve</button>
+<button class="phbtn" type="button" id="qsPh"><span aria-hidden="true">📷</span> Photo of a question</button>
+</div>
+<div id="qsOut" aria-live="polite"></div>
+</section>
 <div id="out" aria-live="polite"></div>
 </main>
 <div id="pwov" hidden><form class="pwbox" id="pwForm" autocomplete="off"><h2>Turn on Expert Mode</h2><p>Enter the teacher password. This device will stay unlocked until Expert Mode is turned off.</p>
@@ -248,7 +274,7 @@ body.student .xp{display:none!important}
 
 <script src="katex/katex.min.js"></script>
 <script src="engine.js?v=6"></script>
-<script src="../ai/bosse-ai.js?v=3"></script>
+<script src="../ai/bosse-ai.js?v=4"></script>
 <script>
 (() => {
 const E = window.CalcEngine;
@@ -636,6 +662,49 @@ $('cmwGo').onclick = async () => {
   else h = `<div class="fb"><h3>I couldn’t read your work clearly</h3><p style="margin:0">Try again with a closer photo in good light, with the whole solution in the picture.</p>`;
   out.innerHTML = h + '<p class="ai">These hints come from AI and can be wrong. If a hint doesn’t make sense, ask Mr. Bossé.</p></div>';
 };
+
+/* ---------- Question Solver ---------- */
+{
+  const QK = 'bosse-qs';
+  try { const o = JSON.parse(localStorage.getItem(QK) || '{}'); if (o.course !== undefined) $('qsCourse').value = o.course; if (o.text) $('qsIn').value = o.text; } catch (e) {}
+  const keep = () => { try { localStorage.setItem(QK, JSON.stringify({ course: $('qsCourse').value, text: $('qsIn').value })); } catch (e) {} };
+  $('qsCourse').onchange = keep; $('qsIn').addEventListener('input', keep);
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function render(text) {
+    const M = AI.mathHtml, L = String(text || '').split(/\r?\n/);
+    let q = '', ans = '', bad = '', steps = [], cur = null, last = null;
+    for (const raw of L) {
+      const line = raw.trim(); if (!line) continue;
+      const m = line.match(/^(QUESTION|STEP|MATH|ANSWER|UNCLEAR)\s*:\s*(.*)$/i);
+      if (!m) { if (last === 'MATH' && cur) cur.math[cur.math.length - 1] += ' ' + line; else if (last === 'STEP' && cur) cur.say += ' ' + line; else if (last === 'ANSWER') ans += ' ' + line; else if (last === 'QUESTION') q += ' ' + line; continue; }
+      const k = m[1].toUpperCase(), v = m[2]; last = k;
+      if (k === 'QUESTION') q = v; else if (k === 'STEP') { cur = { say: v, math: [] }; steps.push(cur); }
+      else if (k === 'MATH') { if (!cur) { cur = { say: '', math: [] }; steps.push(cur); } cur.math.push(v.replace(/^\$+|\$+$/g, '')); }
+      else if (k === 'ANSWER') ans = v; else bad = v;
+    }
+    if (bad && !steps.length) return `<div class="fb"><h3>I couldn’t solve that</h3><p style="margin:0">${M(bad)}</p></div>`;
+    if (!steps.length && !ans) return `<div class="fb"><h3>Something went wrong</h3><p style="margin:0">Try again, or reword the question.</p></div>`;
+    return `<div class="qsol">${q ? `<p class="qq"><b>Question:</b> ${M(q)}</p>` : ''}<ol class="qsteps">${steps.map(s => `<li>${s.say ? `<p>${M(s.say)}</p>` : ''}${s.math.length ? `<div class="qm">${s.math.map(t => K(t, true)).join('')}</div>` : ''}</li>`).join('')}</ol>${ans ? `<div class="fb ok"><h3>Answer</h3><div>${M(ans)}</div></div>` : ''}<div class="qsbar no-print"><button class="phbtn" type="button" id="qsPrint">Print</button></div><p class="ai">Solutions come from AI and can be wrong. Check the steps before using them.</p></div>`;
+  }
+  async function go(photo) {
+    const out = $('qsOut'), b1 = $('qsGo'), b2 = $('qsPh');
+    if (!AI || b1.disabled) return;
+    const text = $('qsIn').value.trim(), course = $('qsCourse').value;
+    if (!photo && !text) { out.innerHTML = '<p class="err">Type a question first, or take a photo of one.</p>'; return; }
+    const opts = { max: 2000,
+      onStart: () => { b1.disabled = b2.disabled = true; out.innerHTML = '<p class="msg"><span class="bai-busy"></span> Solving… this can take up to a minute.</p>'; },
+      onEnd: () => { b1.disabled = b2.disabled = false; if (out.querySelector('.bai-busy')) out.innerHTML = ''; } };
+    const extra = { text, course };
+    const d = photo ? await AI.photoTask('solve', extra, opts) : await AI.textTask('solve', extra, opts);
+    if (!d) return;
+    out.innerHTML = render(d.text);
+    const pr = $('qsPrint'); if (pr) pr.onclick = () => { document.body.classList.add('qsprint'); window.print(); setTimeout(() => document.body.classList.remove('qsprint'), 500); };
+    out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  $('qsGo').onclick = () => go(false);
+  $('qsPh').onclick = () => go(true);
+  $('qsIn').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); go(false); } });
+}
 
 /* ---------- start ---------- */
 const q = new URLSearchParams(location.search);
