@@ -81,6 +81,9 @@ table.vt{border-collapse:collapse;margin:8px 0}
 table.vt th,table.vt td{border:1.5px solid var(--ink);padding:3px 12px;text-align:center}
 table.vt th{background:var(--soft)}
 .sol{color:#1546a8;margin-top:6px}
+table.chart td,table.chart th{padding:3px 10px}
+table.tch{width:100%;max-width:760px}table.tch td{vertical-align:top;text-align:left;width:50%}table.tch td div{margin:3px 0}
+.sol table.vt th,.sol table.vt td{border-color:#1546a8}
 .sol .katex-display{margin:2px 0;text-align:left}
 .sol .katex-display>.katex{text-align:left}
 .sol .ln{margin:2px 0}
@@ -201,6 +204,12 @@ footer{display:flex;justify-content:space-between;color:var(--mut);font-size:14p
 <script src="../calculus/katex/katex.min.js"></script>
 <script src="settings.js"></script>
 <script src="bank.js"></script>
+<script src="bank2.js"></script>
+<script src="bank3.js"></script>
+<script src="bank4.js"></script>
+<script src="bank5.js"></script>
+<script src="bank6.js"></script>
+<script src="bank8.js"></script>
 <script>
 (function () {
 'use strict';
@@ -259,12 +268,20 @@ function setTab(t) { tab = t; $('tPrac').setAttribute('aria-selected', t === 'pr
 $('tPrac').onclick = () => setTab('prac'); $('tWs').onclick = () => setTab('ws'); $('tKey').onclick = () => { setTab('key'); visList(); };
 
 /* ---------- answer checking ---------- */
-function parseNum(s) { s = String(s).replace(/[−–]/g, '-').replace(/\s+/g, ''); if (!s) return NaN; const f = s.match(/^(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)$/); if (f) return +f[1] / +f[2]; return /^-?(\d+\.?\d*|\.\d+)$/.test(s) ? +s : NaN; }
-const close = (s, v, tol) => { const x = parseNum(s); if (isNaN(x)) return null; const t = tol || (/\./.test(s) && Math.abs(v - Math.round(v)) > 1e-9 ? 0.0051 : 1e-9); return Math.abs(x - v) <= t; };
+function parseNum(s) {
+  s = String(s).toLowerCase().replace(/[−–]/g, '-').replace(/\s+/g, '').replace(/π/g, 'pi').replace(/√/g, 'sqrt').replace(/\$/g, '').replace(/,(?=\d{3}(\D|$))/g, '');
+  if (!s) return NaN;
+  if (/^-?(\d+\.?\d*|\.\d+)$/.test(s)) return +s;
+  if (!/^[0-9.+\-*/()^a-z]+$/.test(s) || /[a-z]+/.test(s.replace(/sqrt|pi/g, ''))) return NaN;
+  let e = s.replace(/sqrt(\d+(\.\d+)?)/g, 'sqrt($1)').replace(/(\d|\))(?=pi|sqrt|\()/g, '$1*').replace(/pi(?=\d|\(|pi|sqrt)/g, 'pi*').replace(/\)(?=\d)/g, ')*').replace(/\^/g, '**').replace(/sqrt/g, 'Math.sqrt').replace(/pi/g, 'Math.PI');
+  try { const v = Function('"use strict";return (' + e + ')')(); return typeof v === 'number' && isFinite(v) ? v : NaN; } catch (err) { return NaN; }
+}
+const close = (s, v, tol) => { const x = parseNum(s); if (isNaN(x)) return null; const t = tol || (/\./.test(s) && Math.abs(v - Math.round(v)) > 1e-9 ? 0.006 : 1e-6); return Math.abs(x - v) <= t; };
 function inputHTML(c) {
   if (c.t === 'mc') return c.opts.map((o, i) => `<button class="mcb" type="button" data-mc="${i}">${String.fromCharCode(65 + i)}. ${RO(o)}</button>`).join('');
-  if (c.t === 'num') return `<label>Your answer<input type="text" inputmode="text" data-in="0" placeholder="e.g. -3 or 5/2" autocomplete="off"></label>`;
+  if (c.t === 'num') return `<label>Your answer<input type="text" inputmode="text" data-in="0" placeholder="e.g. -3, 5/2, 2pi/3, sqrt(3)/2" autocomplete="off"></label>`;
   if (c.t === 'nums') return c.labels.map((l, i) => `<label>${esc(l)}<input type="text" data-in="${i}" placeholder="e.g. -3 or 5/2" autocomplete="off"></label>`).join('');
+  if (c.t === 'self') return '<p class="tip">Work it out, then check against the solution.</p>';
   if (c.t === 'set') return `<label>${esc(c.label)}<input type="text" data-in="0" placeholder="e.g. -2, 1, 4" autocomplete="off"></label>`;
 }
 function grade(c, area) {
@@ -272,7 +289,8 @@ function grade(c, area) {
   const ins = [...area.querySelectorAll('[data-in]')].map(i => i.value);
   if (c.t === 'num') return close(ins[0], c.v, c.tol);
   if (c.t === 'nums') { const r = ins.map((s, i) => close(s, c.v[i], c.tol)); if (r.some(x => x === null)) return null; return r.every(Boolean); }
-  if (c.t === 'set') { const xs = ins[0].split(/[,;]+/).map(parseNum).filter(x => !isNaN(x)).sort((a, b) => a - b), v = c.v.slice().sort((a, b) => a - b); if (!xs.length) return null; return xs.length === v.length && xs.every((x, i) => Math.abs(x - v[i]) < 1e-6); }
+  if (c.t === 'set') { const parts = ins[0].split(/[;,]/).map(t => t.trim()).filter(Boolean), xs = parts.map(parseNum); if (!parts.length || xs.some(isNaN)) return null; const t = c.tol || (/\./.test(ins[0]) ? 0.006 : 1e-6); xs.sort((a, b) => a - b); const v = c.v.slice().sort((a, b) => a - b); return xs.length === v.length && xs.every((x, i) => Math.abs(x - v[i]) <= t); }
+  if (c.t === 'self') return null;
 }
 const answerHTML = (qq, open) => qq.c.t === 'mc' && !open ? `<b>${String.fromCharCode(65 + qq.c.k)}.</b> ${R(qq.a)}` : R(qq.a);
 const solHTML = (qq, open) => `<div class="sol">${qq.s.map(l => `<div class="ln">${R(l)}</div>`).join('')}<div class="ln"><b>Answer:</b> ${answerHTML(qq, open)}</div></div>`;
@@ -284,7 +302,7 @@ let P = null;
 $('pStart').onclick = () => { const ls = chosen(); if (!ls.length) { toast('Choose at least one lesson first'); return; } P = { ls, right: 0, tried: 0, streak: 0, seed: Math.random().toString(36).slice(2, 8), k: 0 }; nextQ(); $('pArea').scrollIntoView({ behavior: 'smooth' }); };
 function nextQ() {
   const lid = P.ls[Math.floor(Math.random() * P.ls.length)], lv = M.LV[lvOf(lid)];
-  P.cur = M.make(P.seed + '-' + (P.k++), lid, lv, Math.floor(Math.random() * 6)); P.miss = 0; P.done = false;
+  P.cur = M.make(P.seed + '-' + (P.k++), lid, lv, Math.floor(Math.random() * 6), true); P.miss = 0; P.done = false;
   const qq = P.cur;
   $('pArea').innerHTML = `<div class="pbar" style="margin-top:16px"><span><b>${qq.lesson}</b> ${esc(lessonName(qq.lesson))}</span><span class="lvb ${lv}" style="margin:0">${LVN[lv]}</span><span>Score: <b>${P.right}</b> / ${P.tried}</span><span>Streak: <b>${P.streak}</b></span></div>
    <div class="pq">${R(qq.q)}</div><div class="inp" id="pIn">${inputHTML(qq.c)}</div>
@@ -298,7 +316,7 @@ function setLv(lid, d) { const o = LVL[lid] || (LVL[lid] = { lv: 0 }); const nv 
 function check() {
   if (P.done) { nextQ(); return; }
   const qq = P.cur, g = grade(qq.c, $('pIn')), fb = $('pFb');
-  if (g === null) { fb.innerHTML = `<div class="fb no">${qq.c.t === 'mc' ? 'Choose an answer first.' : 'Type a number, a fraction like 5/2, or a decimal.'}</div>`; return; }
+  if (g === null) { fb.innerHTML = `<div class="fb no">${qq.c.t === 'mc' ? 'Choose an answer first.' : 'Type a number, a fraction like 5/2, a decimal, or use pi and sqrt( ). Separate answers with commas.'}</div>`; return; }
   const show = showFor(qq.lesson); let msg = '';
   if (g) {
     P.done = true; P.tried++; P.right++;
@@ -375,7 +393,7 @@ $('kId').addEventListener('keydown', e => { if (e.key === 'Enter') $('kMake').cl
 function visList() { const N = { none: 'No answers', answers: 'Final answers only', solutions: 'Full solutions' }; $('visList').innerHTML = C.units.map(u => `<div><b>${esc(unitLabel(u))}:</b> ${N[SET[u.id] || 'answers']}${u.lessons.length ? '' : ' <span class="tip">(coming soon)</span>'}</div>`).join(''); }
 
 buildPicker(); xpApply(); setTab('prac');
-window.__mhf = { parseId, makeId, buildSheet, grade, parseNum };
+window.__mhf = { parseId, makeId, buildSheet, grade, parseNum, cur: () => P && P.cur };
 })();
 </script>
 </body>

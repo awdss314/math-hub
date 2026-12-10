@@ -452,6 +452,91 @@ U1['1.7'] = {
   ]
 };
 
+
+/* ---------- shared helpers for the other units ---------- */
+const W = fn => { fn.ws = true; return fn; }; // worksheet only (not auto-checked in Practice)
+const self = () => ({ t: 'self' });
+const DESMOS = '<b>Use Desmos.</b> ';
+// substitute a value into a polynomial written with coefTeX
+const subTeX = (cs, x, v = 'x') => { const xs = `(${T(x)})`; return cs.map((c, i) => [Q.of(c), cs.length - 1 - i]).filter(([c]) => c.n !== 0).map(([c, p], i) => { const neg = c.n < 0, mg = c.abs(); const cf = mg.n === 1 && mg.d === 1 && p > 0 ? '' : mg.tex(); return (i === 0 ? (neg ? '-' : '') : (neg ? ' - ' : ' + ')) + cf + (p === 0 ? '' : p === 1 ? xs : `${xs}^{${p}}`); }).join(''); };
+function synth(cs, r) { r = Q.of(r); const out = [Q.of(cs[0])], prods = []; for (let i = 1; i < cs.length; i++) { const pr = out[i - 1].mul(r); prods.push(pr); out.push(Q.of(cs[i]).add(pr)); } return { q: out.slice(0, -1), R: out[out.length - 1], prods }; }
+function synthTeX(cs, r) {
+  const S = synth(cs, r), n = cs.length;
+  return `\\begin{array}{r|${'r'.repeat(n)}} ${T(r)} & ${cs.map(c => T(c)).join(' & ')} \\\\ & & ${S.prods.map(c => T(c)).join(' & ')} \\\\ \\hline & ${S.q.map(c => T(c)).join(' & ')} & ${T(S.R)} \\end{array}`;
+}
+// linear factor for a rational root p/q: (qx - p)
+const rootFactor = r => { r = Q.of(r); return r.n === 0 ? 'x' : `(${r.d === 1 ? '' : r.d}x ${r.n > 0 ? '-' : '+'} ${Math.abs(r.n)})`; };
+const fromRoots = (rs, a = 1) => rs.reduce((acc, r) => { r = Q.of(r); return mulC(acc, [q(r.d), q(-r.n)]); }, [Q.of(a)]);
+const toInt = cs => cs.map(c => Q.of(c));
+function polyRoots(cs, lo = -60, hi = 60) {
+  const f = x => cs.reduce((a, c) => a * x + Q.of(c).v, 0), out = []; const st = 0.005;
+  let x0 = lo, f0 = f(x0);
+  for (let x = lo + st; x <= hi; x += st) { const f1 = f(x); if (Math.abs(f1) < 1e-12) { out.push(x); } else if (f0 * f1 < 0) { let a = x - st, b = x; for (let k = 0; k < 60; k++) { const mdd = (a + b) / 2; if (f(a) * f(mdd) <= 0) b = mdd; else a = mdd; } out.push((a + b) / 2); } x0 = x; f0 = f1; }
+  return out.filter((v, i) => i === 0 || Math.abs(v - out[i - 1]) > 1e-6);
+}
+const dec2 = x => (Math.round(x * 100) / 100).toFixed(2).replace(/^-0\.00$/, '0.00');
+// simplest radical form of sqrt(n): [outside, inside]
+function sqrtS(n) { let o = 1, i = n; for (let k = Math.floor(Math.sqrt(n)); k > 1; k--) if (i % (k * k) === 0) { o *= k; i /= k * k; } return [o, i]; }
+// quadratic formula steps for ax^2 + bx + c = 0 (a, b, c integers); returns {s, roots, tex}
+function quadFormula(a, b, c, v = 'x') {
+  const Dd = b * b - 4 * a * c, s = [D(`${v} = \\frac{-b \\pm \\sqrt{b^{2} - 4ac}}{2a}`), D(`${v} = \\frac{${-b} \\pm \\sqrt{${P(b)}^{2} - 4(${a})(${c})}}{2(${a})}`), D(`${v} = \\frac{${-b} \\pm \\sqrt{${Dd}}}{${2 * a}}`)];
+  if (Dd < 0) { s.push('The value under the square root is negative, so there are no real roots.'); return { s, roots: [], tex: [] }; }
+  const [o, i] = sqrtS(Dd); const r1 = (-b - Math.sqrt(Dd)) / (2 * a), r2 = (-b + Math.sqrt(Dd)) / (2 * a);
+  if (i === 1) { const A = q(-b - o, 2 * a), B = q(-b + o, 2 * a); s.push(D(`${v} = ${A.tex()} \\text{ or } ${v} = ${B.tex()}`)); return { s, roots: [A.v, B.v], tex: [A.tex(), B.tex()] }; }
+  const g = gcd(gcd(Math.abs(b), o), Math.abs(2 * a)); const rad = (o / g === 1 ? '' : o / g) + `\\sqrt{${i}}`, den = 2 * a / g, nb = -b / g;
+  const tex = den === 1 ? `${nb} \\pm ${rad}` : `\\frac{${nb} \\pm ${rad}}{${den}}`;
+  if (o > 1 || g > 1) s.push(D(`${v} = ${tex}`));
+  s.push(D(`${v} \\approx ${dec2(Math.min(r1, r2))} \\text{ or } ${v} \\approx ${dec2(Math.max(r1, r2))}`));
+  return { s, roots: [r1, r2], tex: [tex] };
+}
+// interval chart: factors [{tex, f: x => value}], cuts sorted numbers, holes = cut values to leave open
+function chartHTML(factors, cuts, label = 'f(x)', excl = []) {
+  const pts = [-Infinity, ...cuts, Infinity], rows = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const lo = pts[i], hi = pts[i + 1], t = lo === -Infinity ? hi - 1 : hi === Infinity ? lo + 1 : (lo + hi) / 2;
+    const sg = factors.map(f => Math.sign(f.f(t))); const prod = sg.reduce((a, b) => a * b, 1);
+    rows.push({ lo, hi, sg, prod });
+  }
+  const ivt = (lo, hi) => '⟪' + (lo === -Infinity ? '(-\\infty' : '(' + Q.of(lo.toFixed ? fracOf(lo) : lo).tex()) + ', ' + (hi === Infinity ? '\\infty)' : fracOf(hi).tex() + ')') + '⟫';
+  const html = `<table class="vt chart"><tr><th>Interval</th>${factors.map(f => `<th>⟪${f.tex}⟫</th>`).join('')}<th>⟪${label}⟫</th></tr>${rows.map(r => `<tr><td>${ivt(r.lo, r.hi)}</td>${r.sg.map(x => `<td>${x > 0 ? '+' : '−'}</td>`).join('')}<td><b>${r.prod > 0 ? '+' : '−'}</b></td></tr>`).join('')}</table>`;
+  return { html, rows };
+}
+function fracOf(x) { for (let d = 1; d <= 12; d++) { const n = Math.round(x * d); if (Math.abs(n / d - x) < 1e-9) return q(n, d); } return q(Math.round(x * 100), 100); }
+// solution intervals from chart rows: want +1 or -1, closed = include zeros, open = list of cut values never included
+function chartSolution(rows, want, closed, never = []) {
+  const ivs = rows.filter(r => r.prod === want).map(r => [r.lo === -Infinity ? null : fracOf(r.lo), r.hi === Infinity ? null : fracOf(r.hi), closed && r.lo !== -Infinity && !never.some(v => Math.abs(v - r.lo) < 1e-9) ? 1 : 0, closed && r.hi !== Infinity && !never.some(v => Math.abs(v - r.hi) < 1e-9) ? 1 : 0]);
+  // merge pieces that meet at an included point
+  const out = []; for (const iv of ivs) { const l = out[out.length - 1]; if (l && l[1] !== null && iv[0] !== null && l[1].v === iv[0].v && l[3] && iv[2]) { l[1] = iv[1]; l[3] = iv[3]; } else out.push(iv.slice()); }
+  return out;
+}
+// radicals c*sqrt(s): {c: Q, s}
+const RAD = (c, s = 1) => { const [o, i] = sqrtS(s); return { c: Q.of(c).mul(o), s: i }; };
+const radMul = (a, b) => RAD(a.c.mul(b.c), a.s * b.s);
+const radInv = a => RAD(q(1).div(a.c.mul(a.s)), a.s);
+const radV = a => a.c.v * Math.sqrt(a.s);
+function radTeX(a) { if (a.c.n === 0) return '0'; if (a.s === 1) return a.c.tex(); const n = Math.abs(a.c.n), sg = a.c.n < 0 ? '-' : ''; const top = (n === 1 ? '' : n) + `\\sqrt{${a.s}}`; return sg + (a.c.d === 1 ? top : `\\frac{${top}}{${a.c.d}}`); }
+function radSumTeX(terms) { // sum of radicals over a common denominator
+  const L = terms.filter(t => t.c.n !== 0); if (!L.length) return '0'; if (L.length === 1) return radTeX(L[0]);
+  const den = L.reduce((d, t) => d * t.c.d / gcd(d, t.c.d), 1);
+  const parts = L.map((t, i) => { const n = t.c.n * den / t.c.d, an = Math.abs(n); const body = t.s === 1 ? String(an) : (an === 1 ? '' : an) + `\\sqrt{${t.s}}`; return (i === 0 ? (n < 0 ? '-' : '') : (n < 0 ? ' - ' : ' + ')) + body; }).join('');
+  return den === 1 ? parts : `\\frac{${parts}}{${den}}`;
+}
+// angles n*pi/12
+const angTeX = n => { if (n === 0) return '0'; const f = q(n, 12); const a = Math.abs(f.n); const sg = f.n < 0 ? '-' : ''; const top = (a === 1 ? '' : a) + '\\pi'; return sg + (f.d === 1 ? top : `\\frac{${top}}{${f.d}}`); };
+// exact trig of n*pi/12 for n a multiple of 2 or 3
+function trig12(n) {
+  const a = ((n % 24) + 24) % 24, r = a % 12, ref = r <= 6 ? r : 12 - r;
+  const base = { 0: [RAD(0), RAD(1)], 2: [RAD(q(1, 2)), RAD(q(1, 2), 3)], 3: [RAD(q(1, 2), 2), RAD(q(1, 2), 2)], 4: [RAD(q(1, 2), 3), RAD(q(1, 2))], 6: [RAD(1), RAD(0)] }[ref];
+  const ang = a * Math.PI / 12, sg = v => (Math.abs(v) < 1e-9 ? 1 : Math.sign(v));
+  return { sin: { c: base[0].c.mul(sg(Math.sin(ang))), s: base[0].s }, cos: { c: base[1].c.mul(sg(Math.cos(ang))), s: base[1].s } };
+}
+function trigAll(n) { const { sin, cos } = trig12(n); const div = (a, b) => (b.c.n === 0 ? null : radMul(a, radInv(b))); const inv = a => (a.c.n === 0 ? null : radInv(a)); return { sin, cos, tan: div(sin, cos), csc: inv(sin), sec: inv(cos), cot: div(cos, sin) }; }
+// T-chart for identity proofs: ls and rs are arrays of TeX lines
+function tchart(ls, rs, end) {
+  const col = a => a.map((t, i) => `<div>⟪${i === 0 ? '' : '= '}${t}⟫</div>`).join('');
+  return `<table class="vt tch"><tr><th>Left Side</th><th>Right Side</th></tr><tr><td>${col(ls)}</td><td>${col(rs)}</td></tr></table>${end || '⟪\\therefore \\text{ LS} = \\text{RS}⟫'}`;
+}
+
 /* ---------- course outline ---------- */
 const COURSE = {
   code: 'MHF4U', name: 'Advanced Functions',
@@ -472,14 +557,17 @@ const BANK = Object.assign({}, U1);
 /* ---------- make a question ---------- */
 const LV = ['e', 'm', 'h'];
 // worksheet seed + lesson + level + number decide the question, so the same ID always rebuilds the same worksheet
-function make(seed, lesson, lvl, idx) {
-  const L = BANK[lesson][lvl], order = RNG(`${seed}|${lesson}|${lvl}|order`).shuffle(L.map((_, i) => i));
+function make(seed, lesson, lvl, idx, practice) {
+  let L = BANK[lesson][lvl]; if (practice) { const f = L.filter(fn => !fn.ws); if (f.length) L = f; }
+  const order = RNG(`${seed}|${lesson}|${lvl}|order`).shuffle(L.map((_, i) => i));
   const maker = L[order[idx % L.length]];
-  for (let tries = 0; tries < 20; tries++) {
-    try { const out = maker(RNG(`${seed}|${lesson}|${lvl}|${idx}|${tries}`)); if (out && !/NaN|undefined|Infinity/.test(out.q + out.a)) return Object.assign(out, { lesson, lvl, n: idx + 1 }); } catch (e) { if (tries === 19) throw e; }
+  for (let tries = 0; tries < 80; tries++) {
+    try { const out = maker(RNG(`${seed}|${lesson}|${lvl}|${idx}|${tries}`)); if (out && !/NaN|undefined|Infinity/.test(out.q + out.a)) return Object.assign(out, { lesson, lvl, n: idx + 1 }); } catch (e) { if (tries === 79) throw e; }
   }
   throw new Error('Could not make a question for ' + lesson);
 }
 
-root.MHF4U = { RNG, Q, COURSE, BANK, LV, make, hashStr };
+root.MHF4U = { RNG, Q, COURSE, BANK, LV, make, hashStr,
+  H: { Q, q, T, P, m, D, gcd, polyTeX, coefTeX, evalC, mulC, linF, powF, lead, ebTeX, ivTeX, ivOnly, mc, num, nums, set, tableHTML, fact, INF, NINF, dec, ALL_EB, ebDesc,
+       W, self, DESMOS, subTeX, synth, synthTeX, rootFactor, fromRoots, polyRoots, dec2, sqrtS, quadFormula, chartHTML, chartSolution, fracOf, RAD, radMul, radInv, radV, radTeX, radSumTeX, angTeX, trig12, trigAll, tchart } };
 })(typeof window !== 'undefined' ? window : globalThis);
