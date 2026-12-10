@@ -204,9 +204,9 @@ body.lm .lmh,body.cm .lmh{display:none!important}
       <button type="button" data-k="sin(|)">sin</button><button type="button" data-k="cos(|)">cos</button><button type="button" data-k="tan(|)">tan</button>
       <button type="button" data-k="csc(|)">csc</button><button type="button" data-k="sec(|)">sec</button><button type="button" data-k="cot(|)">cot</button>
       <button type="button" data-k="=" title="Equals">=</button><button type="button" data-k="&lt;" title="Less than">&lt;</button><button type="button" data-k="&gt;" title="Greater than">&gt;</button><button type="button" data-k="≤" title="Less than or equal">≤</button><button type="button" data-k="≥" title="Greater than or equal">≥</button>
-      <button type="button" data-k="{|}" title="Domain restriction, like {−2 < x < 3}">{ }</button>
+      <button type="button" data-k="{|}" title="Domain restriction, like {−2 < x < 3}">{ }</button><button type="button" data-k="{x &lt; |: , x ≥ : }" title="Piecewise function: fill in each condition and rule, like {x < 0: x^2, x ≥ 0: 2x + 1}">{ : , : }</button><button type="button" data-k=":" title="Colon, between a condition and its rule">:</button>
     </div>
-    <p class="hint">Type anything: y = x^3 − 4x, y = (x + 1)/(x − 2), y = 3(2)^(x − 1), y = log_2(x + 3), y = 2sin(3(x − π/4)) + 1, f(x) = x^2 then y = f(x − 3), log(x) &lt; 3x − 2, sin(x) = 1/2, y &lt; x^2, x = 4, (2, 3), {−2 &lt; x &lt; 3}. Use letters like a, k, d, c (y = a sin(k(x − d)) + c) to get sliders. The outlined expression gets the full analysis: tap a curve or a line to choose it.</p>
+    <p class="hint">Type anything: y = x^3 − 4x, y = (x + 1)/(x − 2), y = 3(2)^(x − 1), y = log_2(x + 3), y = 2sin(3(x − π/4)) + 1, f(x) = x^2 then y = f(x − 3), log(x) &lt; 3x − 2, sin(x) = 1/2, y &lt; x^2, x = 4, (2, 3), {−2 &lt; x &lt; 3}, piecewise f(x) = {x &lt; 1: x^2, x ≥ 1: 3 − x}. Use letters like a, k, d, c (y = a sin(k(x − d)) + c) to get sliders. The outlined expression gets the full analysis: tap a curve or a line to choose it.</p>
   </fieldset>
 
   <div id="ineqBox"><span class="lab">Inequality (optional)</span>
@@ -522,7 +522,9 @@ function tokenize(s){
         throw Error('Unknown name "'+w+'"')}
       continue}
     if('+-*/^()|'.includes(c)){t.push({t:c});i++;continue}
-    if(c==='['||c==='{'){t.push({t:'('});i++;continue}if(c===']'||c==='}'){t.push({t:')'});i++;continue}
+    if(c==='['){t.push({t:'('});i++;continue}if(c===']'){t.push({t:')'});i++;continue}
+    if(c==='{'||c==='}'||c===':'||c===','){t.push({t:c});i++;continue}
+    if('<>≤≥'.includes(c)){let r=c;i++;if((c==='<'||c==='>')&&s[i]==='='){r=c==='<'?'≤':'≥';i++}t.push({t:'r',r});continue}
     throw Error('Unexpected "'+c+'"')}
   return t}
 function parse(str){const T=tokenize(str);let p=0;const peek=()=>T[p];const eat=k=>{if(T[p]&&T[p].t===k){p++;return true}return false};
@@ -535,12 +537,23 @@ function parse(str){const T=tokenize(str);let p=0;const peek=()=>T[p];const eat=
     if(t.t==='n')return {o:'n',v:t.v};if(t.t==='x')return {o:'x'};
     if(t.t==='('){const e=expr();if(!eat(')'))throw Error('Missing a closing bracket');return e}
     if(t.t==='|'){absD++;const e=expr();absD--;if(!eat('|'))throw Error('Missing a closing | bar');return {o:'f',f:'abs',a:e}}
+    if(t.t==='{'){const sv=absD;absD=0;const P=[];let el=null;
+      for(;;){const a=expr();if(peek()&&peek().t==='r'){const C=[];let L=a;while(peek()&&peek().t==='r'){const op=T[p++].r,R=expr();C.push({a:L,r:op,b:R});L=R}
+          if(!eat(':'))throw Error('In a piecewise function, write each piece as condition: rule, like {x < 0: x^2, x ≥ 0: 2x}');P.push({c:C,e:expr()})}
+        else if(!P.length&&peek()&&peek().t==='}'){p++;absD=sv;return a}
+        else{if(el)throw Error('A piecewise function can have only one piece without a condition');el=a}
+        if(eat(','))continue;if(eat('}'))break;throw Error('Missing a closing } in the piecewise function')}
+      absD=sv;if(!P.length)throw Error('Give each piece a condition, like {x < 0: x^2, x ≥ 0: 2x}');return {o:'pw',P,el}}
     if(t.t==='f'){let pw=null;if(eat('^')){const u=primary();pw=u}let arg;if(eat('(')){arg=expr();if(!eat(')'))throw Error('Missing a closing bracket')}else arg=power();
       const n={o:'f',f:t.f,base:t.base,a:arg};return pw?{o:'^',a:n,b:pw}:n}
     throw Error('Unexpected "'+t.t+'"')}
   const e=expr();if(p<T.length)throw Error('Unexpected "'+T[p].t+'"');return e}
 function rpow(u,v){if(u<0&&!Number.isInteger(v)){const f=frac(v,99);if(f&&f[1]%2===1)return (f[0]%2?-1:1)*Math.pow(-u,v);return NaN}return Math.pow(u,v)}
+let PWSIDE=0;const PWEPS=x=>1e-9*(1+Math.abs(x));
+const pwTest=(C,x)=>C.every(q=>{const a=q.ca(x),b=q.cb(x);return q.r==='<'?a<b:q.r==='>'?a>b:q.r==='≤'?a<=b+1e-12*(1+Math.abs(b)):a>=b-1e-12*(1+Math.abs(b))});
 function compile(n,R){switch(n.o){
+  case 'pw':{const P=n.P.map(q=>({C:q.c.map(c=>({ca:compile(c.a,R),cb:compile(c.b,R),r:c.r})),f:compile(q.e,R)})),el=n.el?compile(n.el,R):null;
+    return x=>{const t=PWSIDE?x+PWSIDE*PWEPS(x):x;for(const q of P)if(pwTest(q.C,t))return q.f(x);return el?el(x):NaN}}
   case 'n':{const v=n.v;return ()=>v}case 'x':return x=>x;
   case 'neg':{const a=compile(n.a,R);return x=>-a(x)}
   case '+':{const a=compile(n.a,R),b=compile(n.b,R);return x=>a(x)+b(x)}
@@ -551,8 +564,10 @@ function compile(n,R){switch(n.o){
   case 'f':{const a=compile(n.a,R),L=Math.log(n.base||10);
     const g={sin:u=>Math.sin(u*R),cos:u=>Math.cos(u*R),tan:u=>Math.tan(u*R),csc:u=>1/Math.sin(u*R),sec:u=>1/Math.cos(u*R),cot:u=>1/Math.tan(u*R),
       log:u=>u>0?Math.log(u)/L:NaN,ln:u=>u>0?Math.log(u):NaN,sqrt:u=>u>=0?Math.sqrt(u):NaN,abs:Math.abs,asin:u=>Math.abs(u)<=1?Math.asin(u)/R:NaN,acos:u=>Math.abs(u)<=1?Math.acos(u)/R:NaN,atan:u=>Math.atan(u)/R,cbrt:Math.cbrt,root:u=>{const k=n.base||2;if(Number.isInteger(k)&&k%2===1)return Math.sign(u)*Math.pow(Math.abs(u),1/k);return u>=0?Math.pow(u,1/k):NaN}}[n.f];return x=>g(a(x))}}}
-const hasX=n=>n.o==='x'||(n.a&&hasX(n.a))||(n.b&&hasX(n.b));
-const hasTrig=n=>(n.o==='f'&&['sin','cos','tan','csc','sec','cot'].includes(n.f))||(n.a&&hasTrig(n.a))||(n.b&&hasTrig(n.b));
+const hasX=n=>n.o==='x'||(n.o==='pw'&&(n.P.some(q=>hasX(q.e)||q.c.some(c=>hasX(c.a)||hasX(c.b)))||(n.el&&hasX(n.el))))||(n.a&&hasX(n.a))||(n.b&&hasX(n.b));
+const hasTrig=n=>(n.o==='f'&&['sin','cos','tan','csc','sec','cot'].includes(n.f))||(n.o==='pw'&&(n.P.some(q=>hasTrig(q.e))||(n.el&&hasTrig(n.el))))||(n.a&&hasTrig(n.a))||(n.b&&hasTrig(n.b));
+const hasPW=n=>!!n&&(n.o==='pw'||(n.a&&hasPW(n.a))||(n.b&&hasPW(n.b)));
+function pwBrk(n,out){out=out||[];if(!n)return out;if(n.o==='pw'){for(const q of n.P){for(const c of q.c)for(const s of [c.a,c.b])if(!hasX(s)){const v=compile(s,1)(0);if(isFinite(v))out.push(v)}pwBrk(q.e,out)}pwBrk(n.el,out)}else{pwBrk(n.a,out);pwBrk(n.b,out)}return out}
 const NR={nr:1};
 function toRat(n){switch(n.o){
   case 'n':return {n:[n.v],d:[1]};case 'x':return {n:[0,1],d:[1]};
@@ -823,7 +838,7 @@ function invTrig(P){const {fn,a,k,d,c}=P;if(!['sin','cos','tan'].includes(fn))re
     '<br><small>Uses f on the restricted domain x ∈ '+(fn==='tan'?'(':'[')+fx(Math.min(lo,hi))+', '+fx(Math.max(lo,hi))+(fn==='tan'?')':']')+', where it is one-to-one.</small>'}
 function invTrigRange(P){const {fn,k,d}=P;if(!['sin','cos','tan'].includes(fn))return null;const U=S.unit==='deg'?180:Math.PI,rng={sin:[-U/2,U/2],cos:[0,U],tan:[-U/2,U/2]}[fn],lo=rng[0]/k+d,hi=rng[1]/k+d;return 'y ∈ '+(fn==='tan'?'(':'[')+VX(null,Math.min(lo,hi))+', '+VX(null,Math.max(lo,hi))+(fn==='tan'?')':']')+' (the restricted domain of f)'}
 /* ---------- symbolic inverse: solve y = f(x) for x when x appears once ---------- */
-const xCount=n=>n.o==='x'?1:(n.a?xCount(n.a):0)+(n.b?xCount(n.b):0);
+const xCount=n=>n.o==='x'?1:n.o==='pw'?2:(n.a?xCount(n.a):0)+(n.b?xCount(n.b):0);
 const N_=v=>({o:'n',v}),isN=n=>n.o==='n';
 const aAdd=(a,b)=>isN(a)&&isN(b)?N_(a.v+b.v):isN(b)&&b.v===0?a:{o:'+',a,b};
 const aSub=(a,b)=>isN(a)&&isN(b)?N_(a.v-b.v):isN(b)&&b.v===0?a:{o:'-',a,b};
@@ -867,7 +882,9 @@ function invertAST(node,nm){const c=xCount(node);if(c===0)throw Error(nm+'(x) is
 function mML(n){const P={'+':1,'-':1,'*':2,'/':2,neg:3,'^':4};const pr=m=>m.o==='n'&&m.v<0?2.5:(m.o==='/'?5:(P[m.o]||5));
   const par=t=>'<mo>(</mo>'+t+'<mo>)</mo>',w=(m,min)=>pr(m)<min?par(mML(m)):mML(m);
   const num=v=>Math.abs(v-Math.PI)<1e-12?'<mi>π</mi>':Math.abs(v-Math.E)<1e-12?'<mi>e</mi>':(v<0?'<mo>−</mo>'+mNum(-v):mNum(v));
+  const RL={'<':'&lt;','>':'&gt;','≤':'≤','≥':'≥'};
   switch(n.o){case 'n':return num(n.v);case 'x':return '<mi>x</mi>';
+    case 'pw':return '<mrow><mo stretchy="true">{</mo><mtable columnalign="left left">'+n.P.map(q=>'<mtr><mtd>'+mML(q.e)+'</mtd><mtd><mtext>,&#160;&#160;</mtext>'+mML(q.c[0].a)+q.c.map(c=>'<mo>'+RL[c.r]+'</mo>'+mML(c.b)).join('')+'</mtd></mtr>').join('')+(n.el?'<mtr><mtd>'+mML(n.el)+'</mtd><mtd><mtext>,&#160;&#160;otherwise</mtext></mtd></mtr>':'')+'</mtable></mrow>';
     case '+':return isN(n.b)&&n.b.v<0?mML(n.a)+'<mo>−</mo>'+num(-n.b.v):(n.b.o==='neg'?mML(n.a)+'<mo>−</mo>'+w(n.b.a,2):mML(n.a)+'<mo>+</mo>'+mML(n.b));
     case '-':return mML(n.a)+'<mo>−</mo>'+w(n.b,2);
     case '*':{const imp=isN(n.a)&&!isN(n.b);if(imp&&n.a.v===-1)return '<mo>−</mo>'+w(n.b,2);const sn=m=>m.o==='n'||((m.o==='^'||m.o==='*')&&sn(m.a));
@@ -886,6 +903,7 @@ function pStr(n){const P={'+':1,'-':1,'*':2,'/':2,neg:3,'^':4};const pr=m=>P[m.o
   const num=v=>Math.abs(v-Math.PI)<1e-12?'π':Math.abs(v-Math.E)<1e-12?'e':fmtNum(v);
   const w=(m,min)=>{const t=pStr(m);return pr(m)<min||(m.o==='n'&&/[\/−]/.test(t)&&min>1)?'('+t+')':t};
   switch(n.o){case 'n':return num(n.v);case 'x':return 'x';
+    case 'pw':return '{'+n.P.map(q=>pStr(q.c[0].a)+q.c.map(c=>' '+c.r+' '+pStr(c.b)).join('')+': '+pStr(q.e)).join(', ')+(n.el?', '+pStr(n.el):'')+'}';
     case '+':return isN(n.b)&&n.b.v<0?pStr(n.a)+' − '+num(-n.b.v):pStr(n.a)+' + '+pStr(n.b);
     case '-':return pStr(n.a)+' − '+w(n.b,2);
     case '*':{const A=w(n.a,2),Bs=w(n.b,2);return isN(n.a)&&!isN(n.b)?(A==='−1'||A===MI+'1'?MI:A)+Bs:A+'·'+Bs}
@@ -1037,7 +1055,17 @@ function numericAnalysis(node,src,r,win){const deg=S.unit==='deg',trig=hasTrig(n
     let pi=-1;for(let i=1;i<N;i++){const b=sc[i];if(!fin(b)){pi=-1;continue}if(Math.abs(b)<tol(i))continue;const a=pi>=0?sc[pi]:NaN,i0=pi;pi=i;if(!fin(a)||a*b>0)continue;if(Math.abs(ys[i])>1e5)continue;
       let lo=xs[i0],hi=xs[i],gl=g(lo);if(!fin(gl))continue;for(let j=0;j<60;j++){const m=(lo+hi)/2,gm=g(m);if(!fin(gm))break;if(gl*gm<=0)hi=m;else{lo=m;gl=gm}}
       const x=(lo+hi)/2,y=F(x);if(fin(y)&&!VA.some(v=>Math.abs(v-x)<1e-3*(1+Math.abs(v)))&&!holes.some(h=>Math.abs(h.x-x)<1e-4)){if(!E.some(e=>e.dne&&Math.abs(e.x-x)<(x1-x0)/300)){let xs=x;const g5=frac(Math.round(x*1e5)/1e5,64);if(g5&&Math.abs(g5[0]/g5[1]-x)<2e-5*(1+Math.abs(x)))xs=g5[0]/g5[1];else xs=nice(x);if(trig&&!deg){const q=frac(x/Math.PI,24);if(q&&Math.abs(q[0]/q[1]*Math.PI-x)<2e-5)xs=q[0]/q[1]*Math.PI}const ys=F(xs);IP.push({x:xs,y:fin(ys)?nice(ys):nice(y),kind:'infl'})}}}}
-  const has=[];const hl=s=>{const a=f(s*1e6),b=f(s*1e7);if(fin(a)&&fin(b)&&Math.abs(a-b)<1e-4*(1+Math.abs(b))){const g=frac(Math.round(b*1e5)/1e5,64);return g?g[0]/g[1]:b}return null};
+  /* piecewise: clean up what the sampling finds at the break points */
+  const PB=hasPW(node)?[...new Set(pwBrk(node))].filter(b=>b>=x0-1e-9&&b<=x1+1e-9).sort((a,b)=>a-b):[],pbT=(x1-x0)/N*3,atB=x=>PB.find(b=>Math.abs(b-x)<=pbT),nearY=(a,b)=>Math.abs(a-b)<=1e-7*(1+Math.abs(a));
+  const PBI=PB.map(b=>{const L=pwLim(F,b,-1),R=pwLim(F,b,1),V=F(b);return {b,L,R,V,cont:fin(L)&&fin(R)&&fin(V)&&nearY(L,R)&&nearY(L,V)}});
+  if(PB.length){for(let i=E.length-1;i>=0;i--){const e=E[i],b=atB(e.x);if(b===undefined)continue;const q=PBI.find(o=>o.b===b);
+      if(!fin(q.V)){E.splice(i,1);continue}const lo=[q.L,q.R].filter(fin);if(!(e.kind==='max'?lo.every(v=>q.V>=v-1e-9):lo.every(v=>q.V<=v+1e-9))){E.splice(i,1);continue}
+      e.x=b;e.y=nice(q.V);if(!q.cont){e.ct=null;e.dne=true}}
+    for(let i=IP.length-1;i>=0;i--)if(atB(IP[i].x)!==undefined)IP.splice(i,1);
+    for(let i=Z.length-1;i>=0;i--){const b=atB(Z[i]);if(b===undefined)continue;const q=PBI.find(o=>o.b===b);if(fin(q.V)&&Math.abs(q.V)<1e-9)Z[i]=b;else Z.splice(i,1)}
+    for(const q of PBI)if(q.cont){const h=1e-6*(1+Math.abs(q.b)),sl=(q.V-F(q.b-h))/h,sr=(F(q.b+h)-q.V)/h;if(fin(sl)&&fin(sr)&&Math.abs(sl-sr)>1e-4*(1+Math.abs(sl)))q.corner=true}}
+  const pwConst=s=>{const a=f(s*1e3),b=f(s*1e6),c=f(s*1e7);return fin(a)&&a===b&&b===c};
+  const has=[];const hl=s=>{if(PB.length&&pwConst(s))return null;const a=f(s*1e6),b=f(s*1e7);if(fin(a)&&fin(b)&&Math.abs(a-b)<1e-4*(1+Math.abs(b))){const g=frac(Math.round(b*1e5)/1e5,64);return g?g[0]/g[1]:b}return null};
   if(!r){const p=hl(1),q=hl(-1);if(p!==null)has.push(p);if(q!==null&&(p===null||Math.abs(p-q)>1e-6))has.push(q)}
   const pts=[...Z.map(x=>({x,y:0,kind:'zero'})),...E,...IP];const y0=F(0);if(fin(y0)&&0>=x0&&0<=x1)pts.push({x:0,y:nice(y0),kind:'yint'});
   if(r){[dom.a,dom.b].forEach(x=>{const y=F(x);if(fin(y))pts.push({x,y,kind:'end'})})}
@@ -1047,6 +1075,7 @@ function numericAnalysis(node,src,r,win){const deg=S.unit==='deg',trig=hasTrig(n
     ['Local maximum (in view)',L(E.filter(e=>e.kind==='max').map(e=>ptStr(e.x,e.y)+(e.ct?' ('+e.ct+')':''))).join(', ')],['Local minimum (in view)',L(E.filter(e=>e.kind==='min').map(e=>ptStr(e.x,e.y)+(e.ct?' ('+e.ct+')':''))).join(', ')],['Cusps and corners (in view)',L(E.filter(e=>e.ct).map(e=>e.ct[0].toUpperCase()+e.ct.slice(1)+' '+ptStr(e.x,e.y))).join(', ')],
     ['Points of inflection (in view)',L(IP.map(q=>'Infl. Pt. '+ptStr(q.x,q.y))).join(', ')],
     ['Vertical asymptotes (in view)',L(VA.map(x=>'x = '+fx(x,true))).join(', ')],['Horizontal asymptotes',L(has.map(y=>'y = '+fx(y,true))).join(', ')],['Holes (in view)',L(holes.map(h=>ptStr(h.x,h.y))).join(', ')]];
+  if(PBI.length){const v=y=>fin(y)?fx(nice(y),true):'undefined';rows.splice(2,0,['Break points (in view)',PBI.map(q=>'<b>x = '+fx(q.b,true)+'</b>: '+(q.cont?'continuous, f('+fx(q.b,true)+') = '+v(q.V)+(q.corner?' (a corner: the slopes on each side are different)':''):(fin(q.L)&&fin(q.R)&&nearY(q.L,q.R)?'not continuous (hole)':(fin(q.L)&&fin(q.R)?'not continuous (jump)':'not continuous'))+'<br>&nbsp;&nbsp;left side → '+v(q.L)+', right side → '+v(q.R)+', f('+fx(q.b,true)+') = '+v(q.V))).join('<br>')])}
   let fit=null;if(!win){const v=ys.filter(fin).sort((p,q)=>p-q);const lo=v.length?v[Math.floor(v.length*0.04)]:-5,hi=v.length?v[Math.floor(v.length*0.96)]:5;fit=fitFrom([x0,x1,...Z,...VA],[lo,hi,0,...E.map(e=>e.y)],4,4)}
   return {calc:S.calc&&win?calcNumeric(F,x0,x1,E.filter(e=>!e.dne),IP,VA,holes,E.filter(e=>e.dne).map(e=>({x:e.x,ct:e.ct}))):'',F,vas:VA,has,holes,pts,rows,dom,pi:trig&&!deg,degAxis:trig&&deg,jump:true,fit}}
 
@@ -1329,6 +1358,16 @@ const tickLab=(v,st,pi)=>{if(pi)return fmtPi(v)||dec(v);const d=Math.max(0,-Math
 function halo(t,x,y,col,al){ctx.textAlign=al||'left';ctx.lineWidth=4;ctx.strokeStyle='#fff';ctx.lineJoin='round';ctx.strokeText(t,x,y);ctx.fillStyle=col;ctx.fillText(t,x,y)}
 function arrow(p,q,col){const ang=Math.atan2(q.Y-p.Y,q.X-p.X),s=10;ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(q.X,q.Y);ctx.lineTo(q.X-s*Math.cos(ang-0.4),q.Y-s*Math.sin(ang-0.4));ctx.lineTo(q.X-s*Math.cos(ang+0.4),q.Y-s*Math.sin(ang+0.4));ctx.closePath();ctx.fill()}
 let CP=[];
+let PWB=[];const pwLim=(F,b,sd)=>{PWSIDE=sd;try{return F(b)}catch(e){return NaN}finally{PWSIDE=0}};
+/* filled or open endpoint dots where a piecewise function's pieces start and stop */
+function pwDots(F,brk,col,obs){if(!brk||!brk.length)return;const near=(a,b)=>Math.abs(a-b)<=1e-7*(1+Math.abs(a));
+  for(const b of brk){if(b<ix(0)-1e-9||b>ix(W)+1e-9)continue;const L=pwLim(F,b,-1),R=pwLim(F,b,1),V=F(b),pts=[];
+    if(isFinite(L)&&isFinite(R)&&near(L,R)){if(!isFinite(V)||!near(V,L)){pts.push([L,false]);if(isFinite(V))pts.push([V,true])}}
+    else{for(const S of [L,R])if(isFinite(S))pts.push([S,isFinite(V)&&near(V,S)]);if(isFinite(V)&&!(isFinite(L)&&near(V,L))&&!(isFinite(R)&&near(V,R)))pts.push([V,true])}
+    for(const [y,cl] of pts){const px=X(b),py=Y(y);if(py<-8||py>H+8)continue;ctx.setLineDash([]);ctx.beginPath();ctx.arc(px,py,5.5,0,7);
+      if(cl){ctx.fillStyle=col;ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.fill();ctx.stroke()}else{ctx.fillStyle='#fff';ctx.strokeStyle=col;ctx.lineWidth=2.6;ctx.fill();ctx.stroke()}
+      if(obs)obs.push([px-6,py-6,12,12]);const key='pw'+b.toFixed(7)+','+y.toFixed(7);HITS.push({t:'p',X:px,Y:py,key});
+      if(PIN.has(key)&&obs)dzLabel((cl?'endpoint (included) ':'open endpoint (not included) ')+PT(b,niceX(y,false)),px,py,col,obs)}}}
 function curve(F,opt){const {vas=[],dom={a:-Infinity,b:Infinity},col,lw,dash,arrows,jump,rec}=opt;
   const xs=[];const xa=ix(0),xb=ix(W);for(let i=0;i<=W;i+=1.5)xs.push(ix(i));if(dom.a>xa&&dom.a<xb)xs.push(dom.a);if(dom.b>xa&&dom.b<xb)xs.push(dom.b);xs.sort((p,q)=>p-q);
   const runs=[];let run=null,px=null,pf=false;
@@ -1338,7 +1377,13 @@ function curve(F,opt){const {vas=[],dom={a:-Infinity,b:Infinity},col,lw,dash,arr
   const edge=(g,b)=>{for(let j=0;j<70;j++){const m=(g+b)/2;if(m===g||m===b)break;if(isFinite(F(m)))g=m;else b=m}return g};
   const toward=(g,e)=>{const o=[];let d=e-g;for(let k=0;k<64;k++){d/=2;const t=e-d;if(t===e||t===g)break;const y=F(t);if(!isFinite(y))continue;const P=mk(t,y);o.push(P);if(P.Y<-2*H||P.Y>3*H)return o}
     const ye=F(e);if(isFinite(ye))o.push(mk(e,ye));return o};
-  for(const x of xs){const y=F(x);if(!isFinite(y)){if(run){if(px!==null&&pf)run.push(...toward(px,edge(px,x)));runs.push(run);run=null}px=x;pf=false;continue}
+  for(const x of xs){
+    if(PWB.length&&px!==null){let hit=false;for(const b of PWB){if(!(b>px&&b<=x))continue;const L=pwLim(F,b,-1),R=pwLim(F,b,1);
+        if(isFinite(L)&&isFinite(R)&&Math.abs(L-R)<=1e-9*(1+Math.abs(L)))continue;
+        if(run){if(isFinite(L))run.push(mk(b,L));runs.push(run);run=null}
+        if(isFinite(R)){run=[mk(b,R)];run.startEdge=false}px=b;pf=isFinite(R);if(b===x)hit=true}
+      if(hit)continue}
+    const y=F(x);if(!isFinite(y)){if(run){if(px!==null&&pf)run.push(...toward(px,edge(px,x)));runs.push(run);run=null}px=x;pf=false;continue}
     const P=mk(x,y);
     if(run&&px!==null&&(vas.some(v=>v>px&&v<=x)||(jump&&Math.abs(P.Y-run[run.length-1].Y)>H*2&&Math.sign(y)!==Math.sign(F(px))))){runs.push(run);run=null}
     if(!run){run=[];run.startEdge=(x===xs[0]&&x>dom.a+1e-9);if(px!==null&&!pf)run.push(...toward(x,edge(x,px)).reverse());run.push(P)}else run.push(P);px=x;pf=true}
@@ -1413,7 +1458,7 @@ function render(){if(S.tab==='desmos'&&!S.list||(S.list&&LMAIN<0&&!S.data)){rend
      ctx.strokeStyle=GR;ctx.lineWidth=2.4;ctx.lineJoin='round';for(const r of pts){ctx.beginPath();r.forEach((q,i)=>i?ctx.lineTo(q.X,q.Y):ctx.moveTo(q.X,q.Y));ctx.stroke()}}
     for(const q of AI.pts){if(!isFinite(q.y)||q.kind==='pt')continue;const px=X(q.y),py=Y(q.x);if(px<-5||px>W+5||py<-5||py>H+5)continue;ctx.fillStyle='#fff';ctx.strokeStyle=GR;ctx.lineWidth=2;ctx.beginPath();ctx.arc(px,py,4.2,0,7);ctx.fill();ctx.stroke();
       const key='ip'+q.x.toFixed(6)+','+q.y.toFixed(6);HITS.push({t:'p',X:px,Y:py,key});labels.push({t:ptL(q.y,q.x),k:'pt',x:px,y:py,col:GR,p:7,key})}}
-  CP=[];curve(A.F,{vas:A.vas,dom:A.dom,col:BLUE,lw:2.6,arrows:true,jump:A.jump,rec:true});
+  CP=[];curve(A.F,{vas:A.vas,dom:A.dom,col:BLUE,lw:2.6,arrows:true,jump:A.jump,rec:true});if(S.list&&LMAIN>=0&&DZ[LMAIN]&&DZ[LMAIN].pwb)pwDots(A.F,DZ[LMAIN].pwb,BLUE,obs);
   if(S.data){if(S.rLin&&RG.lin)curve(RG.lin.f,{col:'#7b3fbf',lw:2.4,arrows:true});if(S.rQuad&&RG.quad)curve(RG.quad.f,{col:'#0f8b8d',lw:2.4,arrows:true});if(S.rExp&&RG.exp)curve(RG.exp.f,{col:'#c2185b',lw:2.4,arrows:true});
     DP.forEach(([x,y],i)=>{const px=X(x),py=Y(y);if(px<-6||px>W+6||py<-6||py>H+6)return;ctx.fillStyle='#334155';ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(px,py,5,0,7);ctx.fill();ctx.stroke();
       const key='d'+i+':'+x+','+y;HITS.push({t:'p',X:px,Y:py,key});labels.push({t:'('+fmtNum(x,false).replace('≈ ','')+', '+fmtNum(y,false).replace('≈ ','')+')',k:'pt',x:px,y:py,col:'#334155',p:6,key})})}
@@ -1529,7 +1574,7 @@ function dzDom(t,defs,Rr){const parts=[],ops=[];let cur='';for(const c of t){if(
   if(xi<parts.length-1){const op=ops[xi],v=dzNum(parts[xi+1],defs,Rr);if(op==='<'||op==='≤')hi=v;else lo=v}
   if(!(lo<hi))throw Error('The restriction has no x-values');return {lo,hi}}
 function dzParse(raw,defs){const Rr=S.unit==='deg'?Math.PI/180:1;let s=dzTh(raw).replace(/<=/g,'≤').replace(/>=/g,'≥').replace(/[−–]/g,'-').trim();if(!s)return {t:'empty'};
-  let dom=null;const rm=s.match(/\{([^{}]*)\}\s*$/);if(rm&&/[<>≤≥]/.test(rm[1])){dom=dzDom(rm[1],defs,Rr);s=s.slice(0,rm.index).trim()}
+  let dom=null;const rm=s.match(/\{([^{}]*)\}\s*$/);if(rm&&/[<>≤≥]/.test(rm[1])&&!rm[1].includes(':')){dom=dzDom(rm[1],defs,Rr);s=s.slice(0,rm.index).trim()}
   if(s[0]==='('&&dzTop(s,DZREL)<0&&dzTop(s.slice(1,dzClose(s,0)),',')>=0){const pts=[];let i=0;
     while(i<s.length){while(i<s.length&&/[\s,]/.test(s[i]))i++;if(i>=s.length)break;if(s[i]!=='(')throw Error('Write points like (2, 3)');const j=dzClose(s,i);if(j<0)throw Error('Missing a closing bracket');
       const inner=s.slice(i+1,j),c=dzTop(inner,',');if(c<0)throw Error('A point needs two coordinates, like (2, 3)');pts.push({x:dzNum(inner.slice(0,c),defs,Rr),y:dzNum(inner.slice(c+1),defs,Rr)});i=j+1}
@@ -1550,7 +1595,7 @@ function dzParse(raw,defs){const Rr=S.unit==='deg'?Math.PI/180:1;let s=dzTh(raw)
   const ls=dzExpand(L,defs),rs=dzExpand(Rt,defs),lN=parse(ls),rN=parse(rs);
   return {t:'eqn',node:lN,F:msk(compile(lN,Rr)),gF:msk(compile(rN,Rr)),rel,dom,trig:hasTrig(lN)||hasTrig(rN),lsrc:ls,rsrc:rs,src:ls}}
 function dzParams(defs){const found=new Set();
-  for(const r of S.dz){let t=dzTh(r.s||'');t=t.replace(/\{[^{}]*\}/g,m=>m.replace(/[a-wz]/gi,c=>c==='x'?c:' '));
+  for(const r of S.dz){let t=dzTh(r.s||'');t=t.replace(/\{[^{}]*\}/g,m=>m.includes(':')?m:m.replace(/[a-wz]/gi,c=>c==='x'?c:' '));
     t=t.replace(/^\s*([a-df-wz])\s*\(\s*x\s*\)\s*=/i,'').replace(/sqrt|cbrt|root|sin|cos|tan|csc|sec|cot|log|ln|abs|pi/gi,' ');
     for(const k of Object.keys(defs))t=t.replace(new RegExp('(^|[^a-z])'+k+'\\s*\\(','gi'),'$1 (');
     for(const c of t.toLowerCase())if(/[a-df-wz]/.test(c)&&c!=='x'&&c!=='y'&&!defs[c])found.add(c)}
@@ -1564,9 +1609,10 @@ function slRows(ps){const el=$('slList');if(!el)return;
     '<div class="slm">min <input class="in slmin" type="number" step="any" value="'+o.min+'" aria-label="Minimum of '+p+'"> max <input class="in slmax" type="number" step="any" value="'+o.max+'" aria-label="Maximum of '+p+'"></div></div>'}).join('')}
 let SLRAF=0;const slGo=()=>{if(SLRAF)return;SLRAF=requestAnimationFrame(()=>{SLRAF=0;if(S.list)compute(false);else{dzBuild();req()}save()})};
 function dzBuild(){const defs={};
-  S.dz.forEach(r=>{const m=dzTh(r.s).match(/^\s*([a-df-wz])\s*\(\s*x\s*\)\s*=(.*)$/i);if(m)defs[m[1].toLowerCase()]=m[2].replace(/\{[^{}]*\}\s*$/,'').trim()});
+  S.dz.forEach(r=>{const m=dzTh(r.s).match(/^\s*([a-df-wz])\s*\(\s*x\s*\)\s*=(.*)$/i);if(m)defs[m[1].toLowerCase()]=m[2].replace(/\{([^{}]*)\}\s*$/,(z,c)=>c.includes(':')?z:'').trim()});
   slSync(defs);
-  DZ=S.dz.map((r,i)=>{const vr=/θ|theta/i.test(r.s)?'θ':'x';try{return {...dzParse(r.s,defs),ok:true,i,vr}}catch(e){return {ok:false,err:e.message||'Check this expression',i,vr}}})}
+  DZ=S.dz.map((r,i)=>{const vr=/θ|theta/i.test(r.s)?'θ':'x';try{const d=dzParse(r.s,defs);if(d.node&&hasPW(d.node))d.pwb=[...new Set(pwBrk(d.node).map(v=>+v.toPrecision(14)))].sort((a,b)=>a-b);return {...d,ok:true,i,vr}}catch(e){return {ok:false,err:e.message||'Check this expression',i,vr}}});
+  PWB=[...new Set(DZ.flatMap(d=>d.ok&&d.pwb?d.pwb:[]))].sort((a,b)=>a-b)}
 const dzVis=i=>DZ[i]&&DZ[i].ok&&S.dz[i]&&S.dz[i].on;
 const dzPi=()=>{const v=DZ.filter((d,i)=>dzVis(i)&&d.t!=='empty');return S.unit==='rad'&&v.length>0&&v.every(d=>d.t==='fn'&&d.trig)};
 const dzDec=v=>{let t=String(Math.round(v*1000)/1000);if(t==='-0')t='0';return negs(t)};
@@ -1639,7 +1685,7 @@ function dzErrs(){document.querySelectorAll('#dzList .dzr').forEach(r=>{const d=
     let h='';const ox=XV;XV=d&&d.vr||'x';try{h=d&&d.ok?dzPretty(d,S.dz[+r.dataset.i].s):'';vv.innerHTML=h?XVr(mathHTML(h)):''}catch(e){vv.innerHTML=''}XV=ox})}
 const dzRaw=t=>esc(t.replace(/<=/g,'≤').replace(/>=/g,'≥')).replace(/\^\(?(-?[\dx]+)\)?/g,(m,q)=>'<sup>'+q.replace(/-/g,'−')+'</sup>').replace(/\*/g,'·').replace(/sqrt/g,'√').replace(/-/g,'−').replace(/π|pi/g,'π');
 const dzM=t=>{try{return MM(parse(t))}catch(e){return dzRaw(t)}};
-function dzPretty(d,raw){const body=raw.replace(/\{[^{}]*\}\s*$/,'').trim(),rm=raw.match(/\{([^{}]*)\}\s*$/),rs=rm?', <span style="color:var(--mut)">'+dzRaw(rm[1].trim())+'</span>':'';
+function dzPretty(d,raw){const rm0=raw.match(/\{([^{}]*)\}\s*$/),rm=rm0&&!rm0[1].includes(':')?rm0:null,body=rm?raw.slice(0,rm.index).trim():raw.trim(),rs=rm?', <span style="color:var(--mut)">'+dzRaw(rm[1].trim())+'</span>':'';
   const named=t=>/(^|[^a-z])[a-df-wz]\s*\(/i.test(t.replace(/sqrt|sin|cos|tan|csc|sec|cot|log|ln|abs|cbrt/gi,''));
   if(d.t==='val'){const t=!isFinite(d.v)?'undefined':S.lblDec?dec(d.v):VX(null,d.v);return (named(body)?dzRaw(body):dzM(d.src))+(/^≈/.test(t)?' '+t:' = '+t)}
   if(d.t==='fn'){const lhs=d.name?d.name+'(x)':'y',ex=named(d.src)?dzRaw(d.src)+' = ':'';return lhs+' '+d.rel+' '+ex+MM(d.node)+rs}
@@ -1761,7 +1807,7 @@ function lmDrawExtras(obs){XLAB=[];
     if(d.t==='vl'&&d.rel!=='='){const q=Math.max(0,Math.min(W,X(d.v)));if(d.rel==='>'||d.rel==='≥')ctx.fillRect(q,0,W-q,H);else ctx.fillRect(0,0,q,H)}
     ctx.restore()});
   CP=[];DZ.forEach((d,i)=>{if(!dzVis(i)||i===LMAIN)return;const c=S.dz[i].c,dash=d.rel==='<'||d.rel==='>'?[9,7]:null;
-    if(d.t==='fn')curve(d.F,{col:c,lw:2.6,dash,jump:true,arrows:!d.dom,dom:d.dom?{a:d.dom.lo,b:d.dom.hi}:undefined});
+    if(d.t==='fn'){curve(d.F,{col:c,lw:2.6,dash,jump:true,arrows:!d.dom,dom:d.dom?{a:d.dom.lo,b:d.dom.hi}:undefined});if(d.pwb)pwDots(d.F,d.pwb,c,obs)}
     if(d.t==='eqn'){curve(d.F,{col:c,lw:2.6,jump:true,arrows:!d.dom});ctx.save();ctx.globalAlpha=0.55;curve(d.gF,{col:c,lw:2.2,dash:[6,5],jump:true});ctx.restore()}
     if(d.t==='vl'){const p=X(d.v);if(p>=-2&&p<=W+2){ctx.strokeStyle=c;ctx.lineWidth=2.6;ctx.setLineDash(dash||[]);ctx.beginPath();ctx.moveTo(p,2);ctx.lineTo(p,H-2);ctx.stroke();ctx.setLineDash([]);if(d.rel==='='){arrow({X:p,Y:12},{X:p,Y:1},c);arrow({X:p,Y:H-12},{X:p,Y:H-1},c)}}}
     if(d.t==='pts')for(const q of d.pts){const px=X(q.x),py=Y(q.y);if(px<-6||px>W+6||py<-6||py>H+6)continue;
@@ -1773,6 +1819,7 @@ const LMEX=[['Polynomial / Rational',[['Quartic in factored form','y = (x + 2)^2
   ['Logarithmic',[['y = log x','y = log(x)'],['Base 2, shifted','y = log_2(x + 3) - 1'],['Reflected and stretched','y = -2log_3(x - 1) + 4'],['Horizontal compression','y = log(2x)']]],
   ['Trig',[['y = sin x','y = sin(x)'],['Transformed sine','y = 2sin(3(x - π/4)) + 1'],['Reflected cosine','y = -3cos(2x) + 1'],['Tangent','y = tan(x/2)'],['Secant','y = sec(x)'],['Cosecant','y = csc(x - π/2)']]],
   ['Combined',[['Product: x² sin x','y = x^2 sin(x)'],['Sum: sin x + cos 2x','y = sin(x) + cos(2x)'],['Damped wave','y = 2^(-x) sin(4x)'],['Difference: 2^x − x²','y = 2^x - x^2'],['Composition: log(x² − 4)','y = log(x^2 - 4)'],['Quotient with a hole: sin x / x','y = sin(x)/x'],['Absolute value','y = |x^2 - 4|'],['Sum: x + 1/x','y = x + 1/x']]],
+  ['Piecewise',[['Two pieces with a jump','f(x) = {x < 1: x^2, x ≥ 1: 3 - x}'],['Continuous, with a corner','f(x) = {x ≤ 2: x + 1, x > 2: (x - 2)^2 + 3}'],['Three pieces','f(x) = {x < -1: -2, -1 ≤ x < 2: x^2 - 1, x ≥ 2: 5 - x}'],['Step function','f(x) = {x < 0: -1, 0 ≤ x < 2: 1, 3}'],['Absolute value as pieces','f(x) = {x < 0: -x, x ≥ 0: x}']]],
   ['Equations and inequalities',[['x³ − 4x ≥ 0','x^3 - 4x ≥ 0'],['(x + 1)/(x − 2) < 3','(x + 1)/(x - 2) < 3'],['log x < 3x − 2','log(x) < 3x - 2'],['2^x ≥ x + 2','2^x ≥ x + 2'],['sin x = 1/2','sin(x) = 1/2'],['sin x = x','sin(x) = x']]],
   ['Several at once',[['Line and parabola: intersections','SET:y = x^2 - 4|y = 2x + 1'],['Composition with f and g','SET:f(x) = x^2 - 3|g(x) = 2x + 1|y = f(g(x))'],['Transformations of a parabola','SET:y = x^2|y = (x - 3)^2 + 1|y = -2(x + 1)^2 + 4'],['Region between curves','SET:y ≥ x^2 - 4|y ≤ 2x + 1']]]];
 $('lm_ex').innerHTML='<option value="">Examples…</option>'+LMEX.map(([g,l])=>'<optgroup label="'+esc(g)+'">'+l.map(([t,v])=>'<option value="'+esc(v)+'">'+esc(t)+'</option>').join('')+'</optgroup>').join('');
