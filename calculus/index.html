@@ -130,11 +130,43 @@ footer{width:min(1120px,100% - 32px);margin:30px auto 24px;padding-top:12px;bord
  body{background:#fff}.tabs,#dPanel .form,#lPanel .form,.no-print,footer,.crumb{display:none!important}
  .card{box-shadow:none;break-inside:avoid}details.ord{display:block}details.ord>*{display:block}
 }
+
+/* Expert Mode */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.xpbtn{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:4px 14px;border:2px solid var(--ink);border-radius:999px;background:#fff;font-weight:700;font-size:15px;cursor:pointer}
+.xpbtn:hover{background:var(--hl)}
+.xpsw{width:32px;height:19px;border-radius:999px;background:#c9d3e0;position:relative;transition:background .18s}
+.xpsw::after{content:"";position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .18s}
+.xpbtn[aria-pressed=true] .xpsw{background:var(--blue)}.xpbtn[aria-pressed=true] .xpsw::after{transform:translateX(13px)}
+body.student .xp{display:none!important}
+.xprow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.phbtn{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:8px 16px;border:2px solid var(--ink);border-radius:4px;background:#fff;font-weight:700;cursor:pointer}
+.phbtn:hover{background:var(--hl)}
+.phbtn[disabled]{opacity:.6;cursor:wait}
+#cmwOut:not(:empty){margin-top:14px}
+.fb{padding:14px 16px;border:2px solid var(--ink);border-radius:6px;background:var(--soft)}
+.fb.ok{background:#e7f6ec;border-color:var(--green)}.fb.bad{background:#fff6e5;border-color:var(--orange)}
+.fb h3{margin:0 0 6px;font-size:18px;font-family:var(--display)}
+.fb .ln{overflow-x:auto;margin:6px 0 8px;font-size:1.1em}
+.fb .ai{font-size:13.5px;color:var(--mut);margin:10px 0 0}
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#pwov{position:fixed;inset:0;z-index:60;background:rgba(10,14,30,.55);display:grid;place-items:center;padding:16px}
+#pwov[hidden]{display:none!important}
+.pwbox{width:min(400px,100%);background:#fff;border:2px solid var(--ink);border-radius:8px;box-shadow:6px 6px 0 var(--ink);padding:20px 22px}
+.pwbox h2{margin-bottom:6px}.pwbox p{margin:0 0 12px;color:var(--mut);font-size:15px}
+.pwbox input{width:100%;min-height:46px;padding:8px 10px;border:2px solid var(--ink);border-radius:4px}
+.pwerr{color:var(--red)!important;font-weight:700;min-height:1.3em;margin:6px 0 10px!important}
+.pwrow{display:flex;justify-content:flex-end;gap:8px}
+.pwb{min-height:44px;padding:6px 18px;border:2px solid var(--ink);border-radius:4px;background:#fff;font-weight:700;cursor:pointer}
+.pwb.on{background:var(--ink);color:#fff}
+@media(max-width:560px){.xpbtn{font-size:14px}}
 </style>
 </head>
 <body>
+<script>try{if(localStorage.getItem('bosse-expert')!=='1')document.body.classList.add('student')}catch(e){document.body.classList.add('student')}</script>
 <header class="band">
-<a class="crumb" href="../">← Henderson Mathematics</a>
+<div class="topbar"><a class="crumb" href="../">← Henderson Mathematics</a>
+<button class="xpbtn no-print" id="xpBtn" type="button" aria-pressed="false" title="Expert Mode adds photo reading and Check My Work"><span class="xpsw" aria-hidden="true"></span><span>Expert Mode</span></button></div>
 <h1>Bossé Calculus Solver</h1>
 <p class="lede">Type any function. Get its derivative (first, second, third or higher) or evaluate a limit, worked out one step at a time with the rule used at each step.</p>
 </header>
@@ -153,6 +185,7 @@ footer{width:min(1120px,100% - 32px);margin:30px auto 24px;padding-top:12px;bord
 <div class="fx"><span>f(x) =</span><input id="dIn" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="e.g. x^2 sin(x)" value="x^2 sin(x)"></div>
 </div>
 <div class="keys no-print" data-for="dIn"></div>
+<div class="xp xprow no-print"><button class="phbtn" type="button" data-photo="d"><span aria-hidden="true">📷</span> Read the question from a photo</button><span class="tip" style="margin:0">Take a photo or choose a screenshot. On a computer you can also paste a picture.</span></div>
 <div class="preview" id="dPrev" aria-live="polite"></div>
 <div class="opts">
 <div><label class="lbl" for="dOrd">Which derivative?</label>
@@ -186,6 +219,7 @@ footer{width:min(1120px,100% - 32px);margin:30px auto 24px;padding-top:12px;bord
 <div class="fx"><span>f(x) =</span><input id="lIn" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="e.g. (x^2-4)/(x-2)" value="(x^2-4)/(x-2)"></div>
 </div>
 <div class="keys no-print" data-for="lIn"></div>
+<div class="xp xprow no-print"><button class="phbtn" type="button" data-photo="l"><span aria-hidden="true">📷</span> Read the question from a photo</button><span class="tip" style="margin:0">Take a photo or choose a screenshot. On a computer you can also paste a picture.</span></div>
 <div class="preview" id="lPrev" aria-live="polite"></div>
 <div class="opts">
 <div><label class="lbl" for="lAt">x approaches</label>
@@ -199,12 +233,22 @@ footer{width:min(1120px,100% - 32px);margin:30px auto 24px;padding-top:12px;bord
 </div>
 </section>
 
+<section class="card xp no-print" id="cmw" style="margin-top:22px">
+<h2>Check My Work</h2>
+<p class="lede" style="margin-bottom:12px">Solve the question above on paper, then take a photo of your work. You'll get a hint about your first mistake, not the answer.</p>
+<button class="phbtn" type="button" id="cmwGo"><span aria-hidden="true">📷</span> Photo of my work</button>
+<div id="cmwOut" aria-live="polite"></div>
+</section>
 <div id="out" aria-live="polite"></div>
 </main>
+<div id="pwov" hidden><form class="pwbox" id="pwForm" autocomplete="off"><h2>Turn on Expert Mode</h2><p>Enter the teacher password. This device will stay unlocked until Expert Mode is turned off.</p>
+<input id="pwIn" type="password" autocomplete="off" aria-label="Teacher password" placeholder="Password"><p class="pwerr" id="pwErr" role="alert"></p>
+<div class="pwrow"><button class="pwb" type="button" id="pwCancel">Cancel</button><button class="pwb on" type="submit">Unlock</button></div></form></div>
 <footer><span>Henderson Mathematics · Mr. Bossé</span><span>Trig functions use radians. Works offline once opened.</span></footer>
 
 <script src="katex/katex.min.js"></script>
 <script src="engine.js?v=6"></script>
+<script src="../ai/bosse-ai.js?v=1"></script>
 <script>
 (() => {
 const E = window.CalcEngine;
@@ -504,6 +548,93 @@ function solveL() {
   }
   makeGraph($('g'), [{ label: 'f(' + v + ')', f, color: COLORS[0], on: true }], opt);
 }
+
+/* ---------- Expert Mode (same passwords as the Bossé Grapher) ---------- */
+const XPH = ['9c8b45392f2a9d52927dd7f69a3b1aef0a4e745707065de81e9fa49265eed066'];
+/* teacher passwords: ['name', PBKDF2-SHA256 of the password, salt 'bosse-grapher-v2', 600000 rounds, hex] */
+const XPT = [['Ms. Orban', '25de78dace621be80c65cc49da23caab613bf5a52a84f42b81ede309020a775c']];
+const XPK = 'bosse-expert';
+let XP = false; try { XP = localStorage.getItem(XPK) === '1'; } catch (e) {}
+const AI = window.BosseAI;
+function xpApply() { document.body.classList.toggle('student', !XP); $('xpBtn').setAttribute('aria-pressed', XP ? 'true' : 'false'); if (!XP) $('cmwOut').innerHTML = ''; }
+async function xpHash(p) { const En = new TextEncoder(), k = await crypto.subtle.importKey('raw', En.encode(p), 'PBKDF2', false, ['deriveBits']); const d = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: En.encode('bosse-grapher-v2'), iterations: 600000 }, k, 256); return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join(''); }
+$('xpBtn').onclick = () => {
+  if (XP) { XP = false; try { localStorage.removeItem(XPK); } catch (e) {} if (AI) AI.rememberPassword(null); xpApply(); return; }
+  $('pwErr').textContent = ''; $('pwIn').value = ''; $('pwov').hidden = false; setTimeout(() => $('pwIn').focus(), 30);
+};
+$('pwCancel').onclick = () => { $('pwov').hidden = true; };
+$('pwov').addEventListener('click', e => { if (e.target.id === 'pwov') $('pwov').hidden = true; });
+$('pwForm').addEventListener('submit', async e => {
+  e.preventDefault(); const p = $('pwIn').value; $('pwErr').textContent = 'Checking…'; let h = '';
+  try { h = await xpHash(p); } catch (err) { $('pwErr').textContent = 'This browser cannot check passwords here.'; return; }
+  if (XPH.includes(h) || XPT.some(t => t[1] === h)) { XP = true; try { localStorage.setItem(XPK, '1'); } catch (e2) {} if (AI) AI.rememberPassword(p); $('pwov').hidden = true; xpApply(); }
+  else { $('pwErr').textContent = 'That password is not correct.'; $('pwIn').select(); }
+});
+xpApply();
+
+/* ---------- read the question from a photo ---------- */
+function useItem(it) {
+  const f = String(it.f || '').trim(); if (!f) return;
+  if (it.kind === 'limit') {
+    $('lIn').value = f; if (it.approaches) $('lAt').value = String(it.approaches);
+    setDir(it.side < 0 ? -1 : it.side > 0 ? 1 : 0); preview('l'); setTab('l', true);
+  } else { $('dIn').value = f; preview('d'); setTab('d', true); }
+  AI.toast('Read from your photo. Check that the preview matches the question.');
+}
+function busy(btn, on) { btn.disabled = on; if (on) { btn.dataset.html = btn.innerHTML; btn.innerHTML = '<span class="bai-busy"></span> Reading…'; } else if (btn.dataset.html) btn.innerHTML = btn.dataset.html; }
+async function readPhoto(btn, file) {
+  if (!AI || btn.disabled) return;
+  const d = await AI.photoTask('read', { target: 'calc' }, { file, onStart: () => busy(btn, true), onEnd: () => busy(btn, false) });
+  if (!d) return;
+  const items = (d.items || []).filter(it => it && it.f);
+  if (!items.length) { AI.toast(d.note || 'I couldn’t find a function in that picture. Try a closer photo.', 6000); return; }
+  if (items.length === 1) { useItem(items[0]); return; }
+  const lab = it => (it.kind === 'limit' ? 'Limit: ' + it.f + '  x → ' + (it.approaches === 'inf' ? '∞' : it.approaches === '-inf' ? '−∞' : it.approaches) : 'f(x) = ' + it.f);
+  $('out').innerHTML = `<div class="card"><h2>I found ${items.length} questions in the photo</h2><p class="msg">Choose the one you want.</p><div class="pick">${items.map((it, i) => `<button class="chip" type="button" data-pk="${i}">${esc(lab(it))}</button>`).join('')}</div></div>`;
+  $('out').querySelector('.pick').addEventListener('click', e => { const b = e.target.closest('[data-pk]'); if (b) useItem(items[+b.dataset.pk]); });
+}
+document.querySelectorAll('[data-photo]').forEach(b => b.onclick = () => readPhoto(b));
+document.addEventListener('paste', e => {
+  if (!XP || !e.clipboardData) return;
+  const f = [...e.clipboardData.files].find(x => x.type.startsWith('image/')); if (!f) return;
+  e.preventDefault(); readPhoto(document.querySelector(`[data-photo="${mode}"]`), f);
+});
+
+/* ---------- Check My Work ---------- */
+function currentProblem() {
+  if (mode === 'l') {
+    const f = $('lIn').value.trim(), a = $('lAt').value.trim();
+    if (!f || !a || !preview('l')) return null;
+    let answerTex = ''; try { answerTex = E.limit(f, a, dir).answerTex; } catch (e) {}
+    return { kind: 'limit', f, approaches: a, side: dir, answerTex };
+  }
+  const f = $('dIn').value.trim(), n = +$('dOrd').value, at = $('dAt').value.trim();
+  if (!f || !preview('d')) return null;
+  let answerTex = '';
+  try {
+    const r = E.derivative(f, n, { form }); answerTex = E.tex(r.exprs[n], { v: r.v });
+    if (at) { const pt = E.parsePoint(at); if (!pt.inf) answerTex += ', and at x = ' + at + ' it equals ' + E.evaluateAt(r.exprs[n], r.v, pt).exactTex; }
+  } catch (e) {}
+  return { kind: 'derivative', f, order: n, at, answerTex };
+}
+$('cmwGo').onclick = async () => {
+  const btn = $('cmwGo'), out = $('cmwOut');
+  if (!AI || btn.disabled) return;
+  const prob = currentProblem();
+  if (!prob) { out.innerHTML = '<p class="err">First type the question in the box above (the function' + (mode === 'l' ? ' and the value x approaches' : '') + '), so I know what you were solving.</p>'; return; }
+  const d = await AI.photoTask('check', { problem: prob }, { max: 2000,
+    onStart: () => { btn.disabled = true; out.innerHTML = '<p class="msg"><span class="bai-busy"></span> Checking your work…</p>'; },
+    onEnd: () => { btn.disabled = false; if (out.querySelector('.bai-busy')) out.innerHTML = ''; } });
+  if (!d) return;
+  const M = AI.mathHtml, ln = d.lineTex ? `<div class="ln">${K(d.lineTex)}</div>` : '';
+  let h;
+  if (d.status === 'correct') h = `<div class="fb ok"><h3>✅ Your work looks correct</h3>${d.hint ? '<p style="margin:0">' + M(d.hint) + '</p>' : ''}`;
+  else if (d.status === 'mistake') h = `<div class="fb bad"><h3>Take another look at line ${+d.line || '?'}</h3>${ln}<p style="margin:0">${M(d.hint)}</p>`;
+  else if (d.status === 'unfinished') h = `<div class="fb"><h3>So far, so good</h3><p style="margin:0">${M(d.hint)}</p>`;
+  else if (d.status === 'different_question') h = `<div class="fb bad"><h3>This looks like a different question</h3><p style="margin:0">Make sure the function in the box above matches the one in your work. ${M(d.hint)}</p>`;
+  else h = `<div class="fb"><h3>I couldn’t read your work clearly</h3><p style="margin:0">Try again with a closer photo in good light, with the whole solution in the picture.</p>`;
+  out.innerHTML = h + '<p class="ai">These hints come from AI and can be wrong. If a hint doesn’t make sense, ask Mr. Bossé.</p></div>';
+};
 
 /* ---------- start ---------- */
 const q = new URLSearchParams(location.search);

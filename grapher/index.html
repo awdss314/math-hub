@@ -194,7 +194,7 @@ body.lm .lmh,body.cm .lmh{display:none!important}
     <select class="in" id="lm_ex" aria-label="Examples"></select>
     <div id="dzList"></div>
     <div id="slList"></div>
-    <div class="row"><button class="btn" id="dzAdd" type="button">+ Add expression</button><button class="btn" id="dzClr" type="button">Clear all</button></div>
+    <div class="row"><button class="btn" id="dzAdd" type="button">+ Add expression</button><button class="btn xp" id="phBtn" type="button" title="Read functions from a photo or screenshot (you can also paste a picture)"><span aria-hidden="true">📷</span> From photo</button><button class="btn" id="dzClr" type="button">Clear all</button></div>
     <div class="kp" id="kp" aria-label="Math symbols">
       <button type="button" data-k="θ" title="theta">θ</button><button type="button" data-k="π" title="pi">π</button>
       <button type="button" data-k="sqrt(|)" title="Square root">√</button><button type="button" data-k="cbrt(|)" title="Cube root">∛</button><button type="button" data-k="root_|()" title="nth root: type the index, then the inside">ⁿ√</button>
@@ -1829,16 +1829,27 @@ function xpApply(first){document.body.classList.toggle('student',!XP);$('xpBtn')
   if(typeof syncNot==='function')syncNot();if(!first){syncUI();save();lastRows='';compute(false)}}
 // Slow on purpose: PBKDF2-SHA256, 600,000 rounds, so each guess takes a fraction of a second instead of nanoseconds.
 async function xpHash(p){const E=new TextEncoder(),k=await crypto.subtle.importKey('raw',E.encode(p),'PBKDF2',false,['deriveBits']);const d=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:E.encode('bosse-grapher-v2'),iterations:600000},k,256);return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('')}
-$('xpBtn').onclick=()=>{if(XP){XP=false;try{localStorage.removeItem(XPK)}catch(e){}xpApply();return}$('pwErr').textContent='';$('pwIn').value='';$('pwov').hidden=false;setTimeout(()=>$('pwIn').focus(),30)};
+$('xpBtn').onclick=()=>{if(XP){XP=false;try{localStorage.removeItem(XPK)}catch(e){}if(window.BosseAI)BosseAI.rememberPassword(null);xpApply();return}$('pwErr').textContent='';$('pwIn').value='';$('pwov').hidden=false;setTimeout(()=>$('pwIn').focus(),30)};
 $('pwCancel').onclick=()=>{$('pwov').hidden=true};
 $('pwov').addEventListener('click',e=>{if(e.target.id==='pwov')$('pwov').hidden=true});
 $('pwForm').addEventListener('submit',async e=>{e.preventDefault();const p=$('pwIn').value;$('pwErr').textContent='Checking…';let h='';try{h=await xpHash(p)}catch(err){$('pwErr').textContent='This browser cannot check passwords here.';return}
-  if(XPH.includes(h)||XPT.some(t=>t[1]===h)){XP=true;try{localStorage.setItem(XPK,'1')}catch(e2){}$('pwov').hidden=true;xpApply()}else{$('pwErr').textContent='That password is not correct.';$('pwIn').select()}});
+  if(XPH.includes(h)||XPT.some(t=>t[1]===h)){XP=true;try{localStorage.setItem(XPK,'1')}catch(e2){}if(window.BosseAI)BosseAI.rememberPassword(p);$('pwov').hidden=true;xpApply()}else{$('pwErr').textContent='That password is not correct.';$('pwIn').select()}});
 xpApply(true);
+/* ---------- Expert Mode: read functions from a photo ---------- */
+async function phRead(file){const AI=window.BosseAI,b=$('phBtn');if(!AI||b.disabled)return;
+  const d=await AI.photoTask('read',{target:'grapher'},{file,onStart:()=>{b.disabled=true;b.dataset.h=b.innerHTML;b.innerHTML='<span class="bai-busy"></span> Reading…'},onEnd:()=>{b.disabled=false;if(b.dataset.h)b.innerHTML=b.dataset.h}});
+  if(!d)return;const ex=(d.expressions||[]).map(t=>String(t||'').trim()).filter(Boolean).slice(0,8);
+  if(!ex.length){AI.toast(d.note||'I couldn’t find a function in that picture. Try a closer photo.',6000);return}
+  let first=-1;ex.forEach(t=>{const L=S.dz.length;if(L&&!S.dz[L-1].s.trim()){S.dz[L-1].s=t;S.dz[L-1].on=true;if(first<0)first=L-1}else{S.dz.push({s:t,c:DZC[L%DZC.length],on:true});if(first<0)first=L}});
+  DSEL=first;DTP=null;DPAL=-1;dzBuild();dzRows();save();syncUnit();compute(true);
+  AI.toast((ex.length===1?'Added 1 expression':'Added '+ex.length+' expressions')+' from your photo. Check that they match.')}
+$('phBtn').onclick=()=>phRead();
+document.addEventListener('paste',e=>{if(!XP||!S.list||!e.clipboardData)return;const f=[...e.clipboardData.files].find(x=>x.type.startsWith('image/'));if(!f)return;e.preventDefault();phRead(f)});
 size();syncUI();compute(true);if(SHAREV){Object.assign(V,SHAREV);req()}
 try{document.fonts&&document.fonts.addEventListener('loadingdone',()=>req())}catch(e){}
 }
 </script>
+<script src="../ai/bosse-ai.js?v=1"></script>
 <script>if('serviceWorker' in navigator&&location.protocol.startsWith('http')){const had=!!navigator.serviceWorker.controller;let done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload()}});navigator.serviceWorker.register('sw.js').catch(()=>{})}</script>
 <style>
 body{visibility:visible}
