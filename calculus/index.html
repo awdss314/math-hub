@@ -149,7 +149,7 @@ body.pmode #cmw,body.pmode #out{display:none!important}
 .wname span{display:inline-block;width:190px;border-bottom:1px solid var(--ink)}
 .wlist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;column-gap:30px}
 .wlist li{display:flex;gap:8px;align-items:flex-start;break-inside:avoid}
-.wlist.sp-s li{min-height:70px}.wlist.sp-m li{min-height:150px}.wlist.sp-l li{min-height:240px}
+.wlist.sp-s li{min-height:70px}.wlist.sp-m li{min-height:150px}.wlist.sp-l li{min-height:240px}.wlist.sp-xl li{min-height:390px}.wlist.sp-xxl li{min-height:800px}
 .wlist .wn{font-weight:700;min-width:28px}
 .wlist .wq .katex{font-size:1.12em}
 .wkey .wlist li{min-height:0;padding:6px 0;border-bottom:1px dashed var(--grid2)}
@@ -303,7 +303,7 @@ body.student .xp{display:none!important}
 <div><span class="lbl">Topics</span><div class="seg tseg" id="wTopics" role="group" aria-label="Topics"></div></div>
 <div class="opts">
 <div><label class="lbl" for="wN">Number of questions</label><select id="wN"><option>6</option><option>8</option><option>10</option><option>12</option><option>15</option><option>16</option><option>20</option><option>24</option><option>30</option></select></div>
-<div><label class="lbl" for="wSpace">Space for work</label><select id="wSpace"><option value="s">Small</option><option value="m">Medium</option><option value="l">Large</option></select></div>
+<div><label class="lbl" for="wSpace">Space for work</label><select id="wSpace"><option value="s">Small</option><option value="m">Medium</option><option value="l">Large</option><option value="xl">Extra large</option><option value="xxl">Extra extra large</option></select></div>
 <div><label class="lbl" for="wKey">Answer key</label><select id="wKey"><option value="none">None</option><option value="ans">Answers only</option><option value="full">Full solutions, all steps</option><option value="blue">Solutions in blue on a copy of the worksheet</option></select></div>
 </div>
 <div class="xprow"><button class="go" type="button" id="wNew">New set of questions</button><button class="phbtn" type="button" id="wPrint">Print</button></div>
