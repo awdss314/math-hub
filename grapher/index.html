@@ -1927,6 +1927,7 @@ $('pwov').addEventListener('click',e=>{if(e.target.id==='pwov')$('pwov').hidden=
 $('pwForm').addEventListener('submit',async e=>{e.preventDefault();const p=$('pwIn').value;$('pwErr').textContent='Checking…';let h='';try{h=await xpHash(p)}catch(err){$('pwErr').textContent='This browser cannot check passwords here.';return}
   if(XPH.includes(h)||XPT.some(t=>t[1]===h)){XP=true;try{localStorage.setItem(XPK,'1')}catch(e2){}if(window.BosseAI)BosseAI.rememberPassword(p);$('pwov').hidden=true;xpApply()}else{$('pwErr').textContent='That password is not correct.';$('pwIn').select()}});
 xpApply(true);
+window.addEventListener('load',()=>{const AI=window.BosseAI;if(XP&&AI&&AI.ready&&AI.needsUnlock&&AI.needsUnlock()){XP=false;try{localStorage.removeItem(XPK)}catch(e){}xpApply();AI.toast('Turn Expert Mode on once more with your password. After that, photos won’t ask for it again.',7000)}});
 /* ---------- Expert Mode: read functions from a photo ---------- */
 async function phRead(file){const AI=window.BosseAI,b=$('phBtn');if(!AI||b.disabled)return;
   const d=await AI.photoTask('read',{target:'grapher'},{file,onStart:()=>{b.disabled=true;b.dataset.h=b.innerHTML;b.innerHTML='<span class="bai-busy"></span> Reading…'},onEnd:()=>{b.disabled=false;if(b.dataset.h)b.innerHTML=b.dataset.h}});
@@ -2322,7 +2323,7 @@ size();syncUI();compute(true);if(SHAREV){Object.assign(V,SHAREV);req()}
 try{document.fonts&&document.fonts.addEventListener('loadingdone',()=>req())}catch(e){}
 }
 </script>
-<script src="../ai/bosse-ai.js?v=2"></script>
+<script src="../ai/bosse-ai.js?v=3"></script>
 <script>if('serviceWorker' in navigator&&location.protocol.startsWith('http')){const had=!!navigator.serviceWorker.controller;let done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload()}});navigator.serviceWorker.register('sw.js').catch(()=>{})}</script>
 <style>
 body{visibility:visible}

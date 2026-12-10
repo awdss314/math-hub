@@ -248,7 +248,7 @@ body.student .xp{display:none!important}
 
 <script src="katex/katex.min.js"></script>
 <script src="engine.js?v=6"></script>
-<script src="../ai/bosse-ai.js?v=2"></script>
+<script src="../ai/bosse-ai.js?v=3"></script>
 <script>
 (() => {
 const E = window.CalcEngine;
@@ -570,6 +570,7 @@ $('pwForm').addEventListener('submit', async e => {
   if (XPH.includes(h) || XPT.some(t => t[1] === h)) { XP = true; try { localStorage.setItem(XPK, '1'); } catch (e2) {} if (AI) AI.rememberPassword(p); $('pwov').hidden = true; xpApply(); }
   else { $('pwErr').textContent = 'That password is not correct.'; $('pwIn').select(); }
 });
+if (XP && AI && AI.ready && AI.needsUnlock && AI.needsUnlock()) { XP = false; try { localStorage.removeItem(XPK); } catch (e) {} AI.toast('Turn Expert Mode on once more with your password. After that, photos won’t ask for it again.', 7000); }
 xpApply();
 
 /* ---------- read the question from a photo ---------- */

@@ -91,6 +91,7 @@
     offline: 'Photo reading needs the internet. Type the function instead.',
     notset: 'Photo reading isn’t switched on yet. Type the function instead.',
     limit: 'That’s a lot of photos for one hour. Wait a bit, or type the function instead.',
+    relay: 'The photo service didn’t accept this Expert Mode password. Turn Expert Mode off and on again with your password; if it still happens, the password needs to be added to the relay’s EXPERT_PASSWORDS list.',
     credit: 'Photo reading is paused (the class credit has run out). Type the function instead, and tell Mr. Bossé.',
     unclear: 'I couldn’t make sense of that picture. Try a clearer, closer photo.',
     busy: 'Photo reading didn’t work just now. Try again in a moment.',
@@ -108,7 +109,7 @@
       } catch (e) { throw new Error(navigator.onLine ? 'busy' : 'offline'); }
       let d = {};
       try { d = await r.json(); } catch (e) {}
-      if (r.status === 401) { ls.del(PWK); pw = null; if (++tries > 2) throw new Error('cancel'); continue; }
+      if (r.status === 401) { if (!tries && ls.get(PWK) === pw && ls.get('bosse-expert') === '1') throw new Error('relay'); ls.del(PWK); pw = null; if (++tries > 2) throw new Error('cancel'); continue; }
       if (!r.ok) throw new Error(MSG[d.error] ? d.error : (d.error || 'busy'));
       ls.set(PWK, pw);
       return d;
@@ -144,5 +145,8 @@
     }).join('');
   }
 
-  window.BosseAI = { ready: !!RELAY, photoTask, rememberPassword, toast, mathHtml, shrink, MSG };
+  // A device unlocked before photo reading existed knows it is in Expert Mode but has no password saved.
+  // Pages call this at start-up: it turns Expert Mode off once, so the next unlock saves the password and nothing asks again.
+  function needsUnlock() { return ls.get('bosse-expert') === '1' && !ls.get(PWK); }
+  window.BosseAI = { ready: !!RELAY, photoTask, rememberPassword, needsUnlock, toast, mathHtml, shrink, MSG };
 })();
