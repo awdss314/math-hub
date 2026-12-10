@@ -1,5 +1,5 @@
 /* Bossé AI: photo reading and Check My Work for the Math Hub tools (Expert Mode only).
-   Pictures go to Mr. Bossé's relay, which checks the Expert Mode password and passes them to Claude. */
+   Pictures go to Mr. Bossé's relay, which checks the Expert Mode password and passes them to the AI. */
 (function () {
   // The relay's address. Empty until the Cloudflare Worker is set up.
   const RELAY = 'https://bosse-relay.awbosse.workers.dev/';
