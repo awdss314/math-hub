@@ -131,6 +131,38 @@ footer{width:min(1120px,100% - 32px);margin:30px auto 24px;padding-top:12px;bord
  .card{box-shadow:none;break-inside:avoid}details.ord{display:block}details.ord>*{display:block}
 }
 
+/* Practice and Worksheet maker */
+.tseg button[aria-pressed=false]{background:#fff;color:var(--ink)}
+.pscore{display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:16px}
+.linkbtn{border:0;background:none;color:var(--blue);text-decoration:underline;cursor:pointer;font:inherit;font-size:14px;padding:0}
+.pask{margin:0 0 6px;font-weight:700;font-size:17px}
+.pq{padding:6px 14px;border:2px solid var(--ink);border-radius:6px;background:var(--soft);overflow-x:auto}
+.pq .katex{font-size:1.35em}
+#pFb .ln .katex-display{margin:4px 0;text-align:left}
+body.pmode #cmw,body.pmode #out{display:none!important}
+#wSheet{margin-top:22px}
+.wpage{background:#fff;border:2px solid var(--ink);border-radius:6px;padding:28px 34px;margin-bottom:22px}
+.wsh{display:flex;justify-content:space-between;gap:20px;border-bottom:2px solid var(--ink);padding-bottom:10px;margin-bottom:18px}
+.wsh h2{margin:0 0 4px;font-family:var(--display);font-size:22px}
+.wsh p{margin:0;color:var(--mut);font-size:15px}
+.wname{font-size:15px;line-height:2;white-space:nowrap}
+.wname span{display:inline-block;width:190px;border-bottom:1px solid var(--ink)}
+.wlist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;column-gap:30px}
+.wlist li{display:flex;gap:8px;align-items:flex-start;break-inside:avoid}
+.wlist.sp-s li{min-height:70px}.wlist.sp-m li{min-height:150px}.wlist.sp-l li{min-height:240px}
+.wlist .wn{font-weight:700;min-width:28px}
+.wlist .wq .katex{font-size:1.12em}
+.wkey .wlist li{min-height:0;padding:6px 0;border-bottom:1px dashed var(--grid2)}
+@media(max-width:700px){.wlist{grid-template-columns:1fr}}
+@media print{
+ body.wsprint>*:not(main),body.wsprint main>*:not(#wPanel),body.wsprint #wPanel>*:not(#wSheet){display:none!important}
+ body.wsprint #wPanel{display:block!important}
+ body.wsprint main{padding:0!important;margin:0!important;width:auto!important}
+ body.wsprint .wpage{border:0;padding:0;margin:0;border-radius:0}
+ body.wsprint .wkey{break-before:page}
+ body.wsprint .wlist{grid-template-columns:1fr 1fr}
+}
+
 /* Expert Mode */
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .xpbtn{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:4px 14px;border:2px solid var(--ink);border-radius:999px;background:#fff;font-weight:700;font-size:15px;cursor:pointer}
@@ -176,6 +208,8 @@ body.student .xp{display:none!important}
 <div class="tabs" role="tablist">
 <button class="tab" role="tab" id="tD" aria-selected="true" aria-controls="dPanel">Derivatives</button>
 <button class="tab" role="tab" id="tL" aria-selected="false" aria-controls="lPanel">Limits</button>
+<button class="tab" role="tab" id="tP" aria-selected="false" aria-controls="pPanel">Practice</button>
+<button class="tab xp" role="tab" id="tW" aria-selected="false" aria-controls="wPanel">Worksheet maker</button>
 </div>
 
 <!-- ============ DERIVATIVES ============ -->
@@ -232,6 +266,37 @@ body.student .xp{display:none!important}
 </div>
 <div class="ex no-print" id="lEx"><b>Try:</b></div>
 </div>
+</section>
+
+<!-- ============ PRACTICE ============ -->
+<section id="pPanel" role="tabpanel" aria-labelledby="tP" hidden>
+<div class="card form">
+<div><span class="lbl">Topics</span><div class="seg tseg" id="pTopics" role="group" aria-label="Topics"></div></div>
+<div class="pscore"><span id="pScore"></span><button class="linkbtn" type="button" id="pReset">Reset score</button></div>
+<div><p class="pask" id="pAsk"></p><div class="pq" id="pQ"></div></div>
+<div><div class="fx"><span id="pLab">f′(x) =</span><input id="pIn" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"></div></div>
+<div class="keys no-print" data-for="pIn"></div>
+<div class="preview" id="pPrev" aria-live="polite"></div>
+<div class="xprow"><button class="go" type="button" id="pGo">Check</button><button class="phbtn" type="button" id="pNew">New question</button><button class="phbtn" type="button" id="pAns" hidden>Show the answer</button><button class="phbtn" type="button" id="pSol" hidden>See the full solution</button></div>
+<div id="pFb" aria-live="polite"></div>
+<p class="tip">Any correct form of the answer counts. For limits, type a number, <b>inf</b> for ∞, <b>-inf</b> for −∞, or <b>dne</b> if the limit does not exist.</p>
+</div>
+</section>
+
+<!-- ============ WORKSHEET MAKER ============ -->
+<section id="wPanel" role="tabpanel" aria-labelledby="tW" hidden>
+<div class="card form no-print">
+<div><label class="lbl" for="wTitle">Title</label><input id="wTitle" class="sm" type="text" autocomplete="off"></div>
+<div><span class="lbl">Topics</span><div class="seg tseg" id="wTopics" role="group" aria-label="Topics"></div></div>
+<div class="opts">
+<div><label class="lbl" for="wN">Number of questions</label><select id="wN"><option>6</option><option>8</option><option>10</option><option>12</option><option>15</option><option>16</option><option>20</option><option>24</option><option>30</option></select></div>
+<div><label class="lbl" for="wSpace">Space for work</label><select id="wSpace"><option value="s">Small</option><option value="m">Medium</option><option value="l">Large</option></select></div>
+<div><label class="lbl" style="display:flex;align-items:center;gap:8px;min-height:46px"><input type="checkbox" id="wKey" style="width:22px;height:22px"> Answer key on the last page</label></div>
+</div>
+<div class="xprow"><button class="go" type="button" id="wNew">New set of questions</button><button class="phbtn" type="button" id="wPrint">Print</button></div>
+<p class="tip">Every press of New set makes different questions. Print, or choose Save as PDF in the print box.</p>
+</div>
+<div id="wSheet"></div>
 </section>
 
 <section class="card xp no-print" id="cmw" style="margin-top:22px">
@@ -661,6 +726,7 @@ if (q.get('mode') === 'l') {
 }
 })();
 </script>
+<script src="practice.js?v=1"></script>
 <script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 </body>
 </html>
