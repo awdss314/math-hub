@@ -153,6 +153,12 @@ body.pmode #cmw,body.pmode #out{display:none!important}
 .wlist .wn{font-weight:700;min-width:28px}
 .wlist .wq .katex{font-size:1.12em}
 .wkey .wlist li{min-height:0;padding:6px 0;border-bottom:1px dashed var(--grid2)}
+.wsol{border-bottom:1px dashed var(--grid2);padding:10px 0 14px}
+.wsol .srow{break-inside:avoid}.wsol h3{break-inside:avoid;break-after:avoid-page}
+.wsol h3{display:flex;gap:10px;align-items:baseline;margin:0 0 6px;font-size:16px}
+.wsol h3 .katex{font-size:1.05em}
+.wsol .steps{margin:4px 0}
+.wsol .wfin{margin-top:6px;font-weight:700}
 @media(max-width:700px){.wlist{grid-template-columns:1fr}}
 @media print{
  body.wsprint>*:not(main),body.wsprint main>*:not(#wPanel),body.wsprint #wPanel>*:not(#wSheet){display:none!important}
@@ -160,6 +166,7 @@ body.pmode #cmw,body.pmode #out{display:none!important}
  body.wsprint main{padding:0!important;margin:0!important;width:auto!important}
  body.wsprint .wpage{border:0;padding:0;margin:0;border-radius:0}
  body.wsprint .wkey{break-before:page}
+ body.wsprint .wsol .note{font-size:12px}
  body.wsprint .wlist{grid-template-columns:1fr 1fr}
 }
 
@@ -291,7 +298,7 @@ body.student .xp{display:none!important}
 <div class="opts">
 <div><label class="lbl" for="wN">Number of questions</label><select id="wN"><option>6</option><option>8</option><option>10</option><option>12</option><option>15</option><option>16</option><option>20</option><option>24</option><option>30</option></select></div>
 <div><label class="lbl" for="wSpace">Space for work</label><select id="wSpace"><option value="s">Small</option><option value="m">Medium</option><option value="l">Large</option></select></div>
-<div><label class="lbl" style="display:flex;align-items:center;gap:8px;min-height:46px"><input type="checkbox" id="wKey" style="width:22px;height:22px"> Answer key on the last page</label></div>
+<div><label class="lbl" for="wKey">Answer key</label><select id="wKey"><option value="none">None</option><option value="ans">Answers only</option><option value="full">Full solutions, all steps</option></select></div>
 </div>
 <div class="xprow"><button class="go" type="button" id="wNew">New set of questions</button><button class="phbtn" type="button" id="wPrint">Print</button></div>
 <p class="tip">Every press of New set makes different questions. Print, or choose Save as PDF in the print box.</p>
@@ -418,6 +425,7 @@ function stepsHtml(rows) {
   return h + '</div>';
 }
 
+window.CalcSteps = { stepsHtml };
 function formsHtml(lhs, expr, v) {
   let f;
   try { f = E.altForms(expr, v); } catch (e) { return ''; }
@@ -726,7 +734,7 @@ if (q.get('mode') === 'l') {
 }
 })();
 </script>
-<script src="practice.js?v=1"></script>
+<script src="practice.js?v=2"></script>
 <script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 </body>
 </html>

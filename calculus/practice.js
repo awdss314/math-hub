@@ -200,15 +200,15 @@ const _next = next; next = function () { $('pGo').textContent = 'Check'; _next()
 
 /* ---------- worksheet maker ---------- */
 const WK = 'bosse-worksheet';
-let W = { title: 'MCV4U Practice: Derivatives', topics: ['power', 'product', 'quotient', 'chain'], n: 12, space: 'm', key: true };
+let W = { title: 'MCV4U Practice: Derivatives', topics: ['power', 'product', 'quotient', 'chain'], n: 12, space: 'm', key: 'ans' };
 try { const o = JSON.parse(localStorage.getItem(WK) || 'null'); if (o && Array.isArray(o.topics)) W = Object.assign(W, o); } catch (e) {}
 const wkeep = () => { try { localStorage.setItem(WK, JSON.stringify(W)); } catch (e) {} };
-$('wTitle').value = W.title; $('wN').value = String(W.n); $('wSpace').value = W.space; $('wKey').checked = W.key;
+$('wTitle').value = W.title; $('wN').value = String(W.n); $('wSpace').value = W.space; if (W.key === true) W.key = 'ans'; if (W.key === false) W.key = 'none'; $('wKey').value = W.key;
 chips($('wTopics'), W.topics, () => { wkeep(); build(); });
 $('wTitle').addEventListener('input', () => { W.title = $('wTitle').value; wkeep(); const h = document.querySelector('#wSheet .wsh h2'); if (h) h.textContent = W.title || 'Practice'; });
 $('wN').onchange = () => { W.n = +$('wN').value; wkeep(); build(); };
 $('wSpace').onchange = () => { W.space = $('wSpace').value; wkeep(); render(); };
-$('wKey').onchange = () => { W.key = $('wKey').checked; wkeep(); render(); };
+$('wKey').onchange = () => { W.key = $('wKey').value; wkeep(); render(); };
 let WS = null;
 function build() {
   const qs = [], seen = new Set();
@@ -223,8 +223,18 @@ function render() {
   const inst = hasD && hasL ? 'Find the derivative of each function, or evaluate each limit. Show your work.' : hasL ? 'Evaluate each limit. Show your work.' : 'Find the derivative of each function. Show your work.';
   const q = (x, i) => `<li><span class="wn">${i + 1}.</span><div class="wq">${K('\\displaystyle ' + (x.kind === 'd' ? 'f(x) = ' + x.qTex : x.qTex))}</div></li>`;
   const a = (x, i) => `<li><span class="wn">${i + 1}.</span><div class="wq">${K('\\displaystyle ' + (x.kind === 'd' ? 'f\'(x) = ' : '') + x.ansTex)}</div></li>`;
+  const sol = (x, i) => {
+    let rows = [], fin = '';
+    try {
+      if (x.kind === 'd') { const r = E.derivative(x.f, 1, {}), o = r.orders[0]; rows = o.rows; fin = o.lhs + ' = ' + o.resultTex; }
+      else { rows = x.L.rows; }
+    } catch (e) {}
+    const st = window.CalcSteps && rows.length ? window.CalcSteps.stepsHtml(rows) : '';
+    return `<div class="wsol"><h3><span class="wn">${i + 1}.</span>${K('\\displaystyle ' + (x.kind === 'd' ? 'f(x) = ' + x.qTex : x.qTex))}</h3>${st}<div class="wfin">Answer: ${K('\\displaystyle ' + (x.kind === 'd' ? fin : x.qTex + ' = ' + x.ansTex))}</div></div>`;
+  };
   $('wSheet').innerHTML = `<div class="wpage"><div class="wsh"><div><h2>${esc(W.title || 'Practice')}</h2><p>${inst}</p></div><div class="wname">Name: <span></span><br>Date: <span></span></div></div><ol class="wlist sp-${W.space}">${WS.map(q).join('')}</ol></div>`
-    + (W.key ? `<div class="wpage wkey"><div class="wsh"><div><h2>${esc(W.title || 'Practice')}: Answer Key</h2><p>Answers in simplified form. Equivalent forms are also correct.</p></div></div><ol class="wlist sp-s">${WS.map(a).join('')}</ol></div>` : '');
+    + (W.key === 'ans' ? `<div class="wpage wkey"><div class="wsh"><div><h2>${esc(W.title || 'Practice')}: Answer Key</h2><p>Answers in simplified form. Equivalent forms are also correct.</p></div></div><ol class="wlist sp-s">${WS.map(a).join('')}</ol></div>` : '')
+    + (W.key === 'full' ? `<div class="wpage wkey"><div class="wsh"><div><h2>${esc(W.title || 'Practice')}: Full Solutions</h2><p>Every step, with the rule used. Equivalent forms of the answers are also correct.</p></div></div>${WS.map(sol).join('')}</div>` : '');
 }
 $('wNew').onclick = build;
 $('wPrint').onclick = () => { document.body.classList.add('wsprint'); setTimeout(() => { window.print(); setTimeout(() => document.body.classList.remove('wsprint'), 400); }, 50); };
