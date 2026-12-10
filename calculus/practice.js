@@ -232,10 +232,22 @@ function render() {
     const st = window.CalcSteps && rows.length ? window.CalcSteps.stepsHtml(rows) : '';
     return `<div class="wsol"><h3><span class="wn">${i + 1}.</span>${K('\\displaystyle ' + (x.kind === 'd' ? 'f(x) = ' + x.qTex : x.qTex))}</h3>${st}<div class="wfin">Answer: ${K('\\displaystyle ' + (x.kind === 'd' ? fin : x.qTex + ' = ' + x.ansTex))}</div></div>`;
   };
+  const blue = (x, i) => {
+    let rows = [];
+    try { rows = x.kind === 'd' ? E.derivative(x.f, 1, {}).orders[0].rows : x.L.rows; } catch (e) {}
+    const lines = rows.map(r => r.aside ? r.aside : (r.rhs === null || r.rhs === undefined) ? r.lhs : (r.lhs ? r.lhs + ' = ' : '= ') + r.rhs).filter(Boolean);
+    if (!lines.length) lines.push((x.kind === 'd' ? "f'(x) = " : '= ') + x.ansTex);
+    return `<li><span class="wn">${i + 1}.</span><div class="wq">${K('\\displaystyle ' + (x.kind === 'd' ? 'f(x) = ' + x.qTex : x.qTex))}<div class="bsteps">${lines.map(t => '<div>' + K('\\displaystyle ' + t) + '</div>').join('')}</div></div></li>`;
+  };
   $('wSheet').innerHTML = `<div class="wpage"><div class="wsh"><div><h2>${esc(W.title || 'Practice')}</h2><p>${inst}</p></div><div class="wname">Name: <span></span><br>Date: <span></span></div></div><ol class="wlist sp-${W.space}">${WS.map(q).join('')}</ol></div>`
     + (W.key === 'ans' ? `<div class="wpage wkey"><div class="wsh"><div><h2>${esc(W.title || 'Practice')}: Answer Key</h2><p>Answers in simplified form. Equivalent forms are also correct.</p></div></div><ol class="wlist sp-s">${WS.map(a).join('')}</ol></div>` : '')
+    + (W.key === 'blue' ? `<div class="wpage wkey wblue"><div class="wsh"><div><h2>${esc(W.title || 'Practice')}: Solutions</h2><p>${inst.replace(' Show your work.', '')}</p></div><div class="wname">Name: <span></span><br>Date: <span></span></div></div><ol class="wlist sp-${W.space}">${WS.map(blue).join('')}</ol></div>` : '')
     + (W.key === 'full' ? `<div class="wpage wkey"><div class="wsh"><div><h2>${esc(W.title || 'Practice')}: Full Solutions</h2><p>Every step, with the rule used. Equivalent forms of the answers are also correct.</p></div></div>${WS.map(sol).join('')}</div>` : '');
+  if (W.key === 'blue') requestAnimationFrame(fitBlue);
 }
+// Shrink a long line of working so it fits its column, on screen and on paper (a printed column is about 310 px wide).
+function fitBlue() { document.querySelectorAll('#wSheet .bsteps>div').forEach(d => { d.style.fontSize = ''; const k = Math.min(d.clientWidth, 300) / d.scrollWidth; if (k < 1) d.style.fontSize = Math.max(0.5, k * 0.97) + 'em'; }); }
+window.addEventListener('beforeprint', fitBlue); window.addEventListener('afterprint', () => requestAnimationFrame(fitBlue)); window.addEventListener('resize', () => { if (W.key === 'blue') fitBlue(); });
 $('wNew').onclick = build;
 $('wPrint').onclick = () => { document.body.classList.add('wsprint'); setTimeout(() => { window.print(); setTimeout(() => document.body.classList.remove('wsprint'), 400); }, 50); };
 window.addEventListener('afterprint', () => document.body.classList.remove('wsprint'));
