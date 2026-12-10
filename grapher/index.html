@@ -1478,7 +1478,7 @@ function render(){if(S.tab==='desmos'&&!S.list||(S.list&&LMAIN<0&&!S.data)){rend
     else if(vt){const TC='#e8590c',px=X(x0),py=Y(y0),fx2=v=>S.lblDec?dec(v):VX(null,v),xs=fx2(x0).replace(/^≈\s*/,''),ap=/^≈/.test(fx2(x0));
       ctx.save();ctx.strokeStyle=TC;ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(px,0);ctx.lineTo(px,H);ctx.stroke();ctx.restore();
       ctx.fillStyle=TC;ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(px,py,6,0,7);ctx.fill();ctx.stroke();obs.push([px-6,py-6,12,12]);
-      const eq='x '+(ap?'≈':'=')+' '+xs;dzLabel('tangent: '+eq+' (vertical)  ·  slope m is undefined',px,py,TC,obs);
+      const eq='x '+(ap?'≈':'=')+' '+xs;dzLabel('tangent: '+eq+' (vertical)\nslope m is undefined',px,py,TC,obs);
       TANROW=['Tangent line','at '+PT(x0,y0)+': <b>'+eq+'</b> (vertical tangent line)<br>slope (IROC) at x = '+fx2(x0)+': m is <b>undefined</b>']}
     else if(!isFinite(y0)||!isFinite(m))TANROW=['Tangent line','no tangent line at x = '+VX(null,x0)+' (the function is undefined or not smooth there)'];
     else{const mm=niceX(m,false),b=niceX(y0-mm*x0,false),TC='#e8590c',fx2=v=>S.lblDec?dec(v):VX(null,v);
@@ -1488,7 +1488,7 @@ function render(){if(S.tab==='desmos'&&!S.list||(S.list&&LMAIN<0&&!S.data)){rend
       const si=(mm===0?'':(mm===1?'':mm===-1?MI:M.s)+'x')+(b===0?(mm===0?'0':''):(mm===0?(b<0?MI:'')+Bb.s:(b<0?' − ':' + ')+Bb.s));
       let eq;if(S.lblDec||M.ap||(!Bb.ap))eq='y '+(M.ap||Bb.ap?'≈':'=')+' '+si;
       else eq='y'+(y0===0?'':(y0<0?' + ':' − ')+Y0.s)+' = '+(mm===1?'':mm===-1?MI:M.s)+(x0===0?'x':'(x'+(x0<0?' + ':' − ')+X0.s+')');
-      dzLabel('tangent: '+eq+'  ·  slope m '+(M.ap?'≈':'=')+' '+ms,px,py,TC,obs);
+      dzLabel('tangent: '+eq+'\nslope m '+(M.ap?'≈':'=')+' '+ms,px,py,TC,obs);
       TANROW=['Tangent line','at '+PT(x0,y0)+': <b>'+eq+'</b><br>slope (IROC) at x = '+fx2(x0)+': m '+(M.ap?'≈':'=')+' '+ms]}}
   {const tt=trText();if(tt){const px=X(TRC.x),py=Y(tt.y);if(px>=-8&&px<=W+8&&py>=-8&&py<=H+8){ctx.fillStyle=tt.hole?'#fff':BLUE;ctx.strokeStyle=tt.hole?BLUE:'#fff';ctx.lineWidth=tt.hole?3:2.5;ctx.beginPath();ctx.arc(px,py,7,0,7);ctx.fill();ctx.stroke();obs.push([px-7,py-7,14,14]);dzLabel(tt.t,px,py,BLUE,obs)}}}
   $('note').textContent=hidden?hidden+' label'+(hidden>1?'s':'')+' hidden to avoid overlap. Zoom in, or tap a dot to show its label.':'Tap a dot or asymptote to show its label · drag to pan · pinch to zoom';
@@ -1578,12 +1578,16 @@ function dzKey(i,win){const d=DZ[i];if(!d||d.t!=='fn'||!dzVis(i))return [];const
       if(x1>x0)for(const x of isxNumeric(d.F,e.F,x0,x1,dzPi())){const y=d.F(x);if(isFinite(y))out.push({x,y:niceX(y,false),kind:'isect'})}}
     if(e.t==='vl'){const y=d.F(e.v);if(isFinite(y))out.push({x:e.v,y:niceX(y,false),kind:'isect'})}});
   const seen=new Set();return out.filter(p=>{const k=p.kind+p.x.toFixed(6)+','+p.y.toFixed(6);if(seen.has(k))return false;seen.add(k);return true})}
-function dzLabel(t,px,py,col,obs){const IT=mParse(t),hasF=IT.some(o=>o.t==='f'),SZ=13,w=mW(IT,SZ,600)+8,h=17+(hasF?14:0);
+function dzLabel(t,px,py,col,obs){const ms=Z=>String(t).split('\n').map(u=>{const IT=mParse(u),hf=IT.some(o=>o.t==='f');return {IT,hf,w:mW(IT,Z,600),h:(17+(hf?14:0))*Z/13}});let SZ=13,LN=ms(SZ),w=Math.max(...LN.map(l=>l.w))+8;
+  if(w>W-6&&W>60){SZ=Math.max(7,SZ*(W-6)/w);LN=ms(SZ);w=Math.max(...LN.map(l=>l.w))+8}const h=LN.reduce((a,l)=>a+l.h,0);
   const C=[[10,-10-h],[-10-w,-10-h],[10,10],[-10-w,10],[-w/2,-14-h],[-w/2,14]].map(([dx,dy])=>[px+dx,py+dy,w,h]);
-  const ok=b=>b[0]>=2&&b[1]>=2&&b[0]+b[2]<=W-2&&b[1]+b[3]<=H-2,free=b=>!obs.some(o=>b[0]<o[0]+o[2]&&b[0]+b[2]>o[0]&&b[1]<o[1]+o[3]&&b[1]+b[3]>o[1]);
-  const b=C.find(q=>ok(q)&&free(q))||C.find(ok)||C[0];obs.push(b);
+  for(let k=1;k<=8;k++)for(const dy of [-10-h-k*(h+5),10+k*(h+5)])for(const dx of [10,-10-w,-w/2])C.push([px+dx,py+dy,w,h]);
+  {const cx=Math.max(2,Math.min(W-2-w,px-w/2));for(const dy of [-14-h,14,-14-2*h-5,19+h,-14-3*h-10,24+2*h])C.push([cx,py+dy,w,h])}
+  const cr=[0,H-44/PS,(S.lblDec?190:220)/PS,44/PS],ok=b=>b[0]>=2&&b[1]>=2&&b[0]+b[2]<=W-2&&b[1]+b[3]<=H-2&&!(b[0]<cr[0]+cr[2]&&b[1]+b[3]>cr[1]),ov=b=>obs.reduce((t,o)=>t+Math.max(0,Math.min(b[0]+b[2],o[0]+o[2])-Math.max(b[0],o[0]))*Math.max(0,Math.min(b[1]+b[3],o[1]+o[3])-Math.max(b[1],o[1])),0);
+  let b=C.find(q=>ok(q)&&ov(q)===0);if(!b){const in_=C.filter(ok);b=in_.length?in_.reduce((x,y)=>ov(y)<ov(x)?y:x):C[0]}obs.push(b);
+  if(Math.hypot(b[0]+b[2]/2-px,b[1]+b[3]/2-py)>w/2+h+12){const nx=Math.max(b[0],Math.min(px,b[0]+b[2])),ny=Math.max(b[1],Math.min(py,b[1]+b[3]));ctx.save();ctx.strokeStyle=col;ctx.lineWidth=1.2;ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(nx,ny);ctx.stroke();ctx.restore()}
   ctx.fillStyle='rgba(255,255,255,0.92)';ctx.strokeStyle=col;ctx.lineWidth=1;ctx.beginPath();ctx.roundRect?ctx.roundRect(b[0],b[1],b[2],b[3],4):ctx.rect(b[0],b[1],b[2],b[3]);ctx.fill();ctx.stroke();
-  mDraw(IT,b[0]+4,b[1]+b[3]/2+SZ*0.36+(hasF?2:0),SZ,col,600)}
+  let yy=b[1];for(const l of LN){mDraw(l.IT,b[0]+4,yy+l.h/2+SZ*0.36+(l.hf?2:0),SZ,col,600);yy+=l.h}}
 const DZNM={zero:'x-int',yint:'y-int',max:'max',min:'min',isect:'POI',hole:'hole'};
 let TRC=null,TPEND=null,TPI=-1,NLAB=[],TANROW=null,SECROW=null,XSCN='',YSCN='',AXDRAW=()=>{};const TRNM={infl:'Infl. Pt.',isect:'POI',zero:'x-int',yint:'y-int',max:'max',min:'min',end:'endpoint',hole:'hole'};
 function trSnapPts(){return (A&&A.pts||[]).filter(p=>isFinite(p.y)&&!(p.kind==='infl'&&S.infl===false))}
