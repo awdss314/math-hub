@@ -4,7 +4,8 @@
   // The relay's address. Empty until the Cloudflare Worker is set up.
   const RELAY = 'https://bosse-relay.awbosse.workers.dev/';
 
-  const PWK = 'bosse-expert-pw', DEVK = 'bosse-device';
+  // Each app keeps its own Expert Mode unlock and password (the Calculus Solver sets window.BOSSE_APP = 'calc').
+  const SUF = window.BOSSE_APP ? '-' + window.BOSSE_APP : '', XPK = 'bosse-expert' + SUF, PWK = 'bosse-expert-pw' + SUF, DEVK = 'bosse-device';
   const ls = {
     get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} },
@@ -109,7 +110,7 @@
       } catch (e) { throw new Error(navigator.onLine ? 'busy' : 'offline'); }
       let d = {};
       try { d = await r.json(); } catch (e) {}
-      if (r.status === 401) { if (!tries && ls.get(PWK) === pw && ls.get('bosse-expert') === '1') throw new Error('relay'); ls.del(PWK); pw = null; if (++tries > 2) throw new Error('cancel'); continue; }
+      if (r.status === 401) { if (!tries && ls.get(PWK) === pw && ls.get(XPK) === '1') throw new Error('relay'); ls.del(PWK); pw = null; if (++tries > 2) throw new Error('cancel'); continue; }
       if (!r.ok) throw new Error(MSG[d.error] ? d.error : (d.error || 'busy'));
       ls.set(PWK, pw);
       return d;
@@ -158,6 +159,6 @@
 
   // A device unlocked before photo reading existed knows it is in Expert Mode but has no password saved.
   // Pages call this at start-up: it turns Expert Mode off once, so the next unlock saves the password and nothing asks again.
-  function needsUnlock() { return ls.get('bosse-expert') === '1' && !ls.get(PWK); }
+  function needsUnlock() { return ls.get(XPK) === '1' && !ls.get(PWK); }
   window.BosseAI = { ready: !!RELAY, photoTask, textTask, pickFile, rememberPassword, needsUnlock, toast, mathHtml, shrink, MSG };
 })();
