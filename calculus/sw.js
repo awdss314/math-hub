@@ -1,5 +1,5 @@
 // Offline cache for the Bossé Calculus Solver. Bump VERSION when a file changes.
-const VERSION='calc-v7';
+const VERSION='calc-v8';
 const FONTS=['AMS-Regular','Caligraphic-Bold','Caligraphic-Regular','Fraktur-Bold','Fraktur-Regular','Main-Bold','Main-BoldItalic','Main-Italic','Main-Regular','Math-BoldItalic','Math-Italic','SansSerif-Bold','SansSerif-Italic','SansSerif-Regular','Script-Regular','Size1-Regular','Size2-Regular','Size3-Regular','Size4-Regular','Typewriter-Regular'].map(f=>'katex/fonts/KaTeX_'+f+'.woff2');
 const FILES=['./','index.html','engine.js','../ai/bosse-ai.js','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png','katex/katex.min.js','katex/katex.min.css',...FONTS];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});

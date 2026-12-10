@@ -2,7 +2,7 @@
    Pictures go to Mr. Bossé's relay, which checks the Expert Mode password and passes them to Claude. */
 (function () {
   // The relay's address. Empty until the Cloudflare Worker is set up.
-  const RELAY = '';
+  const RELAY = 'https://bosse-relay.awbosse.workers.dev/';
 
   const PWK = 'bosse-expert-pw', DEVK = 'bosse-device';
   const ls = {
