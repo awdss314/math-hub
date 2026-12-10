@@ -1468,8 +1468,19 @@ function render(){if(S.tab==='desmos'&&!S.list||(S.list&&LMAIN<0&&!S.data)){rend
       SECROW=['Secant line (AROC)','from x = '+fx2(a)+' to x = '+fx2(b)+':<br>AROC = ('+NMs+'('+fx2(b)+') − '+NMs+'('+fx2(a)+'))/('+fx2(b)+' − '+pp(a)+')<br>= ('+fx2(niceX(fb,false))+' − '+pp(niceX(fa,false))+')/('+fx2(b)+' − '+pp(a)+')<br><b>'+(/^≈/.test(ms)?ms:'= '+ms)+'</b>']}}
   TANROW=null;if(S.tanl&&A.F&&!(S.data&&!S.dataF)&&!(S.inv&&S.hideF)){let x0=NaN,err='';
     if(TRC&&TRC.hole==null&&!S.sec)x0=TRC.x;else{try{x0=cval(($('tan_x').value||'').replace(/θ/g,'x'),'The x-value')*(S.unit==='deg'&&A.pi===false&&false?1:1)}catch(e){err=e.message}}
-    const F=A.F,y0=F(x0),Dh=h=>(F(x0+h)-F(x0-h))/(2*h),hh=1e-3*(1+Math.abs(x0)),m=(4*Dh(hh/2)-Dh(hh))/3;
-    if(err)TANROW=['Tangent line',err];else if(!isFinite(y0)||!isFinite(m)||Math.abs(Dh(hh/4)-Dh(hh/2))>1e-3*(1+Math.abs(m))||Math.abs((F(x0+1e-5)-y0)/1e-5-(y0-F(x0-1e-5))/1e-5)>1e-3*(1+Math.abs(m)))TANROW=['Tangent line','no tangent line at x = '+VX(null,x0)+' (the function is undefined, not smooth, or vertical there)'];
+    const F=A.F,y0=F(x0);let m=NaN,vt=0;
+    {const D=(h)=>(F(x0+h)-F(x0-h))/(2*h);let h0=1e-3*(1+Math.abs(x0));
+      for(let k=0;k<6&&isFinite(y0);k++,h0/=100){const mk=(4*D(h0/2)-D(h0))/3,e=h0/100;if(!isFinite(mk))continue;
+        if(Math.abs(D(h0/4)-D(h0/2))<=1e-3*(1+Math.abs(mk))&&Math.abs((F(x0+e)-y0)/e-(y0-F(x0-e))/e)<=1e-3*(1+Math.abs(mk))){m=mk;break}}
+      if(!isFinite(m)&&isFinite(y0)){const q=(e,sd)=>sd>0?(F(x0+e)-y0)/e:(y0-F(x0-e))/e,r1=q(1e-6,1),r2=q(1e-9,1),l1=q(1e-6,-1),l2=q(1e-9,-1);
+        if([r1,r2,l1,l2].every(isFinite)&&Math.abs(r2)>1e4&&Math.abs(l2)>1e4&&Math.abs(r2)>5*Math.abs(r1)&&Math.abs(l2)>5*Math.abs(l1)&&Math.sign(r2)===Math.sign(l2)&&Math.abs(F(x0+1e-9)-y0)<1e-2&&Math.abs(F(x0-1e-9)-y0)<1e-2)vt=1}}
+    if(err)TANROW=['Tangent line',err];
+    else if(vt){const TC='#e8590c',px=X(x0),py=Y(y0),fx2=v=>S.lblDec?dec(v):VX(null,v),xs=fx2(x0).replace(/^≈\s*/,''),ap=/^≈/.test(fx2(x0));
+      ctx.save();ctx.strokeStyle=TC;ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(px,0);ctx.lineTo(px,H);ctx.stroke();ctx.restore();
+      ctx.fillStyle=TC;ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(px,py,6,0,7);ctx.fill();ctx.stroke();obs.push([px-6,py-6,12,12]);
+      const eq='x '+(ap?'≈':'=')+' '+xs;dzLabel('tangent: '+eq+' (vertical) · slope undefined',px,py,TC,obs);
+      TANROW=['Tangent line','at '+PT(x0,y0)+': <b>'+eq+'</b> (vertical tangent line)<br>slope (IROC) at x = '+fx2(x0)+': m is <b>undefined</b>']}
+    else if(!isFinite(y0)||!isFinite(m))TANROW=['Tangent line','no tangent line at x = '+VX(null,x0)+' (the function is undefined or not smooth there)'];
     else{const mm=niceX(m,false),b=niceX(y0-mm*x0,false),TC='#e8590c',fx2=v=>S.lblDec?dec(v):VX(null,v);
       ctx.save();ctx.strokeStyle=TC;ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(0,Y(y0+mm*(ix(0)-x0)));ctx.lineTo(W,Y(y0+mm*(ix(W)-x0)));ctx.stroke();ctx.restore();
       const px=X(x0),py=Y(y0);ctx.fillStyle=TC;ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(px,py,6,0,7);ctx.fill();ctx.stroke();obs.push([px-6,py-6,12,12]);
