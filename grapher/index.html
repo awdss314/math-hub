@@ -133,9 +133,9 @@ body.lm .lmh,body.cm .lmh{display:none!important}
     <select class="in" id="vcEx" aria-label="Lines and planes examples"></select>
     <div id="vcList"></div>
     <div class="row" style="gap:8px;margin-top:6px"><button class="btn" type="button" id="vcAdd">+ Add line, plane or point</button><button class="btn" type="button" id="vcClr">Clear all</button></div>
-    <div class="kp xkp" aria-label="Math keys"><button type="button" data-k="r = (|) + t()">r = … + t</button><button type="button" data-k="(|, , )">( , , )</button><button type="button" data-k="t">t</button><button type="button" data-k="s">s</button><button type="button" data-k="x">x</button><button type="button" data-k="y">y</button><button type="button" data-k="z">z</button><button type="button" data-k="=">=</button><button type="button" data-k="/">÷</button><button type="button" data-k="sqrt(|)">√</button></div>
+    <div class="kp xkp" aria-label="Math keys"><button type="button" data-k="r = [|] + t[]">r = [ ] + t[ ]</button><button type="button" data-k="[|, , ]">[ , , ]</button><button type="button" data-k="(|, , )">( , , )</button><button type="button" data-k="t">t</button><button type="button" data-k="s">s</button><button type="button" data-k="x">x</button><button type="button" data-k="y">y</button><button type="button" data-k="z">z</button><button type="button" data-k="=">=</button><button type="button" data-k="/">÷</button><button type="button" data-k="sqrt(|)">√</button></div>
     <details class="help"><summary>How to type lines, planes and points</summary>
-      <ul><li>Line, vector form: <code>r = (1, 2, 3) + t(2, −1, 4)</code></li><li>Line, parametric: <code>x = 1 + 2t, y = 2 − t, z = 3 + 4t</code></li><li>Line, symmetric: <code>(x − 1)/2 = (y − 2)/(−1) = (z − 3)/4</code> (add <code>, z = 5</code> for a fixed coordinate)</li><li>Plane, scalar: <code>2x − y + 3z = 6</code> or <code>2x − y + 3z − 6 = 0</code></li><li>Plane, vector: <code>r = (1, 0, 0) + s(1, 2, 0) + t(0, 1, 1)</code></li><li>Point: <code>(1, 2, 3)</code></li><li>Name it if you like: <code>L1: r = (0, 0, 1) + t(1, 1, 0)</code></li></ul>
+      <ul><li>Line, vector form: <code>r = [1, 2, 3] + t[2, −1, 4]</code></li><li>Line, parametric: <code>x = 1 + 2t, y = 2 − t, z = 3 + 4t</code></li><li>Line, symmetric: <code>(x − 1)/2 = (y − 2)/(−1) = (z − 3)/4</code> (add <code>, z = 5</code> for a fixed coordinate)</li><li>Plane, scalar: <code>2x − y + 3z = 6</code> or <code>2x − y + 3z − 6 = 0</code></li><li>Plane, vector: <code>r = [1, 0, 0] + s[1, 2, 0] + t[0, 1, 1]</code></li><li>Point: <code>(1, 2, 3)</code> (vectors use square brackets, points use round ones)</li><li>Name it if you like: <code>L1: r = [0, 0, 1] + t[1, 1, 0]</code></li></ul>
       <p>Each line and plane is shown in its other forms. For every pair you get how they meet: intersection point or line, parallel, coincident or skew, with the angle and the distance between them. With three planes you also get where all three meet. Drag the graph to turn it, scroll or pinch to zoom.</p>
     </details>
   </div>
@@ -1941,7 +1941,7 @@ document.addEventListener('paste',e=>{if(!XP||!S.list||!e.clipboardData)return;c
 /* ===== Conics and Lines & planes (MCV4U) modes ===== */
 (function(){
 const XK='bosse-xmodes',COLS=['#2d70b3','#c74440','#388c46','#6042a6','#fa7e19','#0f7f86','#000000'];
-let XS={conic:[{s:'x^2/25 + y^2/9 = 1',c:COLS[0],on:true}],vec:[{s:'L1: r = (1, 2, 3) + t(2, -1, 4)',c:COLS[0],on:true},{s:'2x - y + 3z = 6',c:COLS[1],on:true}],
+let XS={conic:[{s:'x^2/25 + y^2/9 = 1',c:COLS[0],on:true}],vec:[{s:'L1: r = [1, 2, 3] + t[2, -1, 4]',c:COLS[0],on:true},{s:'2x - y + 3z = 6',c:COLS[1],on:true}],
   v2:{cx:0,cy:0,s:36},v3:{yaw:0.62,pitch:0.42,L:6}};
 try{const o=JSON.parse(localStorage.getItem(XK)||'null');if(o&&o.conic&&o.vec)XS=Object.assign(XS,o)}catch(e){}
 const xsave=()=>{try{localStorage.setItem(XK,JSON.stringify(XS))}catch(e){}};
@@ -1963,7 +1963,7 @@ const tm=(c,v,first)=>{if(near(c,0))return '';const neg=c<0,a=Math.abs(c),cs=nea
   return first?(neg?MN:'')+s:(neg?' '+MN+' ':' + ')+s};
 const lin=(terms,k)=>{let s='';for(const [c,v] of terms){const t=tm(c,v,!s);s+=t}if(k!==undefined&&!near(k,0))s+=s?(k<0?' '+MN+' ':' + ')+NF(Math.abs(k)):NF(k);return s||'0'};
 const sh=(v,h)=>near(h,0)?v:'('+v+(h<0?' + ':' '+MN+' ')+NF(Math.abs(h))+')';
-const vecS=p=>'('+p.map(NF).join(', ')+')';
+const vecS=p=>'('+p.map(NF).join(', ')+')',vecB=p=>'['+p.map(NF).join(', ')+']';
 const ptS=(x,y)=>'('+NF(x)+', '+NF(y)+')';
 const ivl=(a,b,ia,ib)=>(ia?'[':'(')+(fin(a)?NF(a):MN+'∞')+', '+(fin(b)?NF(b):'∞')+(ib?']':')');
 const degS=r=>{const d=r*180/Math.PI,R=Math.round(d);return Math.abs(d-R)<1e-7?R+'°':'≈ '+(Math.round(d*10)/10)+'°'};
@@ -2083,9 +2083,9 @@ function vecParse(raw){let t=String(raw).trim();if(!t)return null;let nm='';cons
   if((r=t.match(/^(?:r|r⃗|\(\s*x\s*,\s*y\s*,\s*z\s*\)|\[\s*x\s*,\s*y\s*,\s*z\s*\]|\(\s*x\s*,\s*y\s*\))\s*=\s*(.+)$/i))){const rhs=r[1];let P=[0,0,0],dirs={},used=0;
     const re=/([+-]?)\s*([^()\[\]+-]*?)\s*[\(\[]([^()\[\]]*)[\)\]]\s*([a-zλμ]?)(?![a-z(])/gi;let mm,last=0,rest='';
     while((mm=re.exec(rhs))){rest+=rhs.slice(last,mm.index);last=re.lastIndex;let co=(mm[2]||'').replace(/\*/g,'').trim(),pl=mm[4]||'';const lt=co.match(/[a-zλμ]/i);if(lt){pl=lt[0];co=co.replace(lt[0],'').trim()}
-      let k=co?cnum(co):1;if(mm[1]==='-')k=-k;const c=splitTop(mm[3],',').map(cnum);if(c.length===2)c.push(0);if(c.length!==3)throw Error('Each vector needs 3 parts, like (2, −1, 4)');
+      let k=co?cnum(co):1;if(mm[1]==='-')k=-k;const c=splitTop(mm[3],',').map(cnum);if(c.length===2)c.push(0);if(c.length!==3)throw Error('Each vector needs 3 parts, like [2, −1, 4]');
       const v=c.map(x=>x*k);if(pl){pl=pl.toLowerCase();dirs[pl]=dirs[pl]?V3.add(dirs[pl],v):v}else P=V3.add(P,v);used++}
-    rest+=rhs.slice(last);if(rest.replace(/\s/g,''))throw Error('Write it like r = (1, 2, 3) + t(2, −1, 4)');const D=Object.values(dirs);
+    rest+=rhs.slice(last);if(rest.replace(/\s/g,''))throw Error('Write it like r = [1, 2, 3] + t[2, −1, 4]');const D=Object.values(dirs);
     if(D.length===1){if(z3(D[0]))throw Error('The direction vector can’t be (0, 0, 0)');return {kind:'line',P:P.map(snap),d:D[0].map(snap),nm,src:'vec'}}
     if(D.length===2){const n=V3.cr(D[0],D[1]);if(z3(n))throw Error('The two direction vectors are parallel, so this is a line, not a plane');return mkPlane(intVec(n),P,nm,{P,u:D[0],v:D[1]})}
     throw Error('Give one parameter for a line (t) or two for a plane (s and t)')}
@@ -2115,7 +2115,7 @@ function mkPlane(n,P,nm,vf,Dk){/* plane n·r = D */let D=Dk!==undefined?Dk:V3.do
   if(!P){const i=[2,1,0].find(i=>Math.abs(n[i])>1e-12);P=[0,0,0];P[i]=snap(D/n[i])}
   return {kind:'plane',n,D,P:P.map(snap),vf,nm}}
 function lineForms(o){const [p1,p2,p3]=o.P,[d1,d2,d3]=o.d,T='t';
-  const vec='r = '+vecS(o.P)+' + t'+vecS(o.d);
+  const vec='r = '+vecB(o.P)+' + t'+vecB(o.d);
   const pf=['x','y','z'].map((v,i)=>{const p=o.P[i],d=o.d[i];if(near(d,0))return v+' = '+NF(p);const dt=(near(Math.abs(d),1)?'':NFp(Math.abs(d)))+T;return v+' = '+(near(p,0)?(d<0?MN:'')+dt:NF(p)+(d<0?' '+MN+' ':' + ')+dt)});
   const sp=[],fx=[];['x','y','z'].forEach((v,i)=>{const p=o.P[i],d=o.d[i];if(near(d,0)){fx.push(v+' = '+NF(p));return}const nu=near(p,0)?v:v+(p<0?' + ':' '+MN+' ')+NF(Math.abs(p));sp.push(near(d,1)?nu:(nu.length>1?'('+nu+')':nu)+'/'+(d<0?'('+NF(d)+')':NFp(d)))});
   const sym=sp.length>=2?sp.join(' = ')+(fx.length?', '+fx.join(', '):''):'none (the line is parallel to an axis): '+[...fx,'and '+'xyz'[o.d.findIndex(v=>!near(v,0))]+' can be any value'].join(', ');
@@ -2123,7 +2123,7 @@ function lineForms(o){const [p1,p2,p3]=o.P,[d1,d2,d3]=o.d,T='t';
 function planeForms(o){const ni=intVec(o.n),k=V3.len(o.n)/V3.len(ni)*Math.sign(V3.dot(o.n,ni)),Di=snap(o.D/k);
   const sca=lin([[ni[0],'x'],[ni[1],'y'],[ni[2],'z']])+' '+(Di<0?'+ '+NF(-Di):near(Di,0)?'':MN+' '+NF(Di))+' = 0';
   let u,v;if(o.vf){u=o.vf.u.map(snap);v=o.vf.v.map(snap)}else{const [a,b,c]=ni;const cand=[[b,-a,0],[c,0,-a],[0,c,-b]].filter(w=>!z3(w));u=intVec(cand[0]);v=intVec(cand.find(w=>!z3(V3.cr(u,w)))||cand[1])}
-  const P=o.vf?o.vf.P.map(snap):o.P;const vec='r = '+vecS(P)+' + s'+vecS(u)+' + t'+vecS(v);
+  const P=o.vf?o.vf.P.map(snap):o.P;const vec='r = '+vecB(P)+' + s'+vecB(u)+' + t'+vecB(v);
   const par=['x','y','z'].map((c,i)=>{let s=NF(P[i]);if(near(P[i],0))s='';for(const [w,l] of [[u,'s'],[v,'t']]){const d=w[i];if(near(d,0))continue;s+=s?(d<0?' '+MN+' ':' + ')+(near(Math.abs(d),1)?'':NFp(Math.abs(d)))+l:(d<0?MN:'')+(near(Math.abs(d),1)?'':NFp(Math.abs(d)))+l}return c+' = '+(s||'0')}).join(', ');
   return {sca,vec,par,ni,Di}}
 /* relationships */
@@ -2151,9 +2151,9 @@ function threePlanes(a,b,c){const M=[a.n,b.n,c.n],det=V3.dot(a.n,V3.cr(b.n,c.n))
    UI
    ====================================================================== */
 const EXC=[['Circle','(x - 2)^2 + (y + 1)^2 = 9'],['Ellipse, horizontal','x^2/25 + y^2/9 = 1'],['Ellipse, vertical, shifted','(x + 1)^2/4 + (y - 2)^2/16 = 1'],['Hyperbola, opens left/right','x^2/9 - y^2/16 = 1'],['Hyperbola, opens up/down','(y - 1)^2/4 - (x + 2)^2/9 = 1'],['Parabola, opens right','(y - 2)^2 = 8(x + 1)'],['Parabola, opens down','x^2 = -12(y - 3)'],['General form (ellipse)','4x^2 + 9y^2 - 16x + 18y - 11 = 0'],['General form (hyperbola)','9x^2 - 4y^2 - 54x - 8y + 41 = 0'],['Rotated: xy = 4','xy = 4'],['SET:Circle and line, where they meet','x^2 + y^2 = 25|y = x + 1'],['SET:Ellipse and hyperbola','x^2/16 + y^2/4 = 1|x^2 - y^2 = 1']];
-const EXV=[['Line, vector form','r = (1, 2, 3) + t(2, -1, 4)'],['Line, parametric','x = 1 + 2t, y = 2 - t, z = 3 + 4t'],['Line, symmetric','(x - 1)/2 = (y - 2)/(-1) = (z - 3)/4'],['Plane, scalar','2x - y + 3z = 6'],['Plane, vector','r = (1, 0, 0) + s(1, 2, 0) + t(0, 1, 1)'],
-  ['SET:Two lines that meet','L1: r = (1, 0, 2) + t(1, 1, -1)|L2: r = (3, 4, -2) + s(0, 1, -1)'],['SET:Skew lines','L1: r = (1, 0, 0) + t(1, 1, 0)|L2: r = (0, 0, 3) + s(0, 1, 1)'],['SET:Parallel lines','L1: r = (0, 0, 0) + t(1, 2, 2)|L2: r = (3, 0, 1) + s(2, 4, 4)'],
-  ['SET:Line meets a plane','L: r = (1, -1, 2) + t(2, 1, -1)|π: x + 2y + 3z = 12'],['SET:Line parallel to a plane','L: r = (0, 0, 5) + t(1, 1, 0)|π: x - y + 2z = 4'],['SET:Two planes meet in a line','π1: x + y + z = 6|π2: 2x - y + z = 3'],
+const EXV=[['Line, vector form','r = [1, 2, 3] + t[2, -1, 4]'],['Line, parametric','x = 1 + 2t, y = 2 - t, z = 3 + 4t'],['Line, symmetric','(x - 1)/2 = (y - 2)/(-1) = (z - 3)/4'],['Plane, scalar','2x - y + 3z = 6'],['Plane, vector','r = [1, 0, 0] + s[1, 2, 0] + t[0, 1, 1]'],
+  ['SET:Two lines that meet','L1: r = [1, 0, 2] + t[1, 1, -1]|L2: r = [3, 4, -2] + s[0, 1, -1]'],['SET:Skew lines','L1: r = [1, 0, 0] + t[1, 1, 0]|L2: r = [0, 0, 3] + s[0, 1, 1]'],['SET:Parallel lines','L1: r = [0, 0, 0] + t[1, 2, 2]|L2: r = [3, 0, 1] + s[2, 4, 4]'],
+  ['SET:Line meets a plane','L: r = [1, -1, 2] + t[2, 1, -1]|π: x + 2y + 3z = 12'],['SET:Line parallel to a plane','L: r = [0, 0, 5] + t[1, 1, 0]|π: x - y + 2z = 4'],['SET:Two planes meet in a line','π1: x + y + z = 6|π2: 2x - y + z = 3'],
   ['SET:Three planes meet at a point','π1: x + y + z = 6|π2: 2x - y + z = 3|π3: x + 2y - z = 2'],['SET:Three planes meet in a line','π1: x + y + z = 3|π2: x - y + z = 1|π3: 2x + 2z = 4'],['SET:Three planes, triangular prism','π1: x + y = 2|π2: y + z = 2|π3: x - z = 4'],['SET:Distance from a point to a plane','P: (3, 1, 4)|π: 2x - y + 2z = 3']];
 function fillEx(sel,L){sel.innerHTML='<option value="">Examples…</option>'+L.map(([t,v])=>'<option value="'+esc(v)+'">'+esc(t.replace(/^SET:/,''))+(v.includes('|')?' (several)':'')+'</option>').join('');
   sel.querySelectorAll('option').forEach((o,i)=>{if(i&&L[i-1][0].startsWith('SET:'))o.value='SET:'+L[i-1][1]})}
@@ -2161,7 +2161,7 @@ fillEx($('cnEx'),EXC);fillEx($('vcEx'),EXV);
 let CN=[],VC=[];const LIST=()=>MODE==='conic'?XS.conic:XS.vec;
 function build(){if(MODE==='conic'){CN=XS.conic.map((r,i)=>{try{const p=conicParse(r.s);if(!p)return {i,empty:true};const an=conicAn(p);return {...p,an,i,ok:true}}catch(e){return {i,err:e.message||'Check this equation'}}})}
   else if(MODE==='vec'){const cnt={line:0,plane:0,point:0};VC=XS.vec.map((r,i)=>{try{const o=vecParse(r.s);if(!o)return {i,empty:true};cnt[o.kind]++;o.name=o.nm||(o.kind==='line'?'L'+cnt.line:o.kind==='plane'?'π'+cnt.plane:'P'+cnt.point);return {...o,i,ok:true}}catch(e){return {i,err:e.message||'Check this'}}})}}
-function rows(){const box=MODE==='conic'?$('cnList'):$('vcList'),L=LIST();box.innerHTML=L.map((r,i)=>'<div class="xrow" data-i="'+i+'"><button type="button" class="xc'+(r.on?'':' off')+'" style="background:'+r.c+'" title="Show or hide" aria-label="Show or hide"></button><input class="in kpin xin" value="'+esc(r.s)+'" spellcheck="false" autocomplete="off" placeholder="'+(MODE==='conic'?'x^2/9 + y^2/4 = 1':'r = (1, 2, 3) + t(2, −1, 4)')+'" aria-label="Equation '+(i+1)+'"><button type="button" class="xd" title="Delete" aria-label="Delete">×</button><div class="xv"></div><div class="xe"></div></div>').join('');msgs()}
+function rows(){const box=MODE==='conic'?$('cnList'):$('vcList'),L=LIST();box.innerHTML=L.map((r,i)=>'<div class="xrow" data-i="'+i+'"><button type="button" class="xc'+(r.on?'':' off')+'" style="background:'+r.c+'" title="Show or hide" aria-label="Show or hide"></button><input class="in kpin xin" value="'+esc(r.s)+'" spellcheck="false" autocomplete="off" placeholder="'+(MODE==='conic'?'x^2/9 + y^2/4 = 1':'r = [1, 2, 3] + t[2, −1, 4]')+'" aria-label="Equation '+(i+1)+'"><button type="button" class="xd" title="Delete" aria-label="Delete">×</button><div class="xv"></div><div class="xe"></div></div>').join('');msgs()}
 function msgs(){const L=MODE==='conic'?CN:VC;document.querySelectorAll((MODE==='conic'?'#cnList':'#vcList')+' .xrow').forEach(el=>{const d=L[+el.dataset.i];el.querySelector('.xe').textContent=d&&d.err?d.err:'';
   el.querySelector('.xv').innerHTML=d&&d.ok?(MODE==='conic'?'<span style="font-weight:700;color:'+XS.conic[d.i].c+'">'+(d.nm?esc(d.nm)+': ':'')+esc(d.an.type)+'</span>':'<span style="font-weight:700;color:'+XS.vec[d.i].c+'">'+esc(d.name)+'</span> is a '+(d.kind==='line'?'line':d.kind==='plane'?'plane':'point')):''})}
 let bt=0;function changed(now){clearTimeout(bt);const go=()=>{build();msgs();info();xreq();xsave()};if(now)go();else bt=setTimeout(go,250)}
@@ -2284,7 +2284,7 @@ function fitView(){if(MODE==='conic'){const pts=[];for(const c of CN.filter(c=>c
   else{let m=3;for(const o of VC.filter(o=>o.ok&&XS.vec[o.i].on)){m=Math.max(m,...o.P.map(Math.abs));if(o.kind==='plane'){o.n.forEach((v,i)=>{if(Math.abs(v)>1e-9)m=Math.max(m,Math.min(12,Math.abs(o.D/v)))})}}
     XS.v3.L=Math.ceil(m*1.25)}xreq();xsave()}
 /* ---------- information panel ---------- */
-const nw=h=>h.replace(/<span class="fm">([\s\S]*?)<\/span>/g,(m,c)=>'<span class="fm">'+c.replace(/\([^()<>]*\)/g,q=>'<span class="nw">'+q+'</span>')+'</span>');
+const nw=h=>h.replace(/<span class="fm">([\s\S]*?)<\/span>/g,(m,c)=>'<span class="fm">'+c.replace(/\([^()<>]*\)|\[[^\[\]<>]*\]/g,q=>'<span class="nw">'+q+'</span>')+'</span>');
 const kv=R=>nw('<div class="kv">'+R.map(([k,v])=>'<b>'+k+'</b><span>'+v+'</span>').join('')+'</div>');
 function info(){const box=$('xInfo');if(MODE==='conic'){const on=CN.filter(c=>c.ok&&XS.conic[c.i].on);let h='<h3>Key features</h3>';
     if(!on.length)h+='<p class="none">Type an equation to see its key features.</p>';
@@ -2293,8 +2293,8 @@ function info(){const box=$('xInfo');if(MODE==='conic'){const on=CN.filter(c=>c.
     if(ms.length)h+='<h3>Points of intersection</h3><div class="xo">'+ms.join('<br>')+'</div>';box.innerHTML=h;return}
   const on=VC.filter(o=>o.ok&&XS.vec[o.i].on);let h='<h3>Equations</h3>';if(!on.length)h+='<p class="none">Type a line, a plane or a point.</p>';
   for(const o of on){const col=XS.vec[o.i].c;h+='<div class="xo"><div class="xt"><i style="background:'+col+'"></i>'+esc(o.name)+' · '+(o.kind==='line'?'line':o.kind==='plane'?'plane':'point')+'</div>';
-    if(o.kind==='line'){const f=lineForms(o);h+=kv([['Vector','<span class="fm">'+f.vec+'</span>'],['Parametric','<span class="fm">'+f.par.split(', ').join('<br>')+'</span>'],['Symmetric','<span class="fm">'+f.sym+'</span>'],['Direction','<span class="fm">m = '+vecS(o.d)+'</span>'],['Point','<span class="fm">'+vecS(o.P)+'</span>']])}
-    else if(o.kind==='plane'){const f=planeForms(o);h+=kv([['Scalar','<span class="fm">'+f.sca+'</span>'],['Normal','<span class="fm">n = '+vecS(f.ni)+'</span>'],['Vector','<span class="fm">'+f.vec+'</span>'],['Parametric','<span class="fm">'+f.par.split(', ').join('<br>')+'</span>'],['x-, y-, z-intercepts',[0,1,2].map(i=>Math.abs(o.n[i])>1e-12?'xyz'[i]+' = '+NF(snap(o.D/o.n[i])):'xyz'[i]+': none').join(', ')]])}
+    if(o.kind==='line'){const f=lineForms(o);h+=kv([['Vector','<span class="fm">'+f.vec+'</span>'],['Parametric','<span class="fm">'+f.par.split(', ').join('<br>')+'</span>'],['Symmetric','<span class="fm">'+f.sym+'</span>'],['Direction','<span class="fm">m = '+vecB(o.d)+'</span>'],['Point','<span class="fm">'+vecS(o.P)+'</span>']])}
+    else if(o.kind==='plane'){const f=planeForms(o);h+=kv([['Scalar','<span class="fm">'+f.sca+'</span>'],['Normal','<span class="fm">n = '+vecB(f.ni)+'</span>'],['Vector','<span class="fm">'+f.vec+'</span>'],['Parametric','<span class="fm">'+f.par.split(', ').join('<br>')+'</span>'],['x-, y-, z-intercepts',[0,1,2].map(i=>Math.abs(o.n[i])>1e-12?'xyz'[i]+' = '+NF(snap(o.D/o.n[i])):'xyz'[i]+': none').join(', ')]])}
     else h+=kv([['Coordinates','<span class="fm">'+vecS(o.P)+'</span>']]);h+='</div>'}
   const rel=[];const nm=o=>'<b style="color:'+XS.vec[o.i].c+'">'+esc(o.name)+'</b>';
   for(let i=0;i<on.length;i++)for(let j=i+1;j<on.length;j++){let a=on[i],b=on[j],R=[];
