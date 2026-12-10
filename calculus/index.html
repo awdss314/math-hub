@@ -236,7 +236,7 @@ body.student .xp{display:none!important}
 
 <section class="card xp no-print" id="cmw" style="margin-top:22px">
 <h2>Check My Work</h2>
-<p class="lede" style="margin-bottom:12px">Solve the question above on paper, then take a photo of your work. You'll get a hint about your first mistake, not the answer.</p>
+<p class="lede" style="margin-bottom:12px">Solve the question above on paper, then take a photo of your work. You'll get a hint about your first mistake. Try again, then show the answer if you need it.</p>
 <button class="phbtn" type="button" id="cmwGo"><span aria-hidden="true">📷</span> Photo of my work</button>
 <div id="cmwOut" aria-live="polite"></div>
 </section>
@@ -636,7 +636,14 @@ $('cmwGo').onclick = async () => {
   else if (d.status === 'unfinished') h = `<div class="fb"><h3>So far, so good</h3><p style="margin:0">${M(d.hint)}</p>`;
   else if (d.status === 'different_question') h = `<div class="fb bad"><h3>This looks like a different question</h3><p style="margin:0">Make sure the function in the box above matches the one in your work. ${M(d.hint)}</p>`;
   else h = `<div class="fb"><h3>I couldn’t read your work clearly</h3><p style="margin:0">Try again with a closer photo in good light, with the whole solution in the picture.</p>`;
-  out.innerHTML = h + '<p class="ai">These hints come from AI and can be wrong. If a hint doesn’t make sense, ask Mr. Bossé.</p></div>';
+  const ansBtn = prob.answerTex ? '<div class="xprow" style="margin-top:12px"><button class="phbtn" type="button" id="cmwAns">Show the answer</button><button class="phbtn" type="button" id="cmwSol">Show the full solution</button></div><div id="cmwAnsOut"></div>' : '';
+  out.innerHTML = h + ansBtn + '<p class="ai">These hints come from AI and can be wrong. If a hint doesn’t make sense, ask Mr. Bossé.</p></div>';
+  const ab = $('cmwAns');
+  if (ab) {
+    ab.onclick = () => { const o = $('cmwAnsOut'); if (o.innerHTML) { o.innerHTML = ''; ab.textContent = 'Show the answer'; return; }
+      o.innerHTML = '<div class="ln" style="margin-top:10px"><b>Answer:</b> ' + K(prob.answerTex.replace(/, and at x = /, ',\\text{ and at }x = ').replace(/ it equals /, '\\text{ it equals }')) + '</div>'; ab.textContent = 'Hide the answer'; };
+    $('cmwSol').onclick = () => { if (mode === 'l') $('lGo').click(); else solveD(); const o = $('out'); if (o) o.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  }
 };
 
 /* ---------- start ---------- */
