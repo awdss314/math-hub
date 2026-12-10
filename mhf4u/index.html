@@ -157,6 +157,12 @@ footer{display:flex;justify-content:space-between;color:var(--mut);font-size:14p
   <!-- Worksheet -->
   <section class="card no-print" id="wPanel" hidden>
     <h2>2. Choose your levels</h2>
+    <div class="counts" style="margin-bottom:12px">
+      <label><span class="lbl">Difficulty mix</span><select id="mix">
+        <option value="300">Easy only</option><option value="030">Medium only</option><option value="003">Hard only</option>
+        <option value="220">Easy + Medium</option><option value="022">Medium + Hard</option><option value="221" selected>Mix of all three</option><option value="custom">Custom (choose below)</option></select></label>
+      <label><span class="lbl">Question order in each lesson</span><select id="order"><option value="g">Easy first, then harder</option><option value="x">Levels mixed together</option></select></label>
+    </div>
     <div class="counts">
       <label><span class="lbl e">Easy questions per lesson</span><select id="cE"></select></label>
       <label><span class="lbl m">Medium questions per lesson</span><select id="cM"></select></label>
@@ -309,28 +315,30 @@ function check() {
 }
 
 /* ---------- worksheet IDs ----------
-   SEED-EMH-unit:lessons  e.g. K7Q2-221-1:136,3:2   A lesson can carry its own counts: 1:3(310)  */
-function makeId(seed, emh, items) {
+   SEED-EMH-unit:lessons  e.g. K7Q2-221-1:136,3:2   A lesson can carry its own counts: 1:3(310). An X after the counts means levels mixed together. */
+function makeId(seed, emh, items, mixed) {
   const g = {}; for (const it of items) { const [u, l] = it.lid.split('.'); (g[u] = g[u] || []).push(l + (it.emh !== emh ? `(${it.emh})` : '')); }
-  return `${seed}-${emh}-` + Object.keys(g).map(u => u + ':' + g[u].join('')).join(',');
+  return `${seed}-${emh}${mixed ? 'X' : ''}-` + Object.keys(g).map(u => u + ':' + g[u].join('')).join(',');
 }
 function parseId(id) {
-  const mm = String(id).trim().toUpperCase().replace(/\s+/g, '').match(/^([A-Z0-9]{4})-(\d{3})-(.+)$/); if (!mm) return null;
+  const mm = String(id).trim().toUpperCase().replace(/\s+/g, '').match(/^([A-Z0-9]{4})-(\d{3})(X?)-(.+)$/); if (!mm) return null;
   const items = [];
-  for (const grp of mm[3].split(',')) { const g = grp.match(/^(\d):(.+)$/); if (!g) return null; const re = /(\d)(?:\((\d{3})\))?/g; let t, used = 0;
+  for (const grp of mm[4].split(',')) { const g = grp.match(/^(\d):(.+)$/); if (!g) return null; const re = /(\d)(?:\((\d{3})\))?/g; let t, used = 0;
     while ((t = re.exec(g[2]))) { used += t[0].length; const lid = g[1] + '.' + t[1]; if (!M.BANK[lid]) return null; items.push({ lid, emh: t[2] || mm[2] }); }
     if (used !== g[2].length) return null; }
-  return { seed: mm[1], emh: mm[2], items };
+  return { seed: mm[1], emh: mm[2], items, mixed: mm[3] === 'X' };
 }
 const seedNew = () => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 4; i++) s += a[Math.floor(Math.random() * a.length)]; return s; };
 const MYLV = ['310', '121', '013'];
 
 /* ---------- worksheet ---------- */
 ['cE', 'cM', 'cH'].forEach((id, i) => { $(id).innerHTML = [0, 1, 2, 3, 4, 5].map(n => `<option ${n === [2, 2, 1][i] ? 'selected' : ''}>${n}</option>`).join(''); });
+$('mix').onchange = () => { const v = $('mix').value; if (v === 'custom') return; $('cE').value = v[0]; $('cM').value = v[1]; $('cH').value = v[2]; };
+['cE', 'cM', 'cH'].forEach(id => $(id).addEventListener('change', () => { const v = $('cE').value + $('cM').value + $('cH').value; $('mix').value = [...$('mix').options].some(o => o.value === v) ? v : 'custom'; }));
 function buildSheet(spec, keyMode, space) {
   const qs = [];
-  for (const it of spec.items) { const list = []; M.LV.forEach((lv, j) => { for (let i = 0; i < +it.emh[j]; i++) list.push(M.make(spec.seed, it.lid, lv, i)); }); qs.push([it.lid, list]); }
-  const id = makeId(spec.seed, spec.emh, spec.items), total = qs.reduce((s, x) => s + x[1].length, 0);
+  for (const it of spec.items) { const list = []; M.LV.forEach((lv, j) => { for (let i = 0; i < +it.emh[j]; i++) list.push(M.make(spec.seed, it.lid, lv, i)); }); qs.push([it.lid, spec.mixed ? M.RNG(spec.seed + '|' + it.lid + '|mix').shuffle(list) : list]); }
+  const id = makeId(spec.seed, spec.emh, spec.items, spec.mixed), total = qs.reduce((s, x) => s + x[1].length, 0);
   const qhtml = (qq, inline) => `<div class="qq"><div class="qc ${qq.lvl}">${qq.lvl}${qq.n}.</div><div>${R(wsQ(qq))}${inline ? solHTML(qq, 1) : '<div class="space"></div>'}</div></div>`;
   const inline = keyMode === 'inline';
   let h = `<div class="page sp-${space}"><div class="sheethead"><h3>MHF4U Worksheet${inline ? ' <span style="color:#1546a8">(Solutions)</span>' : ''}</h3><div>ID: <span class="idtag">${id}</span></div></div>
@@ -352,7 +360,7 @@ $('wMake').onclick = () => {
   const emh = $('cE').value + $('cM').value + $('cH').value;
   const items = ls.map(lid => ({ lid, emh: $('myLv').checked ? MYLV[lvOf(lid)] : emh }));
   if (items.every(it => it.emh === '000')) { toast('Choose at least one question'); return; }
-  const spec = { seed: seedNew(), emh: $('myLv').checked ? '000' : emh, items };
+  const spec = { seed: seedNew(), emh: $('myLv').checked ? '000' : emh, items, mixed: $('order').value === 'x' };
   if ($('myLv').checked) { const cnt = {}; items.forEach(it => { cnt[it.emh] = (cnt[it.emh] || 0) + 1; }); spec.emh = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0]; }
   let km = studentKey(items); if (XP) { const v = $('tKeySel').value; if (v !== 'student') km = v; }
   const out = buildSheet(spec, km, $('space').value);
