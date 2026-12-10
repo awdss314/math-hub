@@ -1478,7 +1478,7 @@ function render(){if(S.tab==='desmos'&&!S.list||(S.list&&LMAIN<0&&!S.data)){rend
     else if(vt){const TC='#e8590c',px=X(x0),py=Y(y0),fx2=v=>S.lblDec?dec(v):VX(null,v),xs=fx2(x0).replace(/^≈\s*/,''),ap=/^≈/.test(fx2(x0));
       ctx.save();ctx.strokeStyle=TC;ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(px,0);ctx.lineTo(px,H);ctx.stroke();ctx.restore();
       ctx.fillStyle=TC;ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(px,py,6,0,7);ctx.fill();ctx.stroke();obs.push([px-6,py-6,12,12]);
-      const eq='x '+(ap?'≈':'=')+' '+xs;dzLabel('tangent: '+eq+' (vertical) · slope undefined',px,py,TC,obs);
+      const eq='x '+(ap?'≈':'=')+' '+xs;dzLabel('tangent: '+eq+' (vertical)  ·  slope m is undefined',px,py,TC,obs);
       TANROW=['Tangent line','at '+PT(x0,y0)+': <b>'+eq+'</b> (vertical tangent line)<br>slope (IROC) at x = '+fx2(x0)+': m is <b>undefined</b>']}
     else if(!isFinite(y0)||!isFinite(m))TANROW=['Tangent line','no tangent line at x = '+VX(null,x0)+' (the function is undefined or not smooth there)'];
     else{const mm=niceX(m,false),b=niceX(y0-mm*x0,false),TC='#e8590c',fx2=v=>S.lblDec?dec(v):VX(null,v);
@@ -1488,7 +1488,7 @@ function render(){if(S.tab==='desmos'&&!S.list||(S.list&&LMAIN<0&&!S.data)){rend
       const si=(mm===0?'':(mm===1?'':mm===-1?MI:M.s)+'x')+(b===0?(mm===0?'0':''):(mm===0?(b<0?MI:'')+Bb.s:(b<0?' − ':' + ')+Bb.s));
       let eq;if(S.lblDec||M.ap||(!Bb.ap))eq='y '+(M.ap||Bb.ap?'≈':'=')+' '+si;
       else eq='y'+(y0===0?'':(y0<0?' + ':' − ')+Y0.s)+' = '+(mm===1?'':mm===-1?MI:M.s)+(x0===0?'x':'(x'+(x0<0?' + ':' − ')+X0.s+')');
-      dzLabel('tangent: '+eq,px,py,TC,obs);
+      dzLabel('tangent: '+eq+'  ·  slope m '+(M.ap?'≈':'=')+' '+ms,px,py,TC,obs);
       TANROW=['Tangent line','at '+PT(x0,y0)+': <b>'+eq+'</b><br>slope (IROC) at x = '+fx2(x0)+': m '+(M.ap?'≈':'=')+' '+ms]}}
   {const tt=trText();if(tt){const px=X(TRC.x),py=Y(tt.y);if(px>=-8&&px<=W+8&&py>=-8&&py<=H+8){ctx.fillStyle=tt.hole?'#fff':BLUE;ctx.strokeStyle=tt.hole?BLUE:'#fff';ctx.lineWidth=tt.hole?3:2.5;ctx.beginPath();ctx.arc(px,py,7,0,7);ctx.fill();ctx.stroke();obs.push([px-7,py-7,14,14]);dzLabel(tt.t,px,py,BLUE,obs)}}}
   $('note').textContent=hidden?hidden+' label'+(hidden>1?'s':'')+' hidden to avoid overlap. Zoom in, or tap a dot to show its label.':'Tap a dot or asymptote to show its label · drag to pan · pinch to zoom';
