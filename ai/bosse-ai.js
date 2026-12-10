@@ -92,7 +92,6 @@
     notset: 'Photo reading isn’t switched on yet. Type the function instead.',
     limit: 'That’s a lot of photos for one hour. Wait a bit, or type the function instead.',
     relay: 'The photo service didn’t accept this Expert Mode password. Turn Expert Mode off and on again with your password; if it still happens, the password needs to be added to the relay’s EXPERT_PASSWORDS list.',
-    'Unknown task.': 'The Question Solver needs the newest relay. Mr. Bossé: paste the new bosse-relay.js into the Cloudflare Worker and deploy it.',
     credit: 'Photo reading is paused (the class credit has run out). Type the function instead, and tell Mr. Bossé.',
     unclear: 'I couldn’t make sense of that picture. Try a clearer, closer photo.',
     busy: 'Photo reading didn’t work just now. Try again in a moment.',
