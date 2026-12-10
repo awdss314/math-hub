@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="../calculus/katex/katex.min.css">
 <style>
 :root{--bg:#fbfcfd;--ink:#16233f;--mut:#4a5568;--grid:#d9e8f1;--grid2:#bcd5e4;--blue:#1f6fd1;--green:#1d7a46;--red:#d6312b;--orange:#b45309;--hl:#fff3a8;--soft:#f4f8fb;
- --e:#1d7a46;--m:#b45309;--h:#b91c1c;--display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif}
+ --e:#15803d;--m:#7c3aed;--h:#dc2626;--display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;min-height:100vh;color:var(--ink);font:17px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip;background-color:var(--bg);
@@ -268,8 +268,10 @@ function grade(c, area) {
   if (c.t === 'nums') { const r = ins.map((s, i) => close(s, c.v[i], c.tol)); if (r.some(x => x === null)) return null; return r.every(Boolean); }
   if (c.t === 'set') { const xs = ins[0].split(/[,;]+/).map(parseNum).filter(x => !isNaN(x)).sort((a, b) => a - b), v = c.v.slice().sort((a, b) => a - b); if (!xs.length) return null; return xs.length === v.length && xs.every((x, i) => Math.abs(x - v[i]) < 1e-6); }
 }
-const answerHTML = qq => qq.c.t === 'mc' ? `<b>${String.fromCharCode(65 + qq.c.k)}.</b> ${R(qq.a)}` : R(qq.a);
-const solHTML = qq => `<div class="sol">${qq.s.map(l => `<div class="ln">${R(l)}</div>`).join('')}<div class="ln"><b>Answer:</b> ${answerHTML(qq)}</div></div>`;
+const answerHTML = (qq, open) => qq.c.t === 'mc' && !open ? `<b>${String.fromCharCode(65 + qq.c.k)}.</b> ${R(qq.a)}` : R(qq.a);
+const solHTML = (qq, open) => `<div class="sol">${qq.s.map(l => `<div class="ln">${R(l)}</div>`).join('')}<div class="ln"><b>Answer:</b> ${answerHTML(qq, open)}</div></div>`;
+// worksheets: no multiple choice, the question is answered in full
+const wsQ = qq => qq.c.t !== 'mc' ? qq.q : (/^Which statement gives the end behaviour of/.test(qq.q) ? qq.q.replace('Which statement gives the end behaviour of', 'State the end behaviour of').replace(/\?$/, '.') : qq.q).replace(/a power function\?$/, 'a power function? Explain.');
 
 /* ---------- practice (adaptive) ---------- */
 let P = null;
@@ -329,7 +331,7 @@ function buildSheet(spec, keyMode, space) {
   const qs = [];
   for (const it of spec.items) { const list = []; M.LV.forEach((lv, j) => { for (let i = 0; i < +it.emh[j]; i++) list.push(M.make(spec.seed, it.lid, lv, i)); }); qs.push([it.lid, list]); }
   const id = makeId(spec.seed, spec.emh, spec.items), total = qs.reduce((s, x) => s + x[1].length, 0);
-  const qhtml = (qq, inline) => `<div class="qq"><div class="qc ${qq.lvl}">${qq.lvl}${qq.n}.</div><div>${R(qq.q)}${qq.c.t === 'mc' ? `<ol class="opts">${qq.c.opts.map((o, i) => `<li>${String.fromCharCode(65 + i)}. ${RO(o)}</li>`).join('')}</ol>` : ''}${inline ? solHTML(qq) : '<div class="space"></div>'}</div></div>`;
+  const qhtml = (qq, inline) => `<div class="qq"><div class="qc ${qq.lvl}">${qq.lvl}${qq.n}.</div><div>${R(wsQ(qq))}${inline ? solHTML(qq, 1) : '<div class="space"></div>'}</div></div>`;
   const inline = keyMode === 'inline';
   let h = `<div class="page sp-${space}"><div class="sheethead"><h3>MHF4U Worksheet${inline ? ' <span style="color:#1546a8">(Solutions)</span>' : ''}</h3><div>ID: <span class="idtag">${id}</span></div></div>
     <div class="nameline">Name: <span></span> Date: <span></span></div>
@@ -338,7 +340,7 @@ function buildSheet(spec, keyMode, space) {
   h += '</div>';
   if (keyMode === 'answers' || keyMode === 'solutions') {
     h += `<div class="page keyp"><div class="sheethead"><h3>${keyMode === 'answers' ? 'Answers' : 'Solutions'}</h3><div>ID: <span class="idtag">${id}</span></div></div>`;
-    for (const [lid, list] of qs) h += `<div class="lsec"><h4>Lesson ${lid}: ${esc(lessonName(lid))}</h4>${keyMode === 'answers' ? `<div class="anslist">${list.map(qq => `<div><b class="qc ${qq.lvl}">${qq.lvl}${qq.n}.</b> ${answerHTML(qq)}</div>`).join('')}</div>` : list.map(qq => `<div class="qq"><div class="qc ${qq.lvl}">${qq.lvl}${qq.n}.</div><div>${solHTML(qq)}</div></div>`).join('')}</div>`;
+    for (const [lid, list] of qs) h += `<div class="lsec"><h4>Lesson ${lid}: ${esc(lessonName(lid))}</h4>${keyMode === 'answers' ? `<div class="anslist">${list.map(qq => `<div><b class="qc ${qq.lvl}">${qq.lvl}${qq.n}.</b> ${answerHTML(qq, 1)}</div>`).join('')}</div>` : list.map(qq => `<div class="qq"><div class="qc ${qq.lvl}">${qq.lvl}${qq.n}.</div><div>${solHTML(qq, 1)}</div></div>`).join('')}</div>`;
     h += '</div>';
   }
   return { html: h, id };
