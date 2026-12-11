@@ -138,7 +138,7 @@ app('7', [
 ]);
 
 /* ---------- Unit 8: Lines and Planes ---------- */
-const lin = (p0, d) => (d === 0 ? `${p0}` : `${p0}${sg(d)}t`.replace(/ 1t$/, ' t'));
+const lin = (p0, d) => (d === 0 ? `${p0}` : p0 === 0 ? `${d === 1 ? '' : d === -1 ? '-' : d}t` : `${p0}${sg(d)}t`.replace(/ 1t$/, ' t'));
 app('8', [
   r => { const P0 = [r.i(-5, 5), r.i(-5, 5), r.i(0, 5)], d = [r.nz(-4, 4), r.nz(-4, 4), r.i(1, 4)], t = r.i(1, 5), X = P0.map((x, i) => x + t * d[i]);
     return { q: `A drone flies along ${m(`[x, y, z] = ${vT(P0)} + t${vT(d)}`)}, where ${m('t')} is in seconds and distances are in metres. Where is the drone after ${t} seconds, and how high is it?`, a: m(`(${X.join(', ')}),\\ ${X[2]}\\text{ m high}`), s: [D(`[x, y, z] = ${vT(P0)} + ${t}${vT(d)}`), D(`= ${vT(X)}`), `The height is the ${m('z')}-coordinate, ${X[2]} m.`], c: nums(['x', 'y', 'z'], X) }; },

@@ -10,7 +10,7 @@ const r1 = x => fx(x, 1), r2 = x => fx(x, 2);
 const iv = (lo, hi) => `(${lo === null ? '-\\infty' : Q.of(lo).tex()}, ${hi === null ? '\\infty' : Q.of(hi).tex()})`;
 const sum3 = (a, b) => a.map((x, i) => x + b[i]);
 const nv = (l, v, t = 0.06) => ({ t: 'nums', labels: l, v, tol: t });
-const lin = (p0, d, v = 't') => (d === 0 ? `${p0}` : `${p0}${sg(d)}${v}`.replace(new RegExp(' 1' + v + '$'), ' ' + v));
+const lin = (p0, d, v = 't') => (d === 0 ? `${p0}` : p0 === 0 ? `${d === 1 ? '' : d === -1 ? '-' : d}${v}` : `${p0}${sg(d)}${v}`.replace(new RegExp(' 1' + v + '$'), ' ' + v));
 const plane = (n, Dd) => { let t = ''; ['x', 'y', 'z'].forEach((c, i) => { const k = n[i]; if (!k) return; t += (t ? (k < 0 ? ' - ' : ' + ') : (k < 0 ? '-' : '')) + (Math.abs(k) === 1 ? '' : Math.abs(k)) + c; }); return `${t}${sg(Dd)} = 0`; };
 const vcomb = (U, V) => { let t = ''; [[U, 'u'], [V, 'v']].forEach(([k, c]) => { if (!k) return; t += (t ? (k < 0 ? ' - ' : ' + ') : (k < 0 ? '-' : '')) + (Math.abs(k) === 1 ? '' : Math.abs(k)) + `\\vec{${c}}`; }); return t || '\\vec{0}'; };
 const ijk = v => { let s = ''; ['\\vec{i}', '\\vec{j}', '\\vec{k}'].slice(0, v.length).forEach((u, i) => { const c = v[i]; if (!c) return; s += (s ? (c > 0 ? ' + ' : ' - ') : (c < 0 ? '-' : '')) + (Math.abs(c) === 1 ? '' : Math.abs(c)) + u; }); return s || '\\vec{0}'; };
