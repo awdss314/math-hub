@@ -585,8 +585,10 @@ function visList() { const N = { none: 'No answers', answers: 'Final answers onl
 buildPicker(); badges(); xpApply(); setTab('prac');
 // offline: save this page on the device after the first visit
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) { try { navigator.serviceWorker.register('sw.js').then(reg => { if (!navigator.serviceWorker.controller) reg.addEventListener('updatefound', () => { const w = reg.installing; if (w) w.addEventListener('statechange', () => { if (w.state === 'activated') toast('Saved for offline use'); }); }); }).catch(() => {}); } catch (e) {} }
-window.__mhf = { parseId, makeId, buildSheet, grade, parseNum, cur: () => P && P.cur, tt: () => TT };
+window.__mhf = { parseId, makeId, buildSheet, grade, parseNum, cur: () => P && P.cur, tt: () => TT, M, C, R, K, esc, RO, wsQ, chosen, lessonName, unitLabel, toast, isXP: () => XP };
 })();
 </script>
+<script src="../shared/bosse-mc.js"></script>
+<script src="../shared/bosse-make.js"></script>
 </body>
 </html>

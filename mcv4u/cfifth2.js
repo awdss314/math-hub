@@ -84,7 +84,7 @@ add('7.1', 'e', r => { const A = [r.i(-6, 6), r.i(-6, 6)], B = [r.i(-6, 6), r.i(
 add('7.1', 'm', r => { const u = vec2(r), w = vec2(r), a = r.nz(-3, 3), b = r.nz(-3, 3), res = addv(sv(a, u), sv(b, w));
   return { q: `Given ${m(`\\vec{u} = ${VT(u)}`)} and ${m(`\\vec{v} = ${VT(w)}`)}, find ${m(combo(a, b))}.`, a: m(VT(res)), s: [D(`= ${VT(sv(a, u))} + ${VT(sv(b, w))}`), D(`= ${VT(res)}`)], c: nums(['x', 'y'], res) }; });
 add('7.1', 'h', r => { const [a, b] = r.pick([[3, 4], [5, 12], [8, 6], [6, 8]]), s = r.pick([-1, 1]), u = [s * a, b], k = r.pick([10, 15, 20, 26]), n = Math.hypot(a, b), res = [k * u[0] / n, k * u[1] / n];
-  return { q: `Find a vector of magnitude ${k} in the same direction as ${m(`\\vec{v} = ${VT(u)}`)}.`, a: m(VT(res.map(x => H.fracOf(+x.toFixed(6))))), s: [D(`|\\vec{v}| = ${n}`), D(`\\frac{${k}}{${n}}${VT(u)}`), D(`= ${VT(res.map(x => H.fracOf(+x.toFixed(6))))}`)], c: nv(['x', 'y'], res, 0.006) }; });
+  return { q: `Find a vector of magnitude ${k} in the same direction as ${m(`\\vec{v} = ${VT(u)}`)}.`, a: m(VT([q(k * u[0], n), q(k * u[1], n)])), s: [D(`|\\vec{v}| = ${n}`), D(`\\frac{${k}}{${n}}${VT(u)}`), D(`= ${VT([q(k * u[0], n), q(k * u[1], n)])}`)], c: nv(['x', 'y'], res, 0.006) }; });
 
 /* 7.2 */
 add('7.2', 'e', r => { const u = vec2(r), w = vec2(r), d = dot(u, w);

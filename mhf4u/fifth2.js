@@ -80,7 +80,7 @@ add('5.1', 'h', r => { const a = r.nz(-5, 5), k = r.i(2, 5), c = r.i(-4, 4);
 /* 5.2 */
 add('5.2', 'e', r => { const pr = r.pick([['\\sec\\frac{\\pi}{2}', ['\\csc\\frac{\\pi}{2}', '\\sec\\pi', '\\cot\\frac{\\pi}{4}']], ['\\csc\\pi', ['\\sec\\pi', '\\csc\\frac{\\pi}{2}', '\\cot\\frac{\\pi}{4}']], ['\\cot 0', ['\\sec 0', '\\csc\\frac{\\pi}{2}', '\\cot\\frac{\\pi}{2}']]]);
   return { q: 'Which value is not defined?', a: m(pr[0]), s: [`${m(pr[0])} would need division by 0.`], c: mc(r, pr[0], pr[1]) }; });
-add('5.2', 'm', r => { const n = r.pick([2, 3, 4, 8, 9, 10]), fn = r.pick(['csc', 'sec']), base = H.trigAll(n)[fn === 'csc' ? 'sin' : 'cos'], v = 1 / H.radV(base) ** 2, f = fracOf(+v.toFixed(6));
+add('5.2', 'm', r => { const n = r.pick([2, 3, 4, 8, 9, 10]), fn = r.pick(['csc', 'sec']), base = H.trigAll(n)[fn === 'csc' ? 'sin' : 'cos'], v = 1 / H.radV(base) ** 2, f = q(Math.round(v * 3), 3);
   return { q: `Determine the exact value of ${m(`\\${fn}^{2}${H.angTeX(n)}`)}.`, a: m(f.tex()), s: [D(`\\${fn}${H.angTeX(n)} = \\frac{1}{${RT(base)}}`), D(`\\${fn}^{2}${H.angTeX(n)} = ${f.tex()}`)], c: num(f) }; });
 add('5.2', 'h', r => { const pr = r.pick([['\\sec x = 2', [4, 20]], ['\\csc x = 2', [2, 10]], ['\\sec x = -2', [8, 16]], ['\\csc x = -\\sqrt{2}', [15, 21]]]);
   return { q: `Solve ${m(pr[0])} for ${m('x \\in [0, 2\\pi]')}.`, a: m(`x = ${pr[1].map(n => H.angTeX(n)).join(',\\ ')}`), s: [`Rewrite with the reciprocal: ${m(pr[0].replace('\\sec x', '\\cos x').replace('\\csc x', '\\sin x').replace('= 2', '= \\frac{1}{2}').replace('= -2', '= -\\frac{1}{2}').replace('-\\sqrt{2}', '-\\frac{\\sqrt{2}}{2}'))}.`, D(`x = ${pr[1].map(n => H.angTeX(n)).join(',\\ ')}`)], c: setT('x', pr[1].map(n => n * PI / 12), 0.011) }; });

@@ -166,7 +166,7 @@ const per = ([n, d]) => { const f = q(2 * d, n); return f.d === 1 ? `${f.n === 1
 const kT = ([n, d]) => (d === 1 ? (n === 1 ? '' : String(n)) : `\\frac{${n}}{${d}}`);
 add('5.3', 'e',
   r => { const a = r.i(1, 6), k = r.pick(KQ), c = r.i(-6, 6), f = r.pick(['\\sin', '\\cos']);
-    return { q: `State the amplitude, the period and the equation of the axis of ${m(`y = ${a === 1 ? '' : a}${f}\\left(${kT(k)}x\\right)${sg(c)}`)}.`, a: m(`a = ${a},\\ \\text{period } ${per(k)},\\ y = ${c}`), s: [`Amplitude ${m(a)}.`, D(`\\text{period} = \\frac{2\\pi}{${kT(k) || 1}}`), D(`= ${per(k)}`), `The axis is ${m(`y = ${c}`)}.`], c: nums(['Amplitude', 'Period', 'Axis y ='], [a, 2 * Math.PI * k[1] / k[0], c].map(x => Q.of(fracOf(x)))) }; },
+    return { q: `State the amplitude, the period and the equation of the axis of ${m(`y = ${a === 1 ? '' : a}${f}\\left(${kT(k)}x\\right)${sg(c)}`)}.`, a: m(`a = ${a},\\ \\text{period } ${per(k)},\\ y = ${c}`), s: [`Amplitude ${m(a)}.`, D(`\\text{period} = \\frac{2\\pi}{${kT(k) || 1}}`), D(`= ${per(k)}`), `The axis is ${m(`y = ${c}`)}.`], c: { t: 'nums', labels: ['Amplitude', 'Period', 'Axis y ='], v: [a, 2 * Math.PI * k[1] / k[0], c], tol: 0.011 } }; },
   r => { const c = r.i(-5, 8), a = r.i(1, 6);
     return { q: `A sinusoidal function has a maximum value of ${c + a} and a minimum value of ${c - a}. Determine its amplitude and the equation of its axis.`, a: m(`a = ${a},\\ y = ${c}`), s: [D(`a = \\frac{${c + a} - ${P(c - a)}}{2}`), D(`= ${a}`), D(`c = \\frac{${c + a} + ${P(c - a)}}{2}`), D(`= ${c}`)], c: nums(['Amplitude', 'Axis y ='], [a, c]) }; });
 add('5.3', 'm',

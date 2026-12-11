@@ -119,8 +119,8 @@ add('7.1', 'e',
   r => { const k = r.nz(-5, 5), v = [r.i(-9, 9), r.i(-9, 9)];
     return { q: `Given ${m(`${VN('v')} = ${VT(v)}`)}, find ${m(`${k}${VN('v')}`)}.`, a: m(VT(sv(k, v))), s: [D(`${k}${VT(v)} = ${VT(sv(k, v))}`)], c: nums(['x', 'y'], sv(k, v)) }; });
 add('7.1', 'm',
-  r => { const [a, b] = r.pick([[3, 4], [5, 12], [6, 8], [8, 15]]).map(x => x * r.pick([1, -1])), M0 = Math.hypot(a, b), k = r.pick([2, 3, 10]), w = [a * k / M0, b * k / M0];
-    return { q: `Find a vector of magnitude ${k} in the same direction as ${m(`${VN('v')} = ${VT([a, b])}`)}.`, a: m(VT(w.map(x => Q.of(H.fracOf(x))))), s: [D(`|${VN('v')}| = ${M0}`), D(`${k}\\cdot\\frac{1}{${M0}}${VT([a, b])} = ${VT(w.map(x => Q.of(H.fracOf(x))))}`)], c: nums(['x', 'y'], w.map(x => H.fracOf(x))) }; },
+  r => { const [a, b] = r.pick([[3, 4], [5, 12], [6, 8], [8, 15]]).map(x => x * r.pick([1, -1])), M0 = Math.hypot(a, b), k = r.pick([2, 3, 10]), w = [a * k / M0, b * k / M0], wq = [q(a * k, M0), q(b * k, M0)];
+    return { q: `Find a vector of magnitude ${k} in the same direction as ${m(`${VN('v')} = ${VT([a, b])}`)}.`, a: m(VT(wq)), s: [D(`|${VN('v')}| = ${M0}`), D(`${k}\\cdot\\frac{1}{${M0}}${VT([a, b])} = ${VT(wq)}`)], c: nums(['x', 'y'], wq) }; },
   r => { const A = [r.i(-9, 9), r.i(-9, 9)], Bp = [r.i(-9, 9), r.i(-9, 9)], Mp = [A[0] + Bp[0], A[1] + Bp[1]].map(x => q(x, 2));
     return { q: `Find the midpoint of ${m(`A(${A.join(', ')})`)} and ${m(`B(${Bp.join(', ')})`)} using ${m('\\overrightarrow{OM} = \\frac{1}{2}(\\overrightarrow{OA} + \\overrightarrow{OB})')}.`, a: m(`M\\left(${Mp.map(x => x.tex()).join(', ')}\\right)`), s: [D(`\\overrightarrow{OM} = \\frac{1}{2}(${VT(A)} + ${VT(Bp)})`), D(`= ${VT(Mp)}`)], c: nums(['x', 'y'], Mp) }; });
 add('7.1', 'h',

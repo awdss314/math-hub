@@ -287,7 +287,7 @@ add('5.A', 'h',
   r => { const xs = [0, 1, 2, 3, 4], kind = r.pick(['linear', 'quadratic', 'exponential']), ys = kind === 'linear' ? xs.map(x => 4 * x + 7) : kind === 'quadratic' ? xs.map(x => 3 * x * x + 2) : xs.map(x => 3 * 3 ** x), x0 = 6, pred = kind === 'linear' ? 4 * x0 + 7 : kind === 'quadratic' ? 3 * x0 * x0 + 2 : 3 * 3 ** x0, eq = kind === 'linear' ? 'y = 4x + 7' : kind === 'quadratic' ? 'y = 3x^{2} + 2' : 'y = 3(3)^{x}';
     return { q: `Use differences or ratios to decide which model fits, write the equation and predict ${m('y')} at ${m(`x = ${x0}`)}.${VT('x', 'y', xs, ys)}`, a: `${kind}; ${m(`${eq};\\ ${pred}`)}`, s: [`First differences: ${ys.slice(1).map((v, i) => v - ys[i]).join(', ')}.`, kind === 'linear' ? 'Constant: linear.' : kind === 'quadratic' ? 'Second differences are constant: quadratic.' : 'Ratios are constant (3): exponential.', D(eq), D(`y(${x0}) = ${pred}`)], c: num(pred) }; });
 add('6.A', 'e',
-  r => { const C0 = r.pick([-10, 0, 20, 37, 100]), F = 9 / 5 * C0 + 32;
+  r => { const C0 = r.pick([-10, 0, 20, 37, 100]), F = +(9 / 5 * C0 + 32).toFixed(2);
     return { q: `Use ${m('F = \\frac{9}{5}C + 32')} to convert ${C0}°C to Fahrenheit.`, a: m(`${F}^{\\circ}\\text{F}`), s: [D(`F = \\frac{9}{5}(${C0}) + 32`), D(`= ${F}`)], c: num(F) }; },
   r => { const d = r.i(100, 600), t = r.i(2, 6);
     return { q: `Rearrange ${m('d = st')} to solve for ${m('t')}, then find the time to travel ${d} km at ${d / t} km/h.`, a: m(`t = \\frac{d}{s};\\ ${t}\\text{ h}`), s: [D('t = \\frac{d}{s}'), D(`= \\frac{${d}}{${d / t}}`), D(`= ${t}`)], c: num(t) }; });

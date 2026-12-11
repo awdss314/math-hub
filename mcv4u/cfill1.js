@@ -129,8 +129,8 @@ add('2.1', 'e',
   r => { const a = r.i(2, 6), b = r.i(-4, 5);
     return { q: `Simplify ${m(`x^{${a}} \\times x^{${b}}`)}.`, a: m(`x^{${a + b}}`), s: [D(`x^{${a}} \\times x^{${b}} = x^{${a} + ${P(b)}}`), D(`= x^{${a + b}}`)], c: num(a + b) }; });
 add('2.1', 'm',
-  r => { const a = r.pick([2, 4, 5]), n = r.pick([3, 4]), e = q(-a, n);
-    return { q: `Express ${m(`\\frac{1}{\\sqrt[${n}]{x^{${a}}}}`)} as a power of ${m('x')}.`, a: m(`x^{-\\frac{${a}}{${n}}}`), s: [D(`\\sqrt[${n}]{x^{${a}}} = x^{\\frac{${a}}{${n}}}`), D(`\\frac{1}{x^{\\frac{${a}}{${n}}}} = x^{-\\frac{${a}}{${n}}}`)], c: num(e) }; },
+  r => { const a = r.pick([2, 4, 5]), n = r.pick([3, 4]), e = q(-a, n); if (a % n === 0) return null; const pe = q(a, n).tex();
+    return { q: `Express ${m(`\\frac{1}{\\sqrt[${n}]{x^{${a}}}}`)} as a power of ${m('x')}.`, a: m(`x^{-${pe}}`), s: [D(`\\sqrt[${n}]{x^{${a}}} = x^{${pe}}`), D(`\\frac{1}{x^{${pe}}} = x^{-${pe}}`)], c: num(e) }; },
   r => { const a = r.nz(-5, 5), b = r.nz(-5, 5), n = r.i(2, 4);
     return { q: `Expand and write as a sum of powers of ${m('x')}: ${m(`x^{${n}}\\left(${cf(a)}x${sg(b)}x^{-1}\\right)`)}`.replace('1x^{-1}', 'x^{-1}'), a: m(`${cf(a)}x^{${n + 1}}${sg(b)}x^{${n - 1}}`.replace('x^{1}', 'x')), s: [D(`${cf(a)}x^{${n} + 1}${sg(b)}x^{${n} - 1}`), D(`= ${cf(a)}x^{${n + 1}}${sg(b)}x^{${n - 1}}`.replace('x^{1}', 'x'))], c: nums(['Coefficient of the higher power', 'Coefficient of the lower power'], [a, b]) }; });
 add('2.1', 'h',
@@ -233,7 +233,7 @@ add('4.2', 'm',
   r => { const a = r.nz(-5, 5), k = r.nz(-6, 6), right = `${2 * a}x${-k > 0 ? ' + ' : ' - '}${Math.abs(k) === 1 ? '' : Math.abs(k)}\\sin x`;
     return { q: `Differentiate ${m(`y = ${cf(a)}x^{2}${k > 0 ? ' + ' : ' - '}${Math.abs(k) === 1 ? '' : Math.abs(k)}\\cos x`)}.`, a: m(`y' = ${right}`), s: [D(`y' = ${right}`)], c: mc(r, right, [`${2 * a}x${k > 0 ? ' + ' : ' - '}${Math.abs(k) === 1 ? '' : Math.abs(k)}\\sin x`, `${2 * a}x${-k > 0 ? ' + ' : ' - '}${Math.abs(k) === 1 ? '' : Math.abs(k)}\\cos x`, `${a}x${-k > 0 ? ' + ' : ' - '}${Math.abs(k) === 1 ? '' : Math.abs(k)}\\sin x`]) }; },
   r => { const a = r.nz(-6, 6), pr = r.pick([['0', 0], ['\\frac{\\pi}{3}', Math.PI / 3], ['\\frac{\\pi}{2}', Math.PI / 2], ['\\pi', Math.PI]]), v = -a * Math.cos(pr[1]);
-    return { q: `For ${m(`y = ${cf(a)}\\cos x`)}, find ${m("y''")} and evaluate it at ${m(`x = ${pr[0]}`)}.`, a: m(`y'' = ${cf(-a)}\\cos x,\\ ${fx(v, 2).replace(/\.00$/, '').replace(/0$/, '')}`), s: [D(`y' = ${cf(-a)}\\sin x`), D(`y'' = ${cf(-a)}\\cos x`), D(`y''\\left(${pr[0]}\\right) = ${-a}\\cos ${pr[0]}`), D(`= ${fx(v, 2).replace(/\.00$/, '').replace(/0$/, '')}`)], c: num(v, 0.001) }; });
+    return { q: `For ${m(`y = ${cf(a)}\\cos x`)}, find ${m("y''")} and evaluate it at ${m(`x = ${pr[0]}`)}.`, a: m(`y'' = ${cf(-a)}\\cos x,\\ ${String(+(Math.abs(v) < 1e-9 ? 0 : v).toFixed(2))}`), s: [D(`y' = ${cf(-a)}\\sin x`), D(`y'' = ${cf(-a)}\\cos x`), D(`y''\\left(${pr[0]}\\right) = ${cf(-a)}\\cos ${pr[0]}`), D(`= ${String(+(Math.abs(v) < 1e-9 ? 0 : v).toFixed(2))}`)], c: num(v, 0.001) }; });
 add('4.2', 'h',
   r => { const a = r.pick([1, 2, 3]);
     return { q: `Find the values of ${m('x')} in ${m('[0, 2\\pi]')} where the tangent to ${m(`y = ${a === 1 ? '' : a}\\sin x + ${a === 1 ? '' : a}\\cos x`)} is horizontal.`, a: m('x = \\frac{\\pi}{4},\\ \\frac{5\\pi}{4}'), s: [D(`y' = ${a === 1 ? '' : a}\\cos x - ${a === 1 ? '' : a}\\sin x`), D('\\cos x - \\sin x = 0'), D('\\tan x = 1'), D('x = \\frac{\\pi}{4},\\ \\frac{5\\pi}{4}')], c: setT('x', [Math.PI / 4, 5 * Math.PI / 4], 0.011) }; },
