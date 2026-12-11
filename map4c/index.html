@@ -102,6 +102,7 @@ table.tch{width:100%;max-width:760px}table.tch td{vertical-align:top;text-align:
 .mcb:hover{background:var(--hl)}.mcb.pick{background:var(--ink);color:#fff}
 .mcb.good{background:#dff3e6;color:var(--ink);border-color:var(--green)}.mcb.badc{background:#fdecea;color:var(--ink);border-color:var(--red)}
 .fb{padding:10px 14px;border-radius:6px;margin:10px 0;font-weight:700}
+.ladder{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 4px;font-size:13px}.rung{border:2px solid #cfd6e3;border-radius:999px;padding:2px 10px;color:#5a6478;font-weight:700}.rung.now.e,.rung.got.e{border-color:var(--e);color:var(--e)}.rung.now.m,.rung.got.m{border-color:var(--m);color:var(--m)}.rung.now.h,.rung.got.h{border-color:var(--h);color:var(--h)}.rung.now{background:var(--hl)}.rung.done.got{border-color:var(--green);color:var(--green)}.arr{color:#9aa3b5}.fixtag{background:#fdecea;border:1px solid var(--red);border-radius:6px;padding:1px 8px;font-weight:700}
 .fb.ok{background:#dff3e6;border:2px solid var(--green)}.fb.no{background:#fdecea;border:2px solid var(--red)}.fb.up{background:var(--hl);border:2px solid var(--ink)}
 .empty{color:var(--mut);font-style:italic}
 #pwov{position:fixed;inset:0;background:rgba(22,35,63,.55);display:grid;place-items:center;z-index:50;padding:16px}
@@ -153,7 +154,7 @@ footer{display:flex;justify-content:space-between;color:var(--mut);font-size:14p
   <!-- Practice -->
   <section class="card no-print" id="pPanel">
     <h2>2. Practise</h2>
-    <p class="tip" style="margin:0 0 12px">Get 2 right in a row to move up a level. Miss one twice and you move down a level.</p>
+    <p class="tip" style="margin:0 0 12px">Work through your lessons one at a time. Get 3 right in a row to climb from Easy to Medium to Hard, then master the lesson and move on. If you get one wrong, you will see the correct solution and then more questions like it until you have fixed the mistake.</p>
     <div class="row"><button class="btn go" id="pStart" type="button">Start practice</button></div>
     <div id="pArea"></div>
   </section>
@@ -260,7 +261,7 @@ function buildPicker() {
 }
 function syncUnits() { document.querySelectorAll('[data-unit]').forEach(cb => { const ls = [...document.querySelectorAll(`[data-lesson^="${cb.dataset.unit}."]`)]; const n = ls.filter(l => l.checked).length; cb.checked = n === ls.length; cb.indeterminate = n > 0 && n < ls.length; }); }
 const chosen = () => [...document.querySelectorAll('[data-lesson]:checked')].map(c => c.dataset.lesson);
-function badges() { document.querySelectorAll('[data-badge]').forEach(b => { const v = M.LV[lvOf(b.dataset.badge)]; b.className = 'lvb ' + v; b.textContent = v; }); }
+function badges() { document.querySelectorAll('[data-badge]').forEach(b => { const v = M.LV[lvOf(b.dataset.badge)], d = LVL[b.dataset.badge] && LVL[b.dataset.badge].done; b.className = 'lvb ' + v; b.textContent = d ? '✓' : v; b.title = d ? 'Mastered' : LVN[v]; }); }
 $('allBtn').onclick = () => { document.querySelectorAll('[data-lesson]').forEach(c => { c.checked = true; }); syncUnits(); };
 $('noneBtn').onclick = () => { document.querySelectorAll('[data-lesson]').forEach(c => { c.checked = false; }); syncUnits(); };
 
@@ -300,39 +301,81 @@ const solHTML = (qq, open) => `<div class="sol">${qq.s.map(l => `<div class="ln"
 // worksheets: no multiple choice, the question is answered in full
 const wsQ = qq => qq.c.t !== 'mc' ? qq.q : (/^Which statement gives the end behaviour of/.test(qq.q) ? qq.q.replace('Which statement gives the end behaviour of', 'State the end behaviour of').replace(/\?$/, '.') : qq.q).replace(/a power function\?$/, 'a power function? Explain.');
 
-/* ---------- practice (adaptive) ---------- */
+/* ---------- practice (mastery) ----------
+   One lesson at a time, starting at the student's level for it.
+   A wrong answer gets a second try; after that the worked solution is shown as a correction,
+   and the next questions are the same type (new numbers) until the student gets FIX of them right in a row.
+   GOAL correct in a row (first try) at a level moves up a level; doing that at Hard masters the lesson,
+   and practice moves on to the next lesson. Three misses in a row at Medium or Hard steps back one level for a while. */
+const GOAL = 3, FIX = 2;
 let P = null;
-$('pStart').onclick = () => { const ls = chosen(); if (!ls.length) { toast('Choose at least one lesson first'); return; } P = { ls, right: 0, tried: 0, streak: 0, seed: Math.random().toString(36).slice(2, 8), k: 0 }; nextQ(); $('pArea').scrollIntoView({ behavior: 'smooth' }); };
+const mastered = lid => !!(LVL[lid] && LVL[lid].done);
+$('pStart').onclick = () => {
+  const ls = chosen(); if (!ls.length) { toast('Choose at least one lesson first'); return; }
+  const todo = ls.filter(l => !mastered(l));
+  P = { ls, todo: todo.length ? todo : ls.slice(), review: !todo.length, li: 0, right: 0, tried: 0, streak: 0, wrongRun: 0, fix: null, seed: Math.random().toString(36).slice(2, 8), k: 0, cycle: {} };
+  if (P.review) toast('You have mastered all of these lessons. Here is a review.');
+  nextQ(); $('pArea').scrollIntoView({ behavior: 'smooth' });
+};
+// next question type for a lesson/level: go through every type in a shuffled cycle
+function nextType(lid, lv) {
+  const key = lid + lv, n = M.practiceTypes(lid, lv); let c = P.cycle[key];
+  if (!c || !c.left.length) { c = P.cycle[key] = { left: M.RNG(P.seed + key + (P.k)).shuffle([...Array(n).keys()]), last: c ? c.last : -1 }; if (c.left.length > 1 && c.left[0] === c.last) c.left.push(c.left.shift()); }
+  const t = c.left.shift(); c.last = t; return t;
+}
 function nextQ() {
-  const lid = P.ls[Math.floor(Math.random() * P.ls.length)], lv = M.LV[lvOf(lid)];
-  P.cur = M.make(P.seed + '-' + (P.k++), lid, lv, Math.floor(Math.random() * 6), true); P.miss = 0; P.done = false;
-  const qq = P.cur;
-  $('pArea').innerHTML = `<div class="pbar" style="margin-top:16px"><span><b>${qq.lesson}</b> ${esc(lessonName(qq.lesson))}</span><span class="lvb ${lv}" style="margin:0">${LVN[lv]}</span><span>Score: <b>${P.right}</b> / ${P.tried}</span><span>Streak: <b>${P.streak}</b></span></div>
+  if (P.li >= P.todo.length) return allDone();
+  const lid = P.fix ? P.fix.lid : P.review ? P.todo[Math.floor(Math.random() * P.todo.length)] : P.todo[P.li], lv = M.LV[lvOf(lid)];
+  const type = P.fix && P.fix.lid === lid && P.fix.lv === lv ? P.fix.type : nextType(lid, lv);
+  P.cur = M.makeType(P.seed + '-' + (P.k++), lid, lv, type); P.miss = 0; P.done = false;
+  const qq = P.cur, need = P.fix ? `<span class="fixtag">Fixing a mistake: ${P.fix.need - P.fix.got} more like this</span>` : `<span>${P.review ? 'Review' : `Level up: <b>${Math.min(P.streak, GOAL)}</b> / ${GOAL} in a row`}</span>`;
+  $('pArea').innerHTML = `<div class="pbar" style="margin-top:16px"><span><b>${qq.lesson}</b> ${esc(lessonName(qq.lesson))}${P.review ? '' : ` <span class="tip">(lesson ${P.li + 1} of ${P.todo.length})</span>`}</span><span class="lvb ${lv}" style="margin:0">${LVN[lv]}</span>${need}<span>Score: <b>${P.right}</b> / ${P.tried}</span></div>
+   ${progressHTML(lid)}
    <div class="pq">${R(qq.q)}</div><div class="inp" id="pIn">${inputHTML(qq.c)}</div>
    <div class="row"><button class="btn go" id="pCheck" type="button">Check</button><button class="btn" id="pSkip" type="button">Skip</button></div><div id="pFb"></div>`;
   $('pIn').querySelectorAll('.mcb').forEach(b => b.onclick = () => { if (P.done) return; $('pIn').querySelectorAll('.mcb').forEach(x => x.classList.remove('pick')); b.classList.add('pick'); });
   $('pIn').querySelectorAll('input').forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') $('pCheck').click(); }));
-  $('pCheck').onclick = check; $('pSkip').onclick = nextQ;
+  $('pCheck').onclick = check; $('pSkip').onclick = () => { if (!P.done) { P.streak = 0; } nextQ(); };
   const f = $('pIn').querySelector('input'); if (f) f.focus({ preventScroll: true });
+}
+function progressHTML(lid) {
+  const cur = lvOf(lid); return `<div class="ladder">${M.LV.map((v, i) => `<span class="rung ${v}${i < cur || mastered(lid) ? ' got' : i === cur ? ' now' : ''}">${LVN[v]}${i < cur || mastered(lid) ? ' ✓' : ''}</span>`).join('<span class="arr">→</span>')}<span class="arr">→</span><span class="rung done${mastered(lid) ? ' got' : ''}">Mastered${mastered(lid) ? ' ✓' : ''}</span></div>`;
 }
 function setLv(lid, d) { const o = LVL[lid] || (LVL[lid] = { lv: 0 }); const nv = Math.max(0, Math.min(2, (o.lv || 0) + d)); const ch = nv !== (o.lv || 0); o.lv = nv; saveL(); badges(); return ch; }
 function check() {
   if (P.done) { nextQ(); return; }
   const qq = P.cur, g = grade(qq.c, $('pIn')), fb = $('pFb');
   if (g === null) { fb.innerHTML = `<div class="fb no">${qq.c.t === 'mc' ? 'Choose an answer first.' : 'Type a number, a fraction like 5/2, a decimal, or use pi and sqrt( ). Separate answers with commas.'}</div>`; return; }
-  const show = showFor(qq.lesson); let msg = '';
-  if (g) {
-    P.done = true; P.tried++; P.right++;
-    if (P.miss === 0) { P.streak++; if (P.streak >= 2) { P.streak = 0; if (setLv(qq.lesson, 1)) msg = `<div class="fb up">Level up! ${qq.lesson} is now ${LVN[M.LV[lvOf(qq.lesson)]]}.</div>`; } } else P.streak = 0;
+  const show = showFor(qq.lesson), lid = qq.lesson; let msg = '';
+  if (!g && P.miss === 0) { P.miss = 1; fb.innerHTML = '<div class="fb no">Not quite. Check your work and try once more.</div>'; return; }
+  P.done = true; P.tried++;
+  if (g && P.miss === 0) { // right on the first try
+    P.right++; P.wrongRun = 0;
+    if (P.fix) { P.fix.got++; if (P.fix.got >= P.fix.need) { msg = `<div class="fb up">Mistake fixed! Now get ${GOAL} in a row to move up.</div>`; P.fix = null; } }
+    else P.streak++;
+    if (!P.fix && !P.review && P.streak >= GOAL) {
+      P.streak = 0;
+      if (lvOf(lid) < 2) { setLv(lid, 1); msg += `<div class="fb up">Level mastered! ${lid} moves up to ${LVN[M.LV[lvOf(lid)]]}.</div>`; }
+      else { LVL[lid] = Object.assign(LVL[lid] || {}, { lv: 2, done: 1 }); saveL(); badges(); P.li++; msg += `<div class="fb up">Lesson ${lid} mastered! ${P.li < P.todo.length ? `Next: lesson ${P.todo[P.li]}.` : 'That was the last lesson you chose.'}</div>`; }
+    }
     fb.innerHTML = `<div class="fb ok">Correct!</div>${msg}${show === 'solutions' ? solHTML(qq) : ''}`;
-  } else if (P.miss === 0) { P.miss = 1; fb.innerHTML = '<div class="fb no">Not quite. Try once more.</div>'; return; }
-  else {
-    P.done = true; P.tried++; P.streak = 0;
-    if (setLv(qq.lesson, -1)) msg = `<div class="fb up">${qq.lesson} moves to ${LVN[M.LV[lvOf(qq.lesson)]]} for a bit.</div>`;
-    fb.innerHTML = `<div class="fb no">Not correct.${show === 'none' ? ' Check your lesson notes, then try the next one.' : ''}</div>${msg}${show === 'answers' ? `<div class="sol"><b>Answer:</b> ${answerHTML(qq)}</div>` : show === 'solutions' ? solHTML(qq) : ''}`;
+  } else if (g) { // right on the second try: one more of the same type
+    P.right++; P.streak = 0;
+    if (!P.fix || P.fix.type !== qq.type || P.fix.lv !== qq.lvl) P.fix = { lid, lv: qq.lvl, type: qq.type, need: 1, got: 0 };
+    else P.fix.got = 0;
+    fb.innerHTML = `<div class="fb ok">Correct on the second try.</div><div class="fb up">Here is how to do it, then try another one like it.</div>${show === 'none' ? '' : solHTML(qq)}`;
+  } else { // wrong twice: correct it and repeat the same type
+    P.streak = 0; P.wrongRun++;
+    P.fix = { lid, lv: qq.lvl, type: qq.type, need: FIX, got: 0 };
+    if (P.wrongRun >= 3 && lvOf(lid) > 0) { setLv(lid, -1); P.wrongRun = 0; P.fix = null; msg = `<div class="fb up">Let's build up to it: ${lid} steps back to ${LVN[M.LV[lvOf(lid)]]} for now.</div>`; }
+    fb.innerHTML = `<div class="fb no">Not correct. Here is the correct solution. Study it, then you will get ${P.fix ? `${FIX} more questions like this one` : 'some easier questions'}.</div>${msg}${show === 'none' ? `<div class="sol"><b>Answer:</b> ${answerHTML(qq)}</div>` : solHTML(qq)}`;
   }
-  if (qq.c.t === 'mc') $('pIn').querySelectorAll('.mcb').forEach(b => { if (+b.dataset.mc === qq.c.k && (g || show !== 'none')) b.classList.add('good'); else if (b.classList.contains('pick') && !g) b.classList.add('badc'); });
-  $('pCheck').textContent = 'Next question';
+  if (qq.c.t === 'mc') $('pIn').querySelectorAll('.mcb').forEach(b => { if (+b.dataset.mc === qq.c.k) b.classList.add('good'); else if (b.classList.contains('pick') && !g) b.classList.add('badc'); });
+  $('pCheck').textContent = P.li >= P.todo.length ? 'Finish' : 'Next question';
+}
+function allDone() {
+  $('pArea').innerHTML = `<div class="fb ok" style="margin-top:16px">You have mastered every lesson you chose! Score: ${P.right} / ${P.tried}.</div><div class="row"><button class="btn go" id="pRev" type="button">Keep practising (review)</button></div>`;
+  $('pRev').onclick = () => { P.review = true; P.li = 0; P.todo = P.ls.slice(); P.fix = null; nextQ(); };
 }
 
 /* ---------- worksheet IDs ----------

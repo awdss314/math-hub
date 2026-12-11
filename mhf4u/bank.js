@@ -561,14 +561,23 @@ const LV = ['e', 'm', 'h'];
 function make(seed, lesson, lvl, idx, practice) {
   let L = BANK[lesson][lvl]; if (practice) { const f = L.filter(fn => !fn.ws); if (f.length) L = f; }
   const order = RNG(`${seed}|${lesson}|${lvl}|order`).shuffle(L.map((_, i) => i));
-  const maker = L[order[idx % L.length]];
+  return run(L[order[idx % L.length]], `${seed}|${lesson}|${lvl}|${idx}`, lesson, lvl, idx, order[idx % L.length]);
+}
+function run(maker, key, lesson, lvl, idx, type) {
   for (let tries = 0; tries < 80; tries++) {
-    try { const out = maker(RNG(`${seed}|${lesson}|${lvl}|${idx}|${tries}`)); if (out && !/NaN|undefined|Infinity/.test(out.q + out.a)) return Object.assign(out, { lesson, lvl, n: idx + 1 }); } catch (e) { if (tries === 79) throw e; }
+    try { const out = maker(RNG(`${key}|${tries}`)); if (out && !/NaN|undefined|Infinity/.test(out.q + out.a)) return Object.assign(out, { lesson, lvl, n: idx + 1, type }); } catch (e) { if (tries === 79) throw e; }
   }
   throw new Error('Could not make a question for ' + lesson);
 }
+// practice: a question of one particular type (index among the practice question types of that level)
+function practiceTypes(lesson, lvl) { const L = BANK[lesson][lvl], f = L.filter(fn => !fn.ws); return (f.length ? f : L).length; }
+function makeType(seed, lesson, lvl, type, practice = true) {
+  let L = BANK[lesson][lvl]; if (practice) { const f = L.filter(fn => !fn.ws); if (f.length) L = f; }
+  type = ((type % L.length) + L.length) % L.length;
+  return run(L[type], `${seed}|${lesson}|${lvl}|t${type}`, lesson, lvl, 0, type);
+}
 
-root.MHF4U = { RNG, Q, COURSE, BANK, LV, make, hashStr,
+root.MHF4U = { RNG, Q, COURSE, BANK, LV, make, makeType, practiceTypes, hashStr,
   H: { Q, q, T, P, m, D, gcd, polyTeX, coefTeX, evalC, mulC, linF, powF, lead, ebTeX, ivTeX, ivOnly, mc, num, nums, set, tableHTML, fact, INF, NINF, dec, ALL_EB, ebDesc,
        W, self, DESMOS, subTeX, synth, synthTeX, rootFactor, fromRoots, polyRoots, dec2, sqrtS, quadFormula, chartHTML, chartSolution, fracOf, RAD, radMul, radInv, radV, radTeX, radSumTeX, angTeX, trig12, trigAll, tchart } };
 })(typeof window !== 'undefined' ? window : globalThis);
