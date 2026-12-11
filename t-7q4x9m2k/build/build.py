@@ -4,7 +4,7 @@
    Pages: the three course pages and the Bossé Grapher, TVM Solver and Calculus Solver.
    Marks in the source: <!--T-->...<!--/T--> and /*T*/.../*/T*/ are teacher only; /*S*/.../*/S*/ is student only.
    Edit build/<course>.html, then run:  python3 t-7q4x9m2k/build/build.py  (from the repository folder)."""
-import os, re
+import json, os, re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
@@ -34,5 +34,15 @@ for c in COURSES:
     src = open(os.path.join(HERE, c + '.html'), encoding='utf-8').read()
     open(os.path.join(REPO, c, 'index.html'), 'w', encoding='utf-8').write(student(src))
     os.makedirs(os.path.join(REPO, TDIR, c), exist_ok=True)
-    open(os.path.join(REPO, TDIR, c, 'index.html'), 'w', encoding='utf-8').write(teacher(src, c))
+    t = teacher(src, c)
+    # an app added to the Home Screen opens the teacher copy, not the student page
+    mf = os.path.join(REPO, c, 'manifest.webmanifest')
+    if os.path.exists(mf):
+        m = json.load(open(mf, encoding='utf-8'))
+        m['name'] += ' (Teacher)'; m['short_name'] += ' (T)'; m['start_url'] = './'; m['scope'] = './'; m['id'] = './'
+        for ic in m.get('icons', []): ic['src'] = f'../../{c}/' + ic['src']
+        json.dump(m, open(os.path.join(REPO, TDIR, c, 'manifest.webmanifest'), 'w', encoding='utf-8'), ensure_ascii=False)
+        t = t.replace(f'href="../../{c}/manifest.webmanifest"', 'href="manifest.webmanifest"')
+        t = re.sub(r'(<meta name="apple-mobile-web-app-title" content=")([^"]*)"', lambda x: x.group(1) + x.group(2) + ' (T)"', t)
+    open(os.path.join(REPO, TDIR, c, 'index.html'), 'w', encoding='utf-8').write(t)
     print('built', c)
