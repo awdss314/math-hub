@@ -154,7 +154,7 @@ footer{display:flex;justify-content:space-between;color:var(--mut);font-size:14p
   <!-- Practice -->
   <section class="card no-print" id="pPanel">
     <h2>2. Practise</h2>
-    <p class="tip" style="margin:0 0 12px">Work through your lessons one at a time. Get 3 right in a row to climb from Easy to Medium to Hard, then master the lesson and move on. If you get one wrong, you will see the correct solution and then more questions like it until you have fixed the mistake.</p>
+    <p class="tip" style="margin:0 0 12px">Work through your lessons one at a time. Get 4 right in a row to climb from Easy to Medium to Hard, then master the lesson and move on. If you get one wrong, you will see the correct solution and then more questions like it until you have fixed the mistake.</p>
     <div class="row"><button class="btn go" id="pStart" type="button">Start practice</button></div>
     <div id="pArea"></div>
   </section>
@@ -304,10 +304,10 @@ const wsQ = qq => qq.c.t !== 'mc' ? qq.q : (/^Which statement gives the end beha
 /* ---------- practice (mastery) ----------
    One lesson at a time, starting at the student's level for it.
    A wrong answer gets a second try; after that the worked solution is shown as a correction,
-   and the next questions are the same type (new numbers) until the student gets FIX of them right in a row.
-   GOAL correct in a row (first try) at a level moves up a level; doing that at Hard masters the lesson,
+   and the next questions are the same type (new numbers) until the student gets FIX (3) of them right in a row.
+   GOAL (4) correct in a row (first try) at a level moves up a level; doing that at Hard masters the lesson,
    and practice moves on to the next lesson. Three misses in a row at Medium or Hard steps back one level for a while. */
-const GOAL = 3, FIX = 2;
+const GOAL = 4, FIX = 3;
 let P = null;
 const mastered = lid => !!(LVL[lid] && LVL[lid].done);
 $('pStart').onclick = () => {
