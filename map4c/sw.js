@@ -1,7 +1,7 @@
 /* Offline support for Bossé MAP4C Worksheets.
    The first visit saves the page and its files on the device. After that it opens without internet.
    When online, the newest version is fetched first, so updates still arrive. */
-const CACHE = 'bosse-map4c-worksheets-v15';
+const CACHE = 'bosse-map4c-worksheets-v16';
 const FILES = [
   "../shared/bosse-print.js",
 "./",
@@ -14,7 +14,6 @@ const FILES = [
  "m3.js",
  "mx.js",
  "mapps.js", "mcore.js", "mfill1.js", "mfill2.js", "mfifth.js",
- "../shared/bosse-mc.js", "../shared/bosse-make.js",
  "../calculus/katex/katex.min.js",
  "../calculus/katex/katex.min.css",
  "../calculus/katex/fonts/KaTeX_AMS-Regular.woff2",

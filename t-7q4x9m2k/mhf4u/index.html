@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bossé MHF4U Worksheets - Henderson Mathematics</title>
+<meta name="description" content="Make your own MHF4U worksheets: pick any lessons and your own levels (easy, medium, hard), or practise with questions that adjust to how you are doing.">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#16233f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../calculus/katex/katex.min.css">
+<style>
+:root{--bg:#fbfcfd;--ink:#16233f;--mut:#4a5568;--grid:#d9e8f1;--grid2:#bcd5e4;--blue:#1f6fd1;--green:#1d7a46;--red:#d6312b;--orange:#b45309;--hl:#fff3a8;--soft:#f4f8fb;
+ --e:#15803d;--m:#7c3aed;--h:#dc2626;--display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;color:var(--ink);font:17px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip;background-color:var(--bg);
+ background-image:linear-gradient(var(--grid2) 1px,transparent 1px),linear-gradient(90deg,var(--grid2) 1px,transparent 1px),linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+ background-size:120px 120px,120px 120px,24px 24px,24px 24px;background-position:-1px -1px}
+.band{padding:clamp(16px,2.5vw,28px) 0;width:min(1120px,100% - 32px);margin:0 auto}
+.crumb{font-weight:700;font-size:15px;text-decoration:none;color:var(--mut)}
+.crumb:hover{color:var(--ink);text-decoration:underline}
+header.band{border-bottom:3px solid var(--ink);margin-bottom:8px}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(34px,5.5vw,56px);line-height:.95;letter-spacing:-.03em;margin:8px 0 10px;text-wrap:balance}
+h2{font-family:var(--display);font-weight:700;font-size:22px;letter-spacing:-.01em;margin:0 0 12px}
+.lede{color:var(--mut);max-width:72ch;margin:0}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.card{background:#fff;border:2px solid var(--ink);border-radius:6px;box-shadow:6px 6px 0 var(--ink);padding:20px 22px;margin-bottom:22px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.xpbtn{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:4px 14px;border:2px solid var(--ink);border-radius:999px;background:#fff;font-weight:700;font-size:15px;cursor:pointer}
+.xpbtn:hover{background:var(--hl)}
+.xpsw{width:32px;height:19px;border-radius:999px;background:#c9d3e0;position:relative;transition:background .18s}
+.xpsw::after{content:"";position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .18s}
+.xpbtn[aria-pressed=true] .xpsw{background:var(--green)}.xpbtn[aria-pressed=true] .xpsw::after{transform:translateX(13px)}
+body.student .tonly{display:none!important}
+.tabs{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 18px}
+.tab{min-height:48px;padding:10px 20px;border:2px solid var(--ink);border-radius:4px;background:#fff;font-family:var(--display);font-weight:700;font-size:19px;cursor:pointer}
+.tab:hover{background:var(--hl)}
+.tab[aria-selected=true]{background:var(--ink);color:#fff}
+.btn{min-height:48px;padding:10px 18px;border:2px solid var(--ink);border-radius:4px;background:#fff;font-weight:700;cursor:pointer;box-shadow:3px 3px 0 var(--ink)}
+.btn:hover{background:var(--hl)}.btn.go{background:var(--ink);color:#fff}.btn.go:hover{background:#26375e}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.lbl{display:block;font-weight:700;font-size:15px;margin-bottom:6px}
+select,input[type=text]{min-height:46px;padding:8px 10px;border:2px solid var(--ink);border-radius:4px;background:#fff}
+.tip{color:var(--mut);font-size:14px;margin:6px 0 0}
+/* lesson picker */
+.units{display:grid;gap:10px}
+.unit{border:2px solid var(--ink);border-radius:6px;background:var(--soft)}
+.unit>summary{list-style:none;cursor:pointer;padding:10px 14px;display:flex;gap:10px;align-items:center;font-weight:700}
+.unit>summary::-webkit-details-marker{display:none}
+.unit>summary::after{content:"▸";margin-left:auto;transition:transform .15s}.unit[open]>summary::after{transform:rotate(90deg)}
+.unit.soon{opacity:.6}.unit.soon>summary{cursor:default}.unit.soon>summary::after{content:"Coming soon";font-weight:400;font-size:14px;transform:none}
+.lessons{display:grid;gap:4px;padding:2px 14px 12px 40px}
+.lessons label{display:flex;gap:10px;align-items:center;cursor:pointer;padding:3px 0}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--ink);flex:none}
+.lvb{display:inline-block;min-width:26px;text-align:center;font-size:12px;font-weight:700;color:#fff;border-radius:999px;padding:1px 8px;margin-left:auto}
+.lvb.e{background:var(--e)}.lvb.m{background:var(--m)}.lvb.h{background:var(--h)}
+.counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end}
+.counts .e{color:var(--e)}.counts .m{color:var(--m)}.counts .h{color:var(--h)}
+/* worksheet */
+#sheet{margin-top:6px}
+.page{background:#fff;border:2px solid var(--ink);border-radius:6px;padding:28px 34px;margin-bottom:22px;font-size:16px}
+.page h3{font-family:var(--display);font-size:24px;margin:0 0 6px}
+.sheethead{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border-bottom:2px solid var(--ink);padding-bottom:8px;margin-bottom:10px}
+.nameline{display:flex;gap:24px;flex-wrap:wrap;margin:8px 0 6px;font-weight:700}
+.nameline span{flex:1;min-width:180px;border-bottom:1.5px solid var(--ink)}
+.idtag{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;background:var(--hl);padding:1px 8px;border-radius:4px}
+.legend{font-size:14px;color:var(--mut)}
+.lsec{margin-top:18px}
+.lsec h4{font-family:var(--display);font-size:19px;margin:0 0 6px;padding:4px 10px;background:var(--soft);border-left:5px solid var(--ink)}
+.qq{display:grid;grid-template-columns:44px 1fr;gap:6px;padding:8px 0;break-inside:avoid}
+.qc{font-weight:800;font-family:var(--display)}
+.qc.e{color:var(--e)}.qc.m{color:var(--m)}.qc.h{color:var(--h)}
+.space{border-left:2px dotted #c9d3e0;margin-top:6px}
+.sp-s .space{height:110px}.sp-m .space{height:200px}.sp-l .space{height:310px}
+.opts{margin:6px 0 0;padding-left:0;list-style:none;display:grid;gap:3px}
+table.vt{border-collapse:collapse;margin:8px 0}
+table.vt th,table.vt td{border:1.5px solid var(--ink);padding:3px 12px;text-align:center}
+table.vt th{background:var(--soft)}
+.sol{color:#1546a8;margin-top:6px}
+table.chart td,table.chart th{padding:3px 10px}
+table.tch{width:100%;max-width:760px}table.tch td{vertical-align:top;text-align:left;width:50%}table.tch td div{margin:3px 0}
+.sol table.vt th,.sol table.vt td{border-color:#1546a8}
+.sol .katex-display{margin:6px 0;text-align:left}
+.sol .katex-display>.katex{text-align:left}
+.sol .ln{margin:2px 0}
+.anslist{display:grid;grid-template-columns:1fr 1fr;gap:6px 22px}
+.anslist div{break-inside:avoid}
+.keyp{break-before:page}
+/* practice */
+.pbar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;font-size:16px;margin-bottom:10px}
+.pq{padding:12px 16px;border:2px solid var(--ink);border-radius:6px;background:var(--soft);overflow-x:auto;font-size:18px}
+.pq .katex{font-size:1.15em}
+.inp{display:grid;gap:10px;margin:14px 0}
+.inp label{display:grid;gap:4px;font-weight:700;font-size:15px}
+.inp input{min-height:48px;padding:8px 12px;border:2px solid var(--ink);border-radius:4px;font-size:19px;max-width:320px}
+.mcb{display:block;width:100%;text-align:left;min-height:48px;padding:8px 14px;border:2px solid var(--ink);border-radius:4px;background:#fff;cursor:pointer;margin-bottom:8px;overflow-x:auto}
+.mcb:hover{background:var(--hl)}.mcb.pick{background:var(--ink);color:#fff}
+.mcb.good{background:#dff3e6;color:var(--ink);border-color:var(--green)}.mcb.badc{background:#fdecea;color:var(--ink);border-color:var(--red)}
+.fb{padding:10px 14px;border-radius:6px;margin:10px 0;font-weight:700}
+.ladder{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 4px;font-size:13px}.rung{border:2px solid #cfd6e3;border-radius:999px;padding:2px 10px;color:#5a6478;font-weight:700}.rung.now.e,.rung.got.e{border-color:var(--e);color:var(--e)}.rung.now.m,.rung.got.m{border-color:var(--m);color:var(--m)}.rung.now.h,.rung.got.h{border-color:var(--h);color:var(--h)}.rung.now{background:var(--hl)}.rung.done.got{border-color:var(--green);color:var(--green)}.arr{color:#9aa3b5}.fixtag{background:#fdecea;border:1px solid var(--red);border-radius:6px;padding:1px 8px;font-weight:700}
+.fb.tipb{background:#eef4ff;border:2px solid #1546a8;font-weight:400;overflow-x:auto}.fb.tipb .sol{overflow-x:auto}.revtag{background:#eef4ff;border:1px solid #1546a8;border-radius:6px;padding:1px 8px;font-weight:700}.lvb.due{background:#1546a8}.ttop{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:#fff;border:2px solid var(--ink);border-radius:8px;padding:8px 12px;margin:16px 0}#tTimer{font-weight:700}#tTimer.low{color:var(--red)}.tq{border-left:4px solid transparent;padding-left:6px}.tq.tok{border-left-color:var(--green)}.tq.tno{border-left-color:var(--red)}.tsum{border:2px solid var(--ink);border-radius:8px;padding:12px;margin:16px 0}.tsum .big{font-size:28px;font-weight:800}.tsum .big span{font-size:18px;color:#5a6478}.okc{color:var(--green);font-weight:700}.badc2{color:var(--red);font-weight:700}
+.fb.ok{background:#dff3e6;border:2px solid var(--green)}.fb.no{background:#fdecea;border:2px solid var(--red)}.fb.up{background:var(--hl);border:2px solid var(--ink)}
+.empty{color:var(--mut);font-style:italic}
+#pwov{position:fixed;inset:0;background:rgba(22,35,63,.55);display:grid;place-items:center;z-index:50;padding:16px}
+#pwov[hidden]{display:none}
+.pwbox{background:#fff;border:2px solid var(--ink);border-radius:8px;box-shadow:6px 6px 0 var(--ink);padding:22px;max-width:420px;width:100%}
+.pwbox input{width:100%;min-height:48px;padding:8px 12px;border:2px solid var(--ink);border-radius:4px;margin:8px 0}
+.pwerr{color:var(--red);font-weight:700;min-height:1.4em;margin:0}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-weight:700;z-index:60;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+footer{display:flex;justify-content:space-between;color:var(--mut);font-size:14px;border-top:2px solid var(--ink);padding-top:12px;margin-top:20px}
+.vis{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:6px 18px;margin:8px 0}
+@media (max-width:640px){.page{padding:18px 16px}.anslist{grid-template-columns:1fr}.card{padding:16px}}
+@media print{
+ body{background:#fff}
+ body>*:not(main),main>*:not(#sheet),.no-print{display:none!important}
+ main{padding:0!important;width:auto!important}
+ .page{border:0;padding:0;margin:0;border-radius:0;font-size:13pt}
+ .keyp{break-before:page}
+}
+</style>
+</head>
+<body class="student">
+<header class="band">
+  <div class="topbar">
+    <a class="crumb" href="../">← Teacher pages</a>
+    <button class="xpbtn no-print" id="xpBtn" type="button" aria-pressed="false"><span class="xpsw" aria-hidden="true"></span><span>Teacher Mode</span></button>
+  </div>
+  <h1>Bossé MHF4U Worksheets</h1>
+  <p class="lede">Pick any lessons and your own level. <b style="color:var(--e)">e</b> = easy, <b style="color:var(--m)">m</b> = medium, <b style="color:var(--h)">h</b> = hard. Practise online and climb from easy to hard as you master each lesson, test yourself, or make a worksheet to put in your OneNote. After your first visit, this page also works without internet.</p>
+</header>
+
+<main class="band">
+  <div class="tabs no-print" role="tablist">
+    <button class="tab" role="tab" id="tPrac" aria-selected="true">Practice</button>
+    <button class="tab" role="tab" id="tTest" aria-selected="false">Test</button>
+    <button class="tab" role="tab" id="tWs" aria-selected="false">Worksheet</button>
+    <button class="tab tonly" role="tab" id="tKey" aria-selected="false">Answer keys</button>
+  </div>
+
+  <section class="card no-print" id="pick">
+    <h2>1. Choose your lessons</h2>
+    <div class="row" style="margin-bottom:12px">
+      <button class="btn" id="allBtn" type="button">Select all (exam review)</button>
+      <button class="btn" id="noneBtn" type="button">Clear</button>
+    </div>
+    <div class="units" id="units"></div>
+    <p class="tip">The coloured badge beside a lesson is your current Practice level for it: e, m or h. ✓ means mastered, and ↻ means a quick review is due.</p>
+  </section>
+
+  <!-- Practice -->
+  <section class="card no-print" id="pPanel">
+    <h2>2. Practise</h2>
+    <p class="tip" style="margin:0 0 12px">Work through your lessons one at a time. Get 4 right in a row to climb from Easy to Medium to Hard, then master the lesson and move on. If you get one wrong, you get a hint and a second try; if it is still wrong, you see the correct solution and then more questions like it until you have fixed the mistake. Mastered lessons come back for a quick review after a week.</p>
+    <div class="row"><button class="btn go" id="pStart" type="button">Start practice</button></div>
+    <div id="pArea"></div>
+  </section>
+
+  <!-- Test -->
+  <section class="card no-print" id="tPanel" hidden>
+    <h2>2. Test yourself</h2>
+    <p class="tip" style="margin:0 0 12px">Like a real test: no hints or answers until you submit. Then you get your score by lesson and level, and a correction for every question you missed.</p>
+    <div class="counts" style="margin-bottom:12px">
+      <label><span class="lbl">Number of questions</span><select id="tN"><option>10</option><option selected>15</option><option>20</option><option>25</option><option>30</option><option>40</option></select></label>
+      <label><span class="lbl">Time limit</span><select id="tTime"><option value="0">No time limit</option><option value="15">15 minutes</option><option value="20">20 minutes</option><option value="30" selected>30 minutes</option><option value="45">45 minutes</option><option value="60">60 minutes</option><option value="75">75 minutes</option></select></label>
+      <label><span class="lbl">Difficulty</span><select id="tMix"><option value="mix" selected>Mix of all three</option><option value="em">Easy + Medium</option><option value="mh">Medium + Hard</option><option value="h">Hard only</option></select></label>
+    </div>
+    <div class="row"><button class="btn go" id="tStart" type="button">Start test</button></div>
+    <div id="tArea"></div>
+  </section>
+
+  <!-- Worksheet -->
+  <section class="card no-print" id="wPanel" hidden>
+    <h2>2. Choose your levels</h2>
+    <div class="counts" style="margin-bottom:12px">
+      <label><span class="lbl">Difficulty mix</span><select id="mix">
+        <option value="300">Easy only</option><option value="030">Medium only</option><option value="003">Hard only</option>
+        <option value="220">Easy + Medium</option><option value="022">Medium + Hard</option><option value="221" selected>Mix of all three</option><option value="custom">Custom (choose below)</option></select></label>
+      <label><span class="lbl">Question order in each lesson</span><select id="order"><option value="g">Easy first, then harder</option><option value="x">Levels mixed together</option></select></label>
+    </div>
+    <div class="counts">
+      <label><span class="lbl e">Easy questions per lesson</span><select id="cE"></select></label>
+      <label><span class="lbl m">Medium questions per lesson</span><select id="cM"></select></label>
+      <label><span class="lbl h">Hard questions per lesson</span><select id="cH"></select></label>
+      <label><span class="lbl">Maximum questions overall</span><select id="capQ"><option value="0" selected>No limit</option><option>5</option><option>10</option><option>15</option><option>20</option><option>25</option><option>30</option><option>40</option><option>50</option></select></label>
+      <label><span class="lbl">Space for work</span><select id="space"><option value="s">Small</option><option value="m" selected>Medium</option><option value="l">Large</option></select></label>
+    </div>
+    <label class="row" style="margin-top:12px"><input type="checkbox" id="myLv"> <span><b>Use my Practice levels instead</b> (more questions at the level you have reached in each lesson)</span></label>
+    <label class="row tonly" style="margin-top:12px"><span class="lbl" style="margin:0">Answer key on this worksheet:</span>
+      <select id="tKeySel" style="width:auto"><option value="student">Same as students see</option><option value="none">None</option><option value="answers">Final answers</option><option value="solutions">Full solutions</option><option value="inline">Solutions in blue on the worksheet</option></select></label>
+    <div class="row" style="margin-top:16px"><button class="btn go" id="wMake" type="button">Make my worksheet</button><button class="btn" id="wPrint" type="button" hidden>Print or save as PDF</button></div>
+    <p class="tip">To put it in OneNote: choose <b>Print or save as PDF</b>, save the PDF, then in OneNote use <b>Insert → File Printout</b>. Work right on the page.</p>
+  </section>
+
+  <!-- Teacher: answer keys -->
+  <section class="card no-print tonly" id="kPanel" hidden>
+    <h2>Answer key for a student's worksheet</h2>
+    <p class="tip" style="margin:0 0 10px">Type the worksheet ID from the top of the student's worksheet. The same ID always rebuilds the same questions.</p>
+    <div class="row"><input type="text" id="kId" placeholder="e.g. K7Q2-221-1:136" style="font-family:ui-monospace,Menlo,monospace;text-transform:uppercase;flex:1;max-width:360px">
+      <select id="kMode" style="width:auto"><option value="inline">Solutions in blue on the worksheet</option><option value="solutions">Worksheet + full solutions page</option><option value="answers">Worksheet + final answers page</option></select>
+      <button class="btn go" id="kMake" type="button">Build answer key</button></div>
+    <p class="pwerr" id="kErr"></p>
+    <h2 style="margin-top:16px">What students can see</h2>
+    <div class="vis" id="visList"></div>
+    <p class="tip">To change these, edit <b>mhf4u/settings.js</b> on GitHub. Teacher Mode always shows full solutions.</p>
+  </section>
+
+  <div id="sheet"></div>
+
+  <footer class="no-print"><span>Henderson Mathematics</span><span>Mr. Bossé</span></footer>
+</main>
+
+<div id="pwov" hidden><form class="pwbox" id="pwForm" autocomplete="off"><h2>Turn on Teacher Mode</h2><p>Enter the teacher password. This device will stay unlocked until Teacher Mode is turned off.</p>
+<input id="pwIn" type="password" autocomplete="off" aria-label="Teacher password" placeholder="Password"><p class="pwerr" id="pwErr" role="alert"></p>
+<div class="row"><button class="btn go" type="submit">Unlock</button><button class="btn" type="button" id="pwCancel">Cancel</button></div></form></div>
+
+<script src="../../calculus/katex/katex.min.js"></script>
+<script src="../../mhf4u/settings.js"></script>
+<script src="../../mhf4u/bank.js"></script>
+<script src="../../mhf4u/bank2.js"></script>
+<script src="../../mhf4u/bank3.js"></script>
+<script src="../../mhf4u/bank4.js"></script>
+<script src="../../mhf4u/bank5.js"></script>
+<script src="../../mhf4u/bank6.js"></script>
+<script src="../../mhf4u/bank8.js"></script>
+<script src="../../mhf4u/extra.js"></script>
+<script src="../../mhf4u/apps.js"></script>
+<script src="../../mhf4u/core.js"></script>
+<script src="../../mhf4u/fill1.js"></script>
+<script src="../../mhf4u/fill2.js"></script>
+<script src="../../mhf4u/fifth1.js"></script>
+<script src="../../mhf4u/fifth2.js"></script>
+<script>
+(function () {
+'use strict';
+const M = window.MHF4U, C = M.COURSE, $ = id => document.getElementById(id);
+const CS = window.COURSE_SETTINGS || window.MHF4U_SETTINGS, SET = (CS && CS.show) || {}, CK = C.code.toLowerCase();
+const LVN = { e: 'Easy', m: 'Medium', h: 'Hard' };
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const K = (t, d) => { try { return katex.renderToString(t, { throwOnError: false, displayMode: !!d, strict: 'ignore' }); } catch (e) { return '<code>' + esc(t) + '</code>'; } };
+const R = s => String(s).replace(/⟦([\s\S]*?)⟧/g, (_, t) => K(t, 1)).replace(/⟪([\s\S]*?)⟫/g, (_, t) => K(t));
+const isTeX = o => { o = String(o); if (/\\|^[\[(]|^x /.test(o) || /[\^_{}]/.test(o)) return true; const w = o.match(/[A-Za-z]{3,}/g) || []; return /[\dA-Za-z]/.test(o) && !/\b(or|and|at|is|to|of|in|on|by|no)\b/.test(o) && w.every(x => /^(sin|cos|tan|sec|csc|cot|log|ln|pi|sqrt)$/.test(x)); };
+const RO = o => (isTeX(o) ? K(o) : esc(o));
+const unitOf = lid => lid.split('.')[0];
+const lessonName = lid => { for (const u of C.units) for (const [id, nm] of u.lessons) if (id === lid) return nm; return lid; };
+const unitLabel = u => 'Unit ' + (u.label || u.id);
+const toast = (t, ms) => { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), ms || 2600); };
+
+/* ---------- Teacher Mode (same master password as the other Bossé tools) ---------- */
+const XPH = ['9c8b45392f2a9d52927dd7f69a3b1aef0a4e745707065de81e9fa49265eed066'];
+const XPK = 'bosse-expert-' + CK;
+let XP = false; try { XP = localStorage.getItem(XPK) === '1'; } catch (e) {}
+async function xpHash(p) { const En = new TextEncoder(), k = await crypto.subtle.importKey('raw', En.encode(p), 'PBKDF2', false, ['deriveBits']); const d = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: En.encode('bosse-grapher-v2'), iterations: 600000 }, k, 256); return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join(''); }
+function xpApply() { document.body.classList.toggle('student', !XP); $('xpBtn').setAttribute('aria-pressed', XP ? 'true' : 'false'); if (!XP && tab === 'key') setTab('prac'); }
+$('xpBtn').onclick = () => { if (XP) { XP = false; try { localStorage.removeItem(XPK); } catch (e) {} xpApply(); return; } $('pwErr').textContent = ''; $('pwIn').value = ''; $('pwov').hidden = false; setTimeout(() => $('pwIn').focus(), 30); };
+$('pwCancel').onclick = () => { $('pwov').hidden = true; };
+$('pwForm').onsubmit = async ev => { ev.preventDefault(); const p = $('pwIn').value; if (!p) return; $('pwErr').textContent = 'Checking…'; let h; try { h = await xpHash(p); } catch (err) { $('pwErr').textContent = 'This browser cannot check passwords here.'; return; }
+  if (XPH.includes(h)) { XP = true; try { localStorage.setItem(XPK, '1'); } catch (e2) {} $('pwov').hidden = true; xpApply(); toast('Teacher Mode is on'); } else { $('pwErr').textContent = 'That password is not correct.'; $('pwIn').select(); } };
+
+
+const visOf = lid => SET[lid] || SET[unitOf(lid)] || 'answers';
+const showFor = lid => (XP ? 'solutions' : visOf(lid));
+
+/* ---------- practice levels (saved on this device) ---------- */
+const LK = 'bosse-' + CK + '-levels';
+let LVL = {}; try { LVL = JSON.parse(localStorage.getItem(LK) || '{}') || {}; } catch (e) { LVL = {}; }
+const saveL = () => { try { localStorage.setItem(LK, JSON.stringify(LVL)); } catch (e) {} };
+const lvOf = lid => (LVL[lid] && LVL[lid].lv) || 0;
+
+/* ---------- lesson picker ---------- */
+function buildPicker() {
+  $('units').innerHTML = C.units.map(u => {
+    const soon = !u.lessons.length;
+    return `<details class="unit${soon ? ' soon' : ''}" ${u.id === '1' ? 'open' : ''}><summary>${soon ? '' : `<input type="checkbox" data-unit="${u.id}" aria-label="All of ${esc(unitLabel(u))}">`}<span>${esc(unitLabel(u))}: ${esc(u.name)}</span></summary>
+      ${soon ? '' : `<div class="lessons">${u.lessons.map(([id, nm]) => `<label><input type="checkbox" data-lesson="${id}"><span>${id} ${esc(nm)}</span><span class="lvb ${M.LV[lvOf(id)]}" data-badge="${id}">${M.LV[lvOf(id)]}</span></label>`).join('')}</div>`}</details>`;
+  }).join('');
+  document.querySelectorAll('.unit.soon>summary').forEach(s => s.addEventListener('click', e => e.preventDefault()));
+  document.querySelectorAll('[data-unit]').forEach(cb => { cb.addEventListener('click', e => e.stopPropagation()); cb.addEventListener('change', () => { document.querySelectorAll(`[data-lesson^="${cb.dataset.unit}."]`).forEach(l => { l.checked = cb.checked; }); }); });
+  document.querySelectorAll('[data-lesson]').forEach(cb => cb.addEventListener('change', syncUnits));
+}
+function syncUnits() { document.querySelectorAll('[data-unit]').forEach(cb => { const ls = [...document.querySelectorAll(`[data-lesson^="${cb.dataset.unit}."]`)]; const n = ls.filter(l => l.checked).length; cb.checked = n === ls.length; cb.indeterminate = n > 0 && n < ls.length; }); }
+const chosen = () => [...document.querySelectorAll('[data-lesson]:checked')].map(c => c.dataset.lesson);
+function badges() { document.querySelectorAll('[data-badge]').forEach(b => { const v = M.LV[lvOf(b.dataset.badge)], o = LVL[b.dataset.badge], d = o && o.done, due = d && dueReview(b.dataset.badge); b.className = 'lvb ' + v + (due ? ' due' : ''); b.textContent = due ? '↻' : d ? '✓' : v; b.title = due ? 'Mastered: review due' : d ? 'Mastered' : LVN[v]; }); }
+$('allBtn').onclick = () => { document.querySelectorAll('[data-lesson]').forEach(c => { c.checked = true; }); syncUnits(); };
+$('noneBtn').onclick = () => { document.querySelectorAll('[data-lesson]').forEach(c => { c.checked = false; }); syncUnits(); };
+
+/* ---------- tabs ---------- */
+let tab = 'prac';
+function setTab(t) { tab = t; $('tPrac').setAttribute('aria-selected', t === 'prac'); $('tTest').setAttribute('aria-selected', t === 'test'); $('tWs').setAttribute('aria-selected', t === 'ws'); if ($('tKey')) $('tKey').setAttribute('aria-selected', t === 'key');
+  $('pPanel').hidden = t !== 'prac'; $('tPanel').hidden = t !== 'test'; $('wPanel').hidden = t !== 'ws'; if ($('kPanel')) $('kPanel').hidden = t !== 'key'; $('pick').hidden = t === 'key'; if (t !== 'ws' && t !== 'key') $('sheet').innerHTML = ''; }
+$('tPrac').onclick = () => setTab('prac'); $('tTest').onclick = () => setTab('test'); $('tWs').onclick = () => setTab('ws'); $('tKey').onclick = () => { setTab('key'); visList(); };
+
+/* ---------- answer checking ---------- */
+function parseNum(s) {
+  s = String(s).toLowerCase().replace(/[−–]/g, '-').replace(/\s+/g, '').replace(/π/g, 'pi').replace(/√/g, 'sqrt').replace(/\$/g, '').replace(/,(?=\d{3}(\D|$))/g, '');
+  if (!s) return NaN;
+  if (/^-?(\d+\.?\d*|\.\d+)$/.test(s)) return +s;
+  if (!/^[0-9.+\-*/()^a-z]+$/.test(s) || /[a-z]+/.test(s.replace(/sqrt|pi/g, ''))) return NaN;
+  let e = s.replace(/sqrt(\d+(\.\d+)?)/g, 'sqrt($1)').replace(/(\d|\))(?=pi|sqrt|\()/g, '$1*').replace(/pi(?=\d|\(|pi|sqrt)/g, 'pi*').replace(/\)(?=\d)/g, ')*').replace(/\^/g, '**').replace(/sqrt/g, 'Math.sqrt').replace(/pi/g, 'Math.PI');
+  try { const v = Function('"use strict";return (' + e + ')')(); return typeof v === 'number' && isFinite(v) ? v : NaN; } catch (err) { return NaN; }
+}
+const close = (s, v, tol) => { const x = parseNum(s); if (isNaN(x)) return null; const t = tol || (/\./.test(s) && Math.abs(v - Math.round(v)) > 1e-9 ? 0.006 : 1e-6); return Math.abs(x - v) <= t; };
+function inputHTML(c) {
+  if (c.t === 'mc') return c.opts.map((o, i) => `<button class="mcb" type="button" data-mc="${i}">${String.fromCharCode(65 + i)}. ${RO(o)}</button>`).join('');
+  if (c.t === 'num') return `<label>Your answer<input type="text" inputmode="text" data-in="0" placeholder="e.g. -3, 5/2, 2pi/3, sqrt(3)/2" autocomplete="off"></label>`;
+  if (c.t === 'nums') return c.labels.map((l, i) => `<label>${esc(l)}<input type="text" data-in="${i}" placeholder="e.g. -3 or 5/2" autocomplete="off"></label>`).join('');
+  if (c.t === 'self') return '<p class="tip">Work it out, then check against the solution.</p>';
+  if (c.t === 'set') return `<label>${esc(c.label)}<input type="text" data-in="0" placeholder="e.g. -2, 1, 4" autocomplete="off"></label>`;
+}
+function grade(c, area) {
+  if (c.t === 'mc') { const p = area.querySelector('.mcb.pick'); if (!p) return null; return +p.dataset.mc === c.k; }
+  const ins = [...area.querySelectorAll('[data-in]')].map(i => i.value);
+  if (c.t === 'num') return close(ins[0], c.v, c.tol);
+  if (c.t === 'nums') { const r = ins.map((s, i) => close(s, c.v[i], c.tol)); if (r.some(x => x === null)) return null; return r.every(Boolean); }
+  if (c.t === 'set') { const parts = ins[0].split(/[;,]/).map(t => t.trim()).filter(Boolean), xs = parts.map(parseNum); if (!parts.length || xs.some(isNaN)) return null; const t = c.tol || (/\./.test(ins[0]) ? 0.006 : 1e-6); xs.sort((a, b) => a - b); const v = c.v.slice().sort((a, b) => a - b); return xs.length === v.length && xs.every((x, i) => Math.abs(x - v[i]) <= t); }
+  if (c.t === 'self') return null;
+}
+const answerHTML = (qq, open) => qq.c.t === 'mc' && !open ? `<b>${String.fromCharCode(65 + qq.c.k)}.</b> ${R(qq.a)}` : R(qq.a);
+const solHTML = (qq, open) => `<div class="sol">${qq.s.map(l => `<div class="ln">${R(l)}</div>`).join('')}<div class="ln"><b>Answer:</b> ${answerHTML(qq, open)}</div></div>`;
+// worksheets: no multiple choice, the question is answered in full
+const wsQ = qq => qq.c.t !== 'mc' ? qq.q : (/^Which statement gives the end behaviour of/.test(qq.q) ? qq.q.replace('Which statement gives the end behaviour of', 'State the end behaviour of').replace(/\?$/, '.') : qq.q).replace(/a power function\?$/, 'a power function? Explain.');
+
+/* ---------- common-mistake feedback ---------- */
+function diagnose(c, area) {
+  const ins = [...area.querySelectorAll('[data-in]')].map(i => i.value), near = (a, b) => Math.abs(a - b) <= Math.max(1e-6, 0.006, 0.002 * Math.abs(b));
+  const one = (x, v) => {
+    if (isNaN(x) || near(x, v)) return '';
+    if (Math.abs(v) > 1e-9 && near(x, -v)) return 'Your answer has the wrong sign. Check your signs, especially when you subtract, expand brackets or move a term to the other side.';
+    if (Math.abs(v) > 1e-9 && Math.abs(x) > 1e-9 && near(x, 1 / v)) return 'Your answer is the reciprocal of the correct answer. Check whether a fraction is upside down.';
+    if (near(x, v * 180 / Math.PI) || near(x, v * Math.PI / 180)) return 'Check your angle units: degrees and radians are mixed up.';
+    if (Math.abs(v) > 1e-9 && (near(x, v * 100) || near(x, v / 100))) return 'Check percent and decimal: for example, 5% is 0.05.';
+    if (Math.abs(v) > 1e-9 && (near(x, v * 2) || near(x, v / 2))) return 'Your answer is off by a factor of 2. Look for a missing 2 or ½ (for example 2πr, or the ½ in an area formula).';
+    if (Math.abs(x - v) <= Math.max(0.06, 0.03 * Math.abs(v))) return 'Very close! Check your rounding: keep extra decimals until the last step, then round as the question asks.';
+    return '';
+  };
+  if (c.t === 'num') return one(parseNum(ins[0]), c.v);
+  if (c.t === 'nums') {
+    const ok = [], bad = []; let why = '';
+    c.v.forEach((v, i) => { const x = parseNum(ins[i]); if (!isNaN(x) && Math.abs(x - v) <= (c.tol || 0.006)) ok.push(c.labels[i]); else { bad.push(c.labels[i]); if (!why) why = one(x, v); } });
+    return (ok.length ? `Right: ${ok.join(', ')}. Check: ${bad.join(', ')}.` : '') + (why ? ' ' + why : '');
+  }
+  if (c.t === 'set') {
+    const xs = ins[0].split(/[;,]/).map(t => parseNum(t.trim())).filter(x => !isNaN(x)), t = c.tol || 0.006, v = c.v;
+    const hit = xs.filter(x => v.some(w => Math.abs(x - w) <= t)).length;
+    if (hit === xs.length && xs.length < v.length) return `You are missing ${v.length - xs.length === 1 ? 'a solution' : 'some solutions'}: there ${v.length === 1 ? 'is 1' : `are ${v.length}`} in total.`;
+    if (hit === v.length && xs.length > v.length) return 'You have an extra value. Check the restrictions and reject any extraneous roots.';
+    if (xs.some(x => v.some(w => Math.abs(w) > 1e-9 && Math.abs(x + w) <= t) && !v.some(w => Math.abs(x - w) <= t))) return 'At least one value has the wrong sign. Remember that a factor (x − a) gives x = a.';
+    if (hit) return `${hit} of your values ${hit === 1 ? 'is' : 'are'} right. Check the others.`;
+  }
+  return '';
+}
+const mistakeHTML = m => (m ? `<div class="fb tipb"><b>What went wrong:</b> ${m}</div>` : '');
+// hint: the first step of the solution (never the last line, never a whole chart or diagram)
+function hintHTML(qq) {
+  const s = qq.s.filter(l => !/<table|<svg/.test(l)); if (s.length < 3) return '<div class="fb tipb"><b>Hint:</b> Re-read the question, write down what you know, and check each step.</div>';
+  return `<div class="fb tipb"><b>Hint, the first step:</b><div class="sol" style="margin-top:4px">${s.slice(0, s.length > 5 ? 2 : 1).map(l => `<div class="ln">${R(l)}</div>`).join('')}</div></div>`;
+}
+
+/* ---------- practice (mastery) ----------
+   One lesson at a time, starting at the student's level for it.
+   First wrong answer: a hint (the first step) and what probably went wrong, then a second try.
+   Wrong again: the worked solution as a correction, then the same type of question (new numbers)
+   until the student gets FIX (3) of them right in a row.
+   GOAL (4) correct in a row (first try) moves up a level; doing that at Hard masters the lesson.
+   Three misses in a row at Medium or Hard steps back one level for a while.
+   Mastered lessons come back for a quick review (3 Hard questions) after 7, then 14, 30 and 60 days. */
+const GOAL = 4, FIX = 3, REVIEW_DAYS = [7, 14, 30, 60], DAY = 864e5;
+let P = null;
+const mastered = lid => !!(LVL[lid] && LVL[lid].done);
+function dueReview(lid) { const o = LVL[lid]; if (!o || !o.done) return false; const days = [7, 14, 30, 60], at = o.at || 0, d = days[Math.min(o.rev || 0, days.length - 1)]; return Date.now() - at >= d * 864e5; }
+$('pStart').onclick = () => {
+  const ls = chosen(); if (!ls.length) { toast('Choose at least one lesson first'); return; }
+  const rv = ls.filter(dueReview), todo = ls.filter(l => !mastered(l)), review = !rv.length && !todo.length;
+  P = { ls, rv, rs: null, todo: review ? ls.slice() : todo, review, li: 0, right: 0, tried: 0, streak: 0, wrongRun: 0, fix: null, seed: Math.random().toString(36).slice(2, 8), k: 0, cycle: {} };
+  if (rv.length) toast(`Quick review first: ${rv.length} mastered lesson${rv.length > 1 ? 's' : ''}`);
+  else if (review) toast('You have mastered all of these lessons. Here is a review.');
+  nextQ(); $('pArea').scrollIntoView({ behavior: 'smooth' });
+};
+function nextType(lid, lv) {
+  const key = lid + lv, n = M.practiceTypes(lid, lv); let c = P.cycle[key];
+  if (!c || !c.left.length) { c = P.cycle[key] = { left: M.RNG(P.seed + key + (P.k)).shuffle([...Array(n).keys()]), last: c ? c.last : -1 }; if (c.left.length > 1 && c.left[0] === c.last) c.left.push(c.left.shift()); }
+  const t = c.left.shift(); c.last = t; return t;
+}
+function nextQ() {
+  const inRev = P.rv.length > 0 && !P.fix;
+  if (!inRev && P.li >= P.todo.length) return allDone();
+  let lid, lv;
+  if (inRev) { lid = P.rv[0]; lv = 'h'; if (!P.rs || P.rs.lid !== lid) P.rs = { lid, n: 0, right: 0 }; }
+  else { lid = P.fix ? P.fix.lid : P.review ? P.todo[Math.floor(Math.random() * P.todo.length)] : P.todo[P.li]; lv = M.LV[lvOf(lid)]; }
+  const type = P.fix && P.fix.lid === lid && P.fix.lv === lv ? P.fix.type : nextType(lid, lv);
+  P.cur = M.makeType(P.seed + '-' + (P.k++), lid, lv, type); P.cur.rev = inRev; P.miss = 0; P.done = false; P.firstWrong = '';
+  const qq = P.cur, tag = inRev ? `<span class="revtag">Quick review: question ${P.rs.n + 1} of 3</span>` : P.fix ? `<span class="fixtag">Fixing a mistake: ${P.fix.need - P.fix.got} more like this</span>` : `<span>${P.review ? 'Review' : `Level up: <b>${Math.min(P.streak, GOAL)}</b> / ${GOAL} in a row`}</span>`;
+  $('pArea').innerHTML = `<div class="pbar" style="margin-top:16px"><span><b>${qq.lesson}</b> ${esc(lessonName(qq.lesson))}${P.review || inRev ? '' : ` <span class="tip">(lesson ${P.li + 1} of ${P.todo.length})</span>`}</span><span class="lvb ${lv}" style="margin:0">${LVN[lv]}</span>${tag}<span>Score: <b>${P.right}</b> / ${P.tried}</span></div>
+   ${inRev ? '' : progressHTML(lid)}
+   <div class="pq">${R(qq.q)}</div><div class="inp" id="pIn">${inputHTML(qq.c)}</div>
+   <div class="row"><button class="btn go" id="pCheck" type="button">Check</button><button class="btn" id="pSkip" type="button">Skip</button></div><div id="pFb"></div>`;
+  $('pIn').querySelectorAll('.mcb').forEach(b => b.onclick = () => { if (P.done) return; $('pIn').querySelectorAll('.mcb').forEach(x => x.classList.remove('pick')); b.classList.add('pick'); });
+  $('pIn').querySelectorAll('input').forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') $('pCheck').click(); }));
+  $('pCheck').onclick = check; $('pSkip').onclick = () => { if (!P.done) { P.streak = 0; if (P.cur.rev) { const m2 = endRevQ(false); if (m2) toast(m2.replace(/<[^>]+>/g, '')); return; } } nextQ(); };
+  const f = $('pIn').querySelector('input'); if (f) f.focus({ preventScroll: true });
+}
+function progressHTML(lid) {
+  const cur = lvOf(lid); return `<div class="ladder">${M.LV.map((v, i) => `<span class="rung ${v}${i < cur || mastered(lid) ? ' got' : i === cur ? ' now' : ''}">${LVN[v]}${i < cur || mastered(lid) ? ' ✓' : ''}</span>`).join('<span class="arr">→</span>')}<span class="arr">→</span><span class="rung done${mastered(lid) ? ' got' : ''}">Mastered${mastered(lid) ? ' ✓' : ''}</span></div>`;
+}
+function setLv(lid, d) { const o = LVL[lid] || (LVL[lid] = { lv: 0 }); const nv = Math.max(0, Math.min(2, (o.lv || 0) + d)); const ch = nv !== (o.lv || 0); o.lv = nv; saveL(); badges(); return ch; }
+// count one review question; after the third, decide whether the lesson stays mastered (returns a message, or '' if more to come)
+function endRevQ(right) {
+  const rs = P.rs; rs.n++; if (right) rs.right++;
+  if (rs.n < 3) { if (P.done === false) nextQ(); return ''; }
+  const lid = rs.lid, o = LVL[lid]; P.rv.shift(); P.rs = null; let msg;
+  if (rs.right >= 2) { o.at = Date.now(); o.rev = (o.rev || 0) + 1; msg = `<div class="fb up">Review passed (${rs.right}/3): ${lid} stays mastered. It will come back in ${REVIEW_DAYS[Math.min(o.rev, REVIEW_DAYS.length - 1)]} days.</div>`; }
+  else { o.done = 0; o.lv = 1; o.rev = 0; if (P.review) { P.review = false; P.todo = []; P.li = 0; } P.todo.splice(P.li, 0, lid); msg = `<div class="fb up">Review: ${rs.right}/3. ${lid} needs a refresh, so it goes back to Medium and you will climb again.</div>`; }
+  saveL(); badges(); if (P.done === false) nextQ(); return msg;
+}
+function check() {
+  if (P.done) { nextQ(); return; }
+  const qq = P.cur, area = $('pIn'), g = grade(qq.c, area), fb = $('pFb');
+  if (g === null) { fb.innerHTML = `<div class="fb no">${qq.c.t === 'mc' ? 'Choose an answer first.' : 'Type a number, a fraction like 5/2, a decimal, or use pi and sqrt( ). Separate answers with commas.'}</div>`; return; }
+  const show = showFor(qq.lesson), lid = qq.lesson; let msg = '';
+  if (!g && P.miss === 0) { P.miss = 1; P.firstWrong = diagnose(qq.c, area); fb.innerHTML = `<div class="fb no">Not quite. Use the hint and try once more.</div>${mistakeHTML(P.firstWrong)}${hintHTML(qq)}`; return; }
+  P.done = true; P.tried++;
+  const sol = show === 'none' ? `<div class="sol"><b>Answer:</b> ${answerHTML(qq)}</div>` : solHTML(qq);
+  if (qq.rev) { // quick review of a mastered lesson: no fixing loop, just a correction
+    if (g) P.right++;
+    const m2 = endRevQ(g && P.miss === 0);
+    fb.innerHTML = (g ? `<div class="fb ok">${P.miss ? 'Correct on the second try.' : 'Correct!'}</div>` : `<div class="fb no">Not correct. Here is the correct solution.</div>${mistakeHTML(diagnose(qq.c, area) || P.firstWrong)}`) + m2 + (g ? (show === 'solutions' ? solHTML(qq) : '') : sol);
+  } else if (g && P.miss === 0) {
+    P.right++; P.wrongRun = 0;
+    if (P.fix) { P.fix.got++; if (P.fix.got >= P.fix.need) { msg = `<div class="fb up">Mistake fixed! Now get ${GOAL} in a row to move up.</div>`; P.fix = null; } }
+    else P.streak++;
+    if (!P.fix && !P.review && P.streak >= GOAL) {
+      P.streak = 0;
+      if (lvOf(lid) < 2) { setLv(lid, 1); msg += `<div class="fb up">Level mastered! ${lid} moves up to ${LVN[M.LV[lvOf(lid)]]}.</div>`; }
+      else { LVL[lid] = Object.assign(LVL[lid] || {}, { lv: 2, done: 1, at: Date.now(), rev: 0 }); saveL(); badges(); P.li++; msg += `<div class="fb up">Lesson ${lid} mastered! It will come back for a quick review in ${REVIEW_DAYS[0]} days. ${P.li < P.todo.length ? `Next: lesson ${P.todo[P.li]}.` : 'That was the last lesson you chose.'}</div>`; }
+    }
+    fb.innerHTML = `<div class="fb ok">Correct!</div>${msg}${show === 'solutions' ? solHTML(qq) : ''}`;
+  } else if (g) {
+    P.right++; P.streak = 0;
+    if (!P.fix || P.fix.type !== qq.type || P.fix.lv !== qq.lvl) P.fix = { lid, lv: qq.lvl, type: qq.type, need: 1, got: 0 };
+    else P.fix.got = 0;
+    fb.innerHTML = `<div class="fb ok">Correct on the second try.</div><div class="fb up">Here is the full solution. Next, one more like it.</div>${sol}`;
+  } else {
+    P.streak = 0; P.wrongRun++;
+    P.fix = { lid, lv: qq.lvl, type: qq.type, need: FIX, got: 0 };
+    if (P.wrongRun >= 3 && lvOf(lid) > 0) { setLv(lid, -1); P.wrongRun = 0; P.fix = null; msg = `<div class="fb up">Let's build up to it: ${lid} steps back to ${LVN[M.LV[lvOf(lid)]]} for now.</div>`; }
+    fb.innerHTML = `<div class="fb no">Not correct. Here is the correct solution. Study it, then you will get ${P.fix ? `${FIX} more questions like this one` : 'some easier questions'}.</div>${mistakeHTML(diagnose(qq.c, area) || P.firstWrong)}${msg}${sol}`;
+  }
+  if (qq.c.t === 'mc') area.querySelectorAll('.mcb').forEach(b => { if (+b.dataset.mc === qq.c.k) b.classList.add('good'); else if (b.classList.contains('pick') && !g) b.classList.add('badc'); });
+  $('pCheck').textContent = !P.rv.length && P.li >= P.todo.length ? 'Finish' : 'Next question';
+}
+function allDone() {
+  $('pArea').innerHTML = `<div class="fb ok" style="margin-top:16px">You have mastered every lesson you chose! Score: ${P.right} / ${P.tried}.</div><div class="row"><button class="btn go" id="pRev" type="button">Keep practising (review)</button></div>`;
+  $('pRev').onclick = () => { P.review = true; P.li = 0; P.todo = P.ls.slice(); P.fix = null; nextQ(); };
+}
+
+/* ---------- test mode ----------
+   A set of questions from the chosen lessons, with an optional time limit.
+   No hints or feedback until the test is submitted; then a score by lesson and level,
+   and a correction for every question that was wrong. */
+let TT = null;
+const TMIX = { mix: [0.3, 0.4, 0.3], em: [0.5, 0.5, 0], mh: [0, 0.5, 0.5], h: [0, 0, 1] };
+$('tStart').onclick = () => {
+  const ls = chosen(); if (!ls.length) { toast('Choose at least one lesson first'); return; }
+  if (TT && !TT.done && !confirm('Start a new test? Your current answers will be lost.')) return;
+  if (TT) clearInterval(TT.iv);
+  const n = +$('tN').value, mins = +$('tTime').value, mix = TMIX[$('tMix').value], seed = Math.random().toString(36).slice(2, 8), rng = M.RNG(seed);
+  const order = rng.shuffle(ls.slice()), cnt = {}, qs = [];
+  for (let i = 0; i < n; i++) {
+    const lid = order[i % order.length]; let x = rng.f(), li = 0; while (li < 2 && x >= mix[li]) { x -= mix[li]; li++; } const lv = M.LV[li];
+    const k = lid + lv; cnt[k] = (cnt[k] || 0) + 1; qs.push(M.make(seed, lid, lv, cnt[k] - 1, true));
+  }
+  const byLesson = ls.map(l => [l, qs.filter(q => q.lesson === l)]).filter(x => x[1].length);
+  let num = 0; byLesson.forEach(([, list]) => list.sort((a, b) => M.LV.indexOf(a.lvl) - M.LV.indexOf(b.lvl)).forEach(q => { q.tn = ++num; }));
+  TT = { qs: byLesson.flatMap(x => x[1]), end: mins ? Date.now() + mins * 60000 : 0, done: false };
+  $('tArea').innerHTML = `<div class="ttop" id="tTop"><b>${TT.qs.length} questions</b><span id="tTimer">${mins ? '' : 'No time limit'}</span><button class="btn go" id="tSubmit" type="button">Submit test</button></div>
+    ${byLesson.map(([lid, list]) => `<div class="lsec"><h4>Lesson ${lid}: ${esc(lessonName(lid))}</h4>${list.map(q => `<div class="tq" id="tq${q.tn}"><div class="qq"><div class="qc ${q.lvl}">${q.lvl}${q.tn}.</div><div><div>${R(q.q)}</div><div class="inp">${inputHTML(q.c)}</div><div class="tres"></div></div></div></div>`).join('')}</div>`).join('')}
+    <div class="row"><button class="btn go" id="tSubmit2" type="button">Submit test</button></div>`;
+  $('tArea').querySelectorAll('.tq').forEach(box => box.querySelectorAll('.mcb').forEach(b => b.onclick = () => { if (TT.done) return; box.querySelectorAll('.mcb').forEach(x => x.classList.remove('pick')); b.classList.add('pick'); }));
+  $('tSubmit').onclick = $('tSubmit2').onclick = () => { const blank = TT.qs.filter(q => grade(q.c, $('tq' + q.tn)) === null).length; if (blank && !confirm(`${blank} question${blank > 1 ? 's are' : ' is'} not answered. Submit anyway?`)) return; submitTest(); };
+  if (mins) { TT.iv = setInterval(tick, 1000); tick(); }
+  $('tStart').textContent = 'Start a new test'; $('tArea').scrollIntoView({ behavior: 'smooth' });
+};
+function tick() { if (!TT || TT.done) return; const left = Math.max(0, TT.end - Date.now()), mm = Math.floor(left / 60000), ss = Math.floor(left / 1000) % 60; $('tTimer').textContent = `Time left: ${mm}:${String(ss).padStart(2, '0')}`; $('tTimer').className = left < 60000 ? 'low' : ''; if (!left) { toast('Time is up. Your test has been submitted.'); submitTest(); } }
+function submitTest() {
+  if (!TT || TT.done) return; TT.done = true; clearInterval(TT.iv);
+  const res = {}; let right = 0;
+  for (const q of TT.qs) {
+    const box = $('tq' + q.tn), gr = grade(q.c, box), g = gr === true, show = showFor(q.lesson); if (g) right++;
+    const r = res[q.lesson] || (res[q.lesson] = { e: [0, 0], m: [0, 0], h: [0, 0] }); r[q.lvl][1]++; if (g) r[q.lvl][0]++;
+    box.querySelectorAll('input').forEach(i => { i.disabled = true; });
+    if (q.c.t === 'mc') box.querySelectorAll('.mcb').forEach(b => { b.disabled = true; if (+b.dataset.mc === q.c.k && show !== 'none') b.classList.add('good'); else if (b.classList.contains('pick') && !g) b.classList.add('badc'); });
+    box.classList.add(g ? 'tok' : 'tno');
+    box.querySelector('.tres').innerHTML = g ? '<div class="fb ok">Correct</div>' : `<div class="fb no">${gr === null ? 'Not answered.' : 'Not correct.'}</div>${gr === null ? '' : mistakeHTML(diagnose(q.c, box))}${show === 'none' ? '' : show === 'answers' ? `<div class="sol"><b>Answer:</b> ${answerHTML(q)}</div>` : solHTML(q)}`;
+  }
+  const n = TT.qs.length, missed = Object.keys(res).filter(l => M.LV.some(v => res[l][v][0] < res[l][v][1]));
+  const cell = a => (a[1] ? `<span class="${a[0] === a[1] ? 'okc' : a[0] ? '' : 'badc2'}">${a[0]} / ${a[1]}</span>` : '–');
+  $('tTop').outerHTML = `<div class="tsum" id="tTop"><div class="big">${right} / ${n} <span>(${Math.round(right / n * 100)}%)</span></div>
+    <table class="vt"><tr><th>Lesson</th><th>Easy</th><th>Medium</th><th>Hard</th></tr>${Object.keys(res).map(l => `<tr><td><b>${l}</b> ${esc(lessonName(l))}</td>${M.LV.map(v => `<td>${cell(res[l][v])}</td>`).join('')}</tr>`).join('')}</table>
+    <div class="row">${missed.length ? `<button class="btn go" id="tGoPrac" type="button">Practise the lessons I missed (${missed.length})</button>` : '<b>Perfect! Every question was right.</b>'}<button class="btn" id="tAgain" type="button">New test</button></div><p class="tip">Scroll down to see the correction for each question you missed.</p></div>`;
+  $('tSubmit2').hidden = true;
+  if ($('tGoPrac')) $('tGoPrac').onclick = () => { missed.forEach(l => { const low = M.LV.findIndex(v => res[l][v][0] < res[l][v][1]), o = LVL[l] || (LVL[l] = { lv: 0 }); o.lv = Math.min(o.done ? 2 : (o.lv || 0), low); o.done = 0; }); saveL(); badges(); document.querySelectorAll('[data-lesson]').forEach(c => { c.checked = missed.includes(c.dataset.lesson); }); syncUnits(); setTab('prac'); $('pStart').click(); };
+  $('tAgain').onclick = () => $('tStart').click();
+  $('tArea').scrollIntoView({ behavior: 'smooth' });
+}
+
+/* ---------- worksheet IDs ----------
+   SEED-EMH-unit:lessons  e.g. K7Q2-221-1:136,3:2   A lesson can carry its own counts: 1:3(310). An X after the counts means levels mixed together. */
+function makeId(seed, emh, items, mixed) {
+  const g = {}; for (const it of items) { const [u, l] = it.lid.split('.'); (g[u] = g[u] || []).push(l + (it.emh !== emh ? `(${it.emh})` : '')); }
+  return `${seed}-${emh}${mixed ? 'X' : ''}-` + Object.keys(g).map(u => u + ':' + g[u].join('')).join(',');
+}
+function parseId(id) {
+  const mm = String(id).trim().toUpperCase().replace(/\s+/g, '').match(/^([A-Z0-9]{4})-(\d{3})(X?)-(.+)$/); if (!mm) return null;
+  const items = [];
+  for (const grp of mm[4].split(',')) { const g = grp.match(/^(\d):(.+)$/); if (!g) return null; const re = /([\dA])(?:\((\d{3})\))?/g; let t, used = 0;
+    while ((t = re.exec(g[2]))) { used += t[0].length; const lid = g[1] + '.' + t[1]; if (!M.BANK[lid]) return null; items.push({ lid, emh: t[2] || mm[2] }); }
+    if (used !== g[2].length) return null; }
+  return { seed: mm[1], emh: mm[2], items, mixed: mm[3] === 'X' };
+}
+const seedNew = () => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 4; i++) s += a[Math.floor(Math.random() * a.length)]; return s; };
+const MYLV = ['310', '121', '013'];
+
+/* ---------- worksheet ---------- */
+['cE', 'cM', 'cH'].forEach((id, i) => { $(id).innerHTML = [0, 1, 2, 3, 4, 5].map(n => `<option ${n === [2, 2, 1][i] ? 'selected' : ''}>${n}</option>`).join(''); });
+$('mix').onchange = () => { const v = $('mix').value; if (v === 'custom') return; $('cE').value = v[0]; $('cM').value = v[1]; $('cH').value = v[2]; };
+['cE', 'cM', 'cH'].forEach(id => $(id).addEventListener('change', () => { const v = $('cE').value + $('cM').value + $('cH').value; $('mix').value = [...$('mix').options].some(o => o.value === v) ? v : 'custom'; }));
+function buildSheet(spec, keyMode, space) {
+  const qs = [];
+  for (const it of spec.items) { const list = []; M.LV.forEach((lv, j) => { for (let i = 0; i < +it.emh[j]; i++) list.push(M.make(spec.seed, it.lid, lv, i)); }); qs.push([it.lid, spec.mixed ? M.RNG(spec.seed + '|' + it.lid + '|mix').shuffle(list) : list]); }
+  const id = makeId(spec.seed, spec.emh, spec.items, spec.mixed), total = qs.reduce((s, x) => s + x[1].length, 0);
+  const qhtml = (qq, inline) => `<div class="qq"><div class="qc ${qq.lvl}">${qq.lvl}${qq.n}.</div><div>${R(wsQ(qq))}${inline ? solHTML(qq, 1) : '<div class="space"></div>'}</div></div>`;
+  const inline = keyMode === 'inline';
+  let h = `<div class="page sp-${space}"><div class="sheethead"><h3>${C.code} Worksheet${inline ? ' <span style="color:#1546a8">(Solutions)</span>' : ''}</h3><div>ID: <span class="idtag">${id}</span></div></div>
+    <div class="nameline">Name: <span></span> Date: <span></span></div>
+    <div class="legend">${total} questions. Codes: <b style="color:var(--e)">e</b> = easy, <b style="color:var(--m)">m</b> = medium, <b style="color:var(--h)">h</b> = hard. Use Desmos only when a question says so.</div>`;
+  for (const [lid, list] of qs) h += `<div class="lsec"><h4>Lesson ${lid}: ${esc(lessonName(lid))}</h4>${list.map(qq => qhtml(qq, inline)).join('')}</div>`;
+  h += '</div>';
+  const modeOf = lid => (keyMode === 'student' ? visOf(lid) : keyMode), keyed = qs.filter(([lid]) => modeOf(lid) === 'answers' || modeOf(lid) === 'solutions'), kinds = new Set(keyed.map(([lid]) => modeOf(lid)));
+  if (keyed.length) {
+    h += `<div class="page keyp"><div class="sheethead"><h3>${kinds.size > 1 ? 'Answers and Solutions' : kinds.has('answers') ? 'Answers' : 'Solutions'}</h3><div>ID: <span class="idtag">${id}</span></div></div>`;
+    for (const [lid, list] of keyed) h += `<div class="lsec"><h4>Lesson ${lid}: ${esc(lessonName(lid))}</h4>${modeOf(lid) === 'answers' ? `<div class="anslist">${list.map(qq => `<div><b class="qc ${qq.lvl}">${qq.lvl}${qq.n}.</b> ${answerHTML(qq, 1)}</div>`).join('')}</div>` : list.map(qq => `<div class="qq"><div class="qc ${qq.lvl}">${qq.lvl}${qq.n}.</div><div>${solHTML(qq, 1)}</div></div>`).join('')}</div>`;
+    h += '</div>';
+  }
+  return { html: h, id };
+}
+// students: each lesson's key follows its own setting (unit or lesson)
+function studentKey(items) { return 'student'; }
+$('wMake').onclick = () => {
+  const ls = chosen(); if (!ls.length) { toast('Choose at least one lesson first'); return; }
+  const emh = $('cE').value + $('cM').value + $('cH').value;
+  let items = ls.map(lid => ({ lid, emh: $('myLv').checked ? MYLV[lvOf(lid)] : emh }));
+  if (items.every(it => it.emh === '000')) { toast('Choose at least one question'); return; }
+  const seed = seedNew(), cap = +$('capQ').value;
+  if (cap) items = capItems(items, cap, seed);
+  const spec = { seed, emh: $('myLv').checked ? '000' : emh, items, mixed: $('order').value === 'x' };
+  if ($('myLv').checked) { const cnt = {}; items.forEach(it => { cnt[it.emh] = (cnt[it.emh] || 0) + 1; }); spec.emh = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0]; }
+  let km = studentKey(items); if (XP) { const v = $('tKeySel').value; if (v !== 'student') km = v; }
+  const out = buildSheet(spec, km, $('space').value);
+  $('sheet').innerHTML = out.html; $('wPrint').hidden = false; $('sheet').scrollIntoView({ behavior: 'smooth' });
+};
+// keep at most cap questions, in the same easy/medium/hard proportions as asked for, spread over the lessons
+// (random but fixed by the worksheet seed); saved as per-lesson counts, so the ID rebuilds it exactly
+function capItems(items, cap, seed) {
+  const cnt = items.map(it => [...it.emh].map(Number)), tot = [0, 1, 2].map(j => cnt.reduce((s, c) => s + c[j], 0)), total = tot[0] + tot[1] + tot[2];
+  if (total <= cap) return items;
+  const raw = tot.map(t => cap * t / total), tgt = raw.map(Math.floor); let rest = cap - tgt.reduce((a, b) => a + b, 0);
+  raw.map((v, j) => [v - tgt[j], j]).sort((a, b) => b[0] - a[0]).forEach(([, j]) => { if (rest > 0 && tgt[j] < tot[j]) { tgt[j]++; rest--; } });
+  const take = items.map(() => [0, 0, 0]);
+  for (let j = 0; j < 3; j++) {
+    const order = M.RNG(seed + '|cap|' + j).shuffle(items.map((_, i) => i)).filter(i => cnt[i][j] > 0); let left = tgt[j];
+    for (let round = 0; left > 0 && order.length; round++) { let any = false; for (const i of order) { if (left <= 0) break; if (take[i][j] < cnt[i][j]) { take[i][j]++; left--; any = true; } } if (!any) break; }
+  }
+  return items.map((it, i) => ({ lid: it.lid, emh: take[i].join('') })).filter(it => it.emh !== '000');
+}
+$('wPrint').onclick = () => window.print();
+$('kMake').onclick = () => {
+  const spec = parseId($('kId').value); if (!spec) { $('kErr').textContent = 'That ID was not recognized. Check it against the top of the worksheet.'; return; }
+  $('kErr').textContent = ''; const out = buildSheet(spec, $('kMode').value, 's'); $('sheet').innerHTML = out.html + '<div class="row no-print"><button class="btn" type="button" onclick="window.print()">Print or save as PDF</button></div>'; $('sheet').scrollIntoView({ behavior: 'smooth' });
+};
+$('kId').addEventListener('keydown', e => { if (e.key === 'Enter') $('kMake').click(); });
+function visList() { const N = { none: 'No answers', answers: 'Final answers only', solutions: 'Full solutions' }; $('visList').innerHTML = C.units.map(u => `<div><b>${esc(unitLabel(u))}:</b> ${N[SET[u.id] || 'answers']}${u.lessons.filter(([lid]) => SET[lid] && SET[lid] !== (SET[u.id] || 'answers')).map(([lid, nm]) => `; ${esc(nm)}: ${N[SET[lid]]}`).join('')}${u.lessons.length ? '' : ' <span class="tip">(coming soon)</span>'}</div>`).join(''); }
+
+
+buildPicker(); badges(); xpApply(); setTab('prac');
+
+window.__mhf = { parseId, makeId, buildSheet, grade, parseNum, cur: () => P && P.cur, tt: () => TT, M, C, R, K, esc, RO, wsQ, chosen, lessonName, unitLabel, toast, isXP: () => XP };
+})();
+</script>
+<script src="../../shared/bosse-mc.js"></script>
+<script src="../../shared/bosse-make.js"></script>
+<script src="../../shared/bosse-print.js" data-root="#sheet"></script>
+</body>
+</html>

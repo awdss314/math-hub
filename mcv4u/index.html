@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bossé MCV4U Worksheets - Henderson Mathematics</title>
 <meta name="description" content="Make your own MCV4U worksheets: pick any lessons and your own levels (easy, medium, hard), or practise with questions that adjust to how you are doing.">
+
 <meta name="theme-color" content="#16233f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -127,7 +128,6 @@ footer{display:flex;justify-content:space-between;color:var(--mut);font-size:14p
 <header class="band">
   <div class="topbar">
     <a class="crumb" href="../">← Math Hub</a>
-    <button class="xpbtn no-print" id="xpBtn" type="button" aria-pressed="false"><span class="xpsw" aria-hidden="true"></span><span>Teacher Mode</span></button>
   </div>
   <h1>Bossé MCV4U Worksheets</h1>
   <p class="lede">Pick any lessons and your own level. <b style="color:var(--e)">e</b> = easy, <b style="color:var(--m)">m</b> = medium, <b style="color:var(--h)">h</b> = hard. Practise online and climb from easy to hard as you master each lesson, test yourself, or make a worksheet to put in your OneNote. After your first visit, this page also works without internet.</p>
@@ -138,7 +138,6 @@ footer{display:flex;justify-content:space-between;color:var(--mut);font-size:14p
     <button class="tab" role="tab" id="tPrac" aria-selected="true">Practice</button>
     <button class="tab" role="tab" id="tTest" aria-selected="false">Test</button>
     <button class="tab" role="tab" id="tWs" aria-selected="false">Worksheet</button>
-    <button class="tab tonly" role="tab" id="tKey" aria-selected="false">Answer keys</button>
   </div>
 
   <section class="card no-print" id="pick">
@@ -189,33 +188,16 @@ footer{display:flex;justify-content:space-between;color:var(--mut);font-size:14p
       <label><span class="lbl">Space for work</span><select id="space"><option value="s">Small</option><option value="m" selected>Medium</option><option value="l">Large</option></select></label>
     </div>
     <label class="row" style="margin-top:12px"><input type="checkbox" id="myLv"> <span><b>Use my Practice levels instead</b> (more questions at the level you have reached in each lesson)</span></label>
-    <label class="row tonly" style="margin-top:12px"><span class="lbl" style="margin:0">Answer key on this worksheet:</span>
-      <select id="tKeySel" style="width:auto"><option value="student">Same as students see</option><option value="none">None</option><option value="answers">Final answers</option><option value="solutions">Full solutions</option><option value="inline">Solutions in blue on the worksheet</option></select></label>
     <div class="row" style="margin-top:16px"><button class="btn go" id="wMake" type="button">Make my worksheet</button><button class="btn" id="wPrint" type="button" hidden>Print or save as PDF</button></div>
     <p class="tip">To put it in OneNote: choose <b>Print or save as PDF</b>, save the PDF, then in OneNote use <b>Insert → File Printout</b>. Work right on the page.</p>
   </section>
 
-  <!-- Teacher: answer keys -->
-  <section class="card no-print tonly" id="kPanel" hidden>
-    <h2>Answer key for a student's worksheet</h2>
-    <p class="tip" style="margin:0 0 10px">Type the worksheet ID from the top of the student's worksheet. The same ID always rebuilds the same questions.</p>
-    <div class="row"><input type="text" id="kId" placeholder="e.g. K7Q2-221-1:136" style="font-family:ui-monospace,Menlo,monospace;text-transform:uppercase;flex:1;max-width:360px">
-      <select id="kMode" style="width:auto"><option value="inline">Solutions in blue on the worksheet</option><option value="solutions">Worksheet + full solutions page</option><option value="answers">Worksheet + final answers page</option></select>
-      <button class="btn go" id="kMake" type="button">Build answer key</button></div>
-    <p class="pwerr" id="kErr"></p>
-    <h2 style="margin-top:16px">What students can see</h2>
-    <div class="vis" id="visList"></div>
-    <p class="tip">To change these, edit <b>mhf4u/settings.js</b> on GitHub. Teacher Mode always shows full solutions.</p>
-  </section>
 
   <div id="sheet"></div>
 
   <footer class="no-print"><span>Henderson Mathematics</span><span>Mr. Bossé</span></footer>
 </main>
 
-<div id="pwov" hidden><form class="pwbox" id="pwForm" autocomplete="off"><h2>Turn on Teacher Mode</h2><p>Enter the teacher password. This device will stay unlocked until Teacher Mode is turned off.</p>
-<input id="pwIn" type="password" autocomplete="off" aria-label="Teacher password" placeholder="Password"><p class="pwerr" id="pwErr" role="alert"></p>
-<div class="row"><button class="btn go" type="submit">Unlock</button><button class="btn" type="button" id="pwCancel">Cancel</button></div></form></div>
 
 <script src="../calculus/katex/katex.min.js"></script>
 <script src="settings.js"></script>
@@ -247,16 +229,8 @@ const lessonName = lid => { for (const u of C.units) for (const [id, nm] of u.le
 const unitLabel = u => 'Unit ' + (u.label || u.id);
 const toast = (t, ms) => { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), ms || 2600); };
 
-/* ---------- Teacher Mode (same master password as the other Bossé tools) ---------- */
-const XPH = ['9c8b45392f2a9d52927dd7f69a3b1aef0a4e745707065de81e9fa49265eed066'];
-const XPK = 'bosse-expert-' + CK;
-let XP = false; try { XP = localStorage.getItem(XPK) === '1'; } catch (e) {}
-async function xpHash(p) { const En = new TextEncoder(), k = await crypto.subtle.importKey('raw', En.encode(p), 'PBKDF2', false, ['deriveBits']); const d = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: En.encode('bosse-grapher-v2'), iterations: 600000 }, k, 256); return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join(''); }
-function xpApply() { document.body.classList.toggle('student', !XP); $('xpBtn').setAttribute('aria-pressed', XP ? 'true' : 'false'); if (!XP && tab === 'key') setTab('prac'); }
-$('xpBtn').onclick = () => { if (XP) { XP = false; try { localStorage.removeItem(XPK); } catch (e) {} xpApply(); return; } $('pwErr').textContent = ''; $('pwIn').value = ''; $('pwov').hidden = false; setTimeout(() => $('pwIn').focus(), 30); };
-$('pwCancel').onclick = () => { $('pwov').hidden = true; };
-$('pwForm').onsubmit = async ev => { ev.preventDefault(); const p = $('pwIn').value; if (!p) return; $('pwErr').textContent = 'Checking…'; let h; try { h = await xpHash(p); } catch (err) { $('pwErr').textContent = 'This browser cannot check passwords here.'; return; }
-  if (XPH.includes(h)) { XP = true; try { localStorage.setItem(XPK, '1'); } catch (e2) {} $('pwov').hidden = true; xpApply(); toast('Teacher Mode is on'); } else { $('pwErr').textContent = 'That password is not correct.'; $('pwIn').select(); } };
+
+let XP = false; function xpApply() {}
 const visOf = lid => SET[lid] || SET[unitOf(lid)] || 'answers';
 const showFor = lid => (XP ? 'solutions' : visOf(lid));
 
@@ -285,9 +259,9 @@ $('noneBtn').onclick = () => { document.querySelectorAll('[data-lesson]').forEac
 
 /* ---------- tabs ---------- */
 let tab = 'prac';
-function setTab(t) { tab = t; $('tPrac').setAttribute('aria-selected', t === 'prac'); $('tTest').setAttribute('aria-selected', t === 'test'); $('tWs').setAttribute('aria-selected', t === 'ws'); $('tKey').setAttribute('aria-selected', t === 'key');
-  $('pPanel').hidden = t !== 'prac'; $('tPanel').hidden = t !== 'test'; $('wPanel').hidden = t !== 'ws'; $('kPanel').hidden = t !== 'key'; $('pick').hidden = t === 'key'; if (t !== 'ws' && t !== 'key') $('sheet').innerHTML = ''; }
-$('tPrac').onclick = () => setTab('prac'); $('tTest').onclick = () => setTab('test'); $('tWs').onclick = () => setTab('ws'); $('tKey').onclick = () => { setTab('key'); visList(); };
+function setTab(t) { tab = t; $('tPrac').setAttribute('aria-selected', t === 'prac'); $('tTest').setAttribute('aria-selected', t === 'test'); $('tWs').setAttribute('aria-selected', t === 'ws'); if ($('tKey')) $('tKey').setAttribute('aria-selected', t === 'key');
+  $('pPanel').hidden = t !== 'prac'; $('tPanel').hidden = t !== 'test'; $('wPanel').hidden = t !== 'ws'; if ($('kPanel')) $('kPanel').hidden = t !== 'key'; $('pick').hidden = t === 'key'; if (t !== 'ws' && t !== 'key') $('sheet').innerHTML = ''; }
+$('tPrac').onclick = () => setTab('prac'); $('tTest').onclick = () => setTab('test'); $('tWs').onclick = () => setTab('ws'); 
 
 /* ---------- answer checking ---------- */
 function parseNum(s) {
@@ -572,21 +546,14 @@ function capItems(items, cap, seed) {
   return items.map((it, i) => ({ lid: it.lid, emh: take[i].join('') })).filter(it => it.emh !== '000');
 }
 $('wPrint').onclick = () => window.print();
-$('kMake').onclick = () => {
-  const spec = parseId($('kId').value); if (!spec) { $('kErr').textContent = 'That ID was not recognized. Check it against the top of the worksheet.'; return; }
-  $('kErr').textContent = ''; const out = buildSheet(spec, $('kMode').value, 's'); $('sheet').innerHTML = out.html + '<div class="row no-print"><button class="btn" type="button" onclick="window.print()">Print or save as PDF</button></div>'; $('sheet').scrollIntoView({ behavior: 'smooth' });
-};
-$('kId').addEventListener('keydown', e => { if (e.key === 'Enter') $('kMake').click(); });
-function visList() { const N = { none: 'No answers', answers: 'Final answers only', solutions: 'Full solutions' }; $('visList').innerHTML = C.units.map(u => `<div><b>${esc(unitLabel(u))}:</b> ${N[SET[u.id] || 'answers']}${u.lessons.filter(([lid]) => SET[lid] && SET[lid] !== (SET[u.id] || 'answers')).map(([lid, nm]) => `; ${esc(nm)}: ${N[SET[lid]]}`).join('')}${u.lessons.length ? '' : ' <span class="tip">(coming soon)</span>'}</div>`).join(''); }
 
 buildPicker(); badges(); xpApply(); setTab('prac');
 // offline: save this page on the device after the first visit
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) { try { navigator.serviceWorker.register('sw.js').then(reg => { if (!navigator.serviceWorker.controller) reg.addEventListener('updatefound', () => { const w = reg.installing; if (w) w.addEventListener('statechange', () => { if (w.state === 'activated') toast('Saved for offline use'); }); }); }).catch(() => {}); } catch (e) {} }
+
 window.__mhf = { parseId, makeId, buildSheet, grade, parseNum, cur: () => P && P.cur, tt: () => TT, M, C, R, K, esc, RO, wsQ, chosen, lessonName, unitLabel, toast, isXP: () => XP };
 })();
 </script>
-<script src="../shared/bosse-mc.js"></script>
-<script src="../shared/bosse-make.js"></script>
 <script src="../shared/bosse-print.js" data-root="#sheet"></script>
 </body>
 </html>
