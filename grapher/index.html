@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bossé Grapher Pro</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Grapher"><meta name="theme-color" content="#0b1020">
@@ -44,7 +45,7 @@ body{visibility:hidden}/* shown once the full stylesheet below has loaded, so no
   <div class="brand"><svg class="logo" width="36" height="36" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="url(#lg)"/><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6366f1"/><stop offset="1" stop-color="#0ea5e9"/></linearGradient></defs><path d="M7 25V7M7 25h18" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".55"/><path d="M8 22c4-1 5-12 9-12s4 7 7 7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="17" cy="10" r="2.2" fill="#fff"/></svg>
     <div><h1>Bossé Grapher <span class="pro">Pro</span></h1><p>Exact analysis for every function you can type</p></div></div>
   <div class="bar-r"><span class="kbd-hint" aria-hidden="true">Shortcuts: <kbd>+</kbd> <kbd>−</kbd> zoom · <kbd>F</kbd> fit · <kbd>N</kbd> new line · <kbd>P</kbd> present</span>
-    <button class="ibtn xpbtn" id="xpBtn" type="button" aria-pressed="false" title="Expert Mode shows the full analysis"><span class="xpsw" aria-hidden="true"></span><span id="xpLab">Expert Mode</span></button>
+    
     <button class="ibtn" id="layBtn" type="button" title="Put both side panels back to their normal width"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M3 4h18v16H3zM9 4v16M15 4v16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Default layout</span></button>
     <button class="ibtn" id="presBtn" type="button" aria-pressed="false" title="Presentation Mode: bigger, bolder text and graph for the classroom screen (P)"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M3 4h18v12H3zM12 16v4M8 20h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg><span>Present</span></button><select class="ibtn" id="presSz" aria-label="Presentation size" title="How much bigger Presentation Mode makes everything"><option value="1.5">1.5×</option><option value="2">2×</option><option value="2.5">2.5×</option><option value="3">3×</option><option value="3.5">3.5×</option></select>
     <button class="ibtn" id="themeBtn" type="button" title="Auto, Light, Dark (dark grid) or Hybrid (dark page, white grid)" aria-label="Switch theme"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z" fill="currentColor"/></svg><span id="themeLab">Auto</span></button></div>
@@ -354,9 +355,7 @@ td:first-child{color:var(--mut);font-weight:500;width:12em}
 <section class="feat card nd" id="calcCard" hidden><h2>Calculus Analysis</h2><div id="calcOut"></div></section>
 </div>
 </main>
-<div id="pwov" hidden><form class="pwbox" id="pwForm" autocomplete="off"><h2>Turn on Expert Mode</h2><p>Enter the teacher password. This device will stay unlocked until Expert Mode is turned off.</p>
-<input class="in" id="pwIn" type="password" autocomplete="off" aria-label="Teacher password" placeholder="Password"><p class="pwerr" id="pwErr" role="alert"></p>
-<div class="row" style="justify-content:flex-end;gap:8px"><button class="btn" type="button" id="pwCancel">Cancel</button><button class="btn on" type="submit">Unlock</button></div></form></div>
+
 <div id="ov" hidden><div class="box"><img id="ovimg" alt="Graph image"><div class="row"><span class="hint" style="flex:1">Right-click or long-press the picture to copy or save it.</span><button class="btn" id="ovx">Close</button></div></div></div>
 
 <script>
@@ -1909,25 +1908,15 @@ document.addEventListener('keydown',e=>{const t=e.target;if(t&&(t.tagName==='INP
   const ap=on=>{document.body.classList.toggle('present',on);b.setAttribute('aria-pressed',on?'true':'false');const pz=PZ[sz];document.documentElement.style.setProperty('--pz',pz);window.RAILK=on?pz*0.88:1;document.documentElement.style.setProperty('--rk',pz*0.88);window.CTRLK=on?pz*0.91:1;document.documentElement.style.setProperty('--ck',pz*0.91);PS=on?+sz:1;const z=size();if(z&&A&&B){V.sx*=z.kx;V.sy*=z.ky}req()};
   sel.addEventListener('change',()=>{sz=sel.value;try{localStorage.setItem(KS,sz)}catch(e){}ap(document.body.classList.contains('present'))});
   let on=false;try{on=localStorage.getItem(K)==='1'}catch(e){}ap(on);b.addEventListener('click',()=>{on=!on;try{localStorage.setItem(K,on?'1':'0')}catch(e){}ap(on)})}
-const XPH=['9c8b45392f2a9d52927dd7f69a3b1aef0a4e745707065de81e9fa49265eed066'];
-/* teacher passwords: one entry per teacher, ['name', PBKDF2-SHA256 of the password, salt 'bosse-grapher-v2', 600000 rounds, hex] */
-const XPT=[['Ms. Orban','25de78dace621be80c65cc49da23caab613bf5a52a84f42b81ede309020a775c']];
-const XPK='bosse-expert',XPKEYS=['lblDec','setN','sec','d1','d2','calc'];
-let XP=false;try{XP=localStorage.getItem(XPK)==='1'}catch(e){}
-function xpApply(first){document.body.classList.toggle('student',!XP);$('xpBtn').setAttribute('aria-pressed',XP?'true':'false');
+const XPKEYS=['lblDec','setN','sec','d1','d2','calc'];
+let XP=false;
+function xpApply(first){document.body.classList.toggle('student',!XP);if($('xpBtn'))$('xpBtn').setAttribute('aria-pressed',XP?'true':'false');
   if(!XP){if(!S.xpBak){S.xpBak={};XPKEYS.forEach(k=>S.xpBak[k]=S[k])}S.lblDec=true;S.setN=false;['sec','d1','d2','calc'].forEach(k=>S[k]=false)}
   else if(S.xpBak){XPKEYS.forEach(k=>S[k]=S.xpBak[k]);delete S.xpBak}
   ['tanl','sec','d1','d2','calc','inv','hideF'].forEach(k=>{const el=$(k);if(el)el.checked=!!S[k]});['secBox','tanBox'].forEach(k=>{const el=$(k);if(el)el.hidden=!S[k==='secBox'?'sec':'tanl']});
   if(typeof syncNot==='function')syncNot();if(!first){syncUI();save();lastRows='';compute(false)}}
-// Slow on purpose: PBKDF2-SHA256, 600,000 rounds, so each guess takes a fraction of a second instead of nanoseconds.
-async function xpHash(p){const E=new TextEncoder(),k=await crypto.subtle.importKey('raw',E.encode(p),'PBKDF2',false,['deriveBits']);const d=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:E.encode('bosse-grapher-v2'),iterations:600000},k,256);return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('')}
-$('xpBtn').onclick=()=>{if(XP){XP=false;try{localStorage.removeItem(XPK)}catch(e){}if(window.BosseAI)BosseAI.rememberPassword(null);xpApply();return}$('pwErr').textContent='';$('pwIn').value='';$('pwov').hidden=false;setTimeout(()=>$('pwIn').focus(),30)};
-$('pwCancel').onclick=()=>{$('pwov').hidden=true};
-$('pwov').addEventListener('click',e=>{if(e.target.id==='pwov')$('pwov').hidden=true});
-$('pwForm').addEventListener('submit',async e=>{e.preventDefault();const p=$('pwIn').value;$('pwErr').textContent='Checking…';let h='';try{h=await xpHash(p)}catch(err){$('pwErr').textContent='This browser cannot check passwords here.';return}
-  if(XPH.includes(h)||XPT.some(t=>t[1]===h)){XP=true;try{localStorage.setItem(XPK,'1')}catch(e2){}if(window.BosseAI)BosseAI.rememberPassword(p);$('pwov').hidden=true;xpApply()}else{$('pwErr').textContent='That password is not correct.';$('pwIn').select()}});
 xpApply(true);
-window.addEventListener('load',()=>{const AI=window.BosseAI;if(XP&&AI&&AI.ready&&AI.needsUnlock&&AI.needsUnlock()){XP=false;try{localStorage.removeItem(XPK)}catch(e){}xpApply();AI.toast('Turn Expert Mode on once more with your password. After that, photos won’t ask for it again.',7000)}});
+
 /* ---------- Expert Mode: read functions from a photo ---------- */
 async function phRead(file){const AI=window.BosseAI,b=$('phBtn');if(!AI||b.disabled)return;
   const d=await AI.photoTask('read',{target:'grapher'},{file,onStart:()=>{b.disabled=true;b.dataset.h=b.innerHTML;b.innerHTML='<span class="bai-busy"></span> Reading…'},onEnd:()=>{b.disabled=false;if(b.dataset.h)b.innerHTML=b.dataset.h}});

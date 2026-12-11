@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!--T--><meta name="robots" content="noindex,nofollow"><!--/T-->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bossé Calculus Solver - Henderson Mathematics</title>
+<meta name="description" content="Type any function to get its derivative (first, second, third and higher) or a limit, worked step by step with the rule used at each step.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Calculus Solver">
+<meta name="theme-color" content="#16233f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="katex/katex.min.css">
+<style>
+:root{--bg:#fbfcfd;--ink:#16233f;--mut:#4a5568;--grid:#d9e8f1;--grid2:#bcd5e4;--blue:#1f6fd1;--green:#1d7a46;--red:#d6312b;--orange:#b45309;--purple:#7c3aed;--line:#bcd5e4;--hl:#fff3a8;--soft:#f4f8fb;
+ --display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;color:var(--ink);font:17px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip;background-color:var(--bg);
+ background-image:linear-gradient(var(--grid2) 1px,transparent 1px),linear-gradient(90deg,var(--grid2) 1px,transparent 1px),linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+ background-size:120px 120px,120px 120px,24px 24px,24px 24px;background-position:-1px -1px}
+.band{padding:clamp(16px,2.5vw,28px) 0;width:min(1120px,100% - 32px);margin:0 auto}
+.crumb{font-weight:700;font-size:15px;text-decoration:none;color:var(--mut)}
+.crumb:hover{color:var(--ink);text-decoration:underline}
+header.band{border-bottom:3px solid var(--ink);margin-bottom:8px}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(36px,5.5vw,58px);line-height:.95;letter-spacing:-.03em;margin:8px 0 10px;text-wrap:balance}
+h2{font-family:var(--display);font-weight:700;font-size:22px;letter-spacing:-.01em;margin:0 0 12px}
+.lede{color:var(--mut);max-width:72ch;margin:0}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.card{background:#fff;border:2px solid var(--ink);border-radius:6px;box-shadow:6px 6px 0 var(--ink);padding:20px 22px}
+
+/* tabs */
+.tabs{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 18px}
+.tab{min-height:48px;padding:10px 20px;border:2px solid var(--ink);border-radius:4px;background:#fff;font-family:var(--display);font-weight:700;font-size:19px;cursor:pointer;transition:transform .1s,box-shadow .1s,background .15s}
+.tab:hover{background:var(--hl);transform:translate(-2px,-2px);box-shadow:3px 3px 0 var(--ink)}
+.tab[aria-selected=true]{background:var(--ink);color:#fff;box-shadow:none;transform:none}
+
+/* inputs */
+.form{display:grid;gap:16px}
+.lbl{display:block;font-weight:700;font-size:15px;margin-bottom:6px}
+.fx{display:flex;align-items:center;gap:10px}
+.fx>span{font-family:var(--display);font-weight:700;font-size:22px;white-space:nowrap}
+.fx input{flex:1;min-height:52px;padding:10px 12px;border:2px solid var(--ink);border-radius:4px;background:#fff;font-size:20px;font-family:"Atkinson Hyperlegible",system-ui,sans-serif}
+input[type=text].sm{min-height:46px;padding:8px 10px;border:2px solid var(--ink);border-radius:4px;background:#fff;width:100%}
+select{min-height:46px;padding:8px 10px;border:2px solid var(--ink);border-radius:4px;background:#fff;width:100%}
+.preview{min-height:44px;padding:8px 12px;background:var(--soft);border:1px dashed var(--grid2);border-radius:4px;overflow-x:auto;font-size:15px;color:var(--mut)}
+.preview .katex{font-size:1.25em;color:var(--ink)}
+.preview.bad{background:#fdecea;border-color:var(--red);color:var(--red)}
+.keys{display:flex;flex-wrap:wrap;gap:6px}
+.key{min-width:44px;min-height:40px;padding:4px 10px;border:2px solid var(--ink);border-radius:4px;background:var(--bg);cursor:pointer;font-weight:700;font-size:15px}
+.key:hover{background:var(--hl)}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;align-items:end}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:46px;padding:8px 12px;border:2px solid var(--ink);border-radius:4px;background:var(--bg);cursor:pointer;font-weight:700}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.go{min-height:52px;padding:10px 26px;border:2px solid var(--blue);border-radius:4px;background:var(--blue);color:#fff;font-weight:700;font-size:18px;cursor:pointer;transition:transform .1s,box-shadow .1s,background .15s}
+.go:hover{background:var(--hl);color:var(--ink);border-color:var(--ink);transform:translate(-2px,-2px);box-shadow:3px 3px 0 var(--ink)}
+.ex{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ex b{font-size:14px;color:var(--mut);margin-right:4px}
+.chip{padding:5px 10px;border:1px solid var(--grid2);border-radius:999px;background:#fff;cursor:pointer;font-size:15px}
+.chip:hover{background:var(--hl);border-color:var(--ink)}
+details.help{font-size:15px;color:var(--mut)}
+details.help summary{cursor:pointer;font-weight:700;color:var(--ink)}
+details.help table{border-collapse:collapse;margin-top:8px}
+details.help td{padding:3px 14px 3px 0;vertical-align:top}
+details.help code{background:var(--soft);padding:1px 5px;border-radius:3px;color:var(--ink);font-size:15px}
+
+/* results */
+#out{display:grid;gap:22px;margin-top:26px}
+.ans{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;padding:14px 18px;background:var(--hl);border:2px solid var(--ink);border-radius:6px}
+.ans .t{font-weight:700;font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
+.ans .m{font-size:1.3em;overflow-x:auto;max-width:100%}
+.ans .approx{font-size:15px;color:var(--mut)}
+.forms{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 14px;align-items:center;margin-top:12px;padding:12px 16px;background:var(--soft);border:1px solid var(--grid2);border-radius:6px}
+.forms .fl{font-weight:700;font-size:14px;color:var(--mut)}
+.forms .fm{overflow-x:auto;overflow-y:hidden}
+@media(max-width:560px){.forms{grid-template-columns:1fr}.forms .fl{margin-top:4px}}
+.ord h2{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.ord h2 small{font-family:"Atkinson Hyperlegible",sans-serif;font-weight:400;font-size:15px;color:var(--mut)}
+details.ord>summary{list-style:none;cursor:pointer}
+details.ord>summary::-webkit-details-marker{display:none}
+details.ord>summary h2::before{content:"▸";display:inline-block;width:18px;transition:transform .15s}
+details.ord[open]>summary h2::before{transform:rotate(90deg)}
+.steps{display:grid;grid-template-columns:max-content max-content minmax(0,1fr) minmax(220px,36%);column-gap:10px;margin-top:14px}
+.srow{display:contents}
+.srow>div{padding:12px 0;border-top:1px solid var(--grid)}
+.srow:first-child>div{border-top:0}
+.lhs{text-align:right;white-space:nowrap}
+.eqs{text-align:center}
+.rhs{overflow-x:auto;overflow-y:hidden}
+.rhs .katex,.lhs .katex,.eqs .katex{font-size:1.12em}
+.aside{grid-column:1 / 4;overflow-x:auto}
+.note{font-size:14.5px;color:var(--mut);padding-left:12px!important;border-left:3px solid var(--grid2)}
+.note b{color:var(--ink);display:block}
+.note .katex{font-size:1.02em;color:var(--ink)}
+.note .w{display:block}
+.stepnum{display:none}
+@media(max-width:760px){
+ .steps{grid-template-columns:max-content max-content minmax(0,1fr)}
+ .note{grid-column:1 / -1;border-left:3px solid var(--grid2);padding-top:0!important;margin-bottom:6px;border-top:0!important}
+ .srow>div.note{border-top:0}
+}
+.evalbox .steps{grid-template-columns:max-content max-content minmax(0,1fr) auto}
+table.vals{border-collapse:collapse;width:100%;font-size:15px;background:#fff;font-variant-numeric:tabular-nums}
+table.vals th,table.vals td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+table.vals th{color:var(--mut);font-size:14px}
+table.vals td:first-child,table.vals th:first-child{text-align:left}
+.tables{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+.tables h3{margin:0 0 6px;font-size:16px}
+.graphwrap{position:relative;height:clamp(300px,52vh,480px);border:2px solid var(--ink);border-radius:4px;background:#fff;overflow:hidden}
+.graphwrap canvas{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:15px}
+.legend label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.legend i{display:inline-block;width:24px;height:0;border-top:4px solid currentColor}
+.win{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;font-size:15px}
+.win input.sm{width:110px}
+.win button{min-height:40px;padding:4px 12px;border:2px solid var(--ink);border-radius:4px;background:var(--bg);cursor:pointer;font-weight:700}
+.msg{color:var(--mut)}
+.err{color:var(--red);font-weight:700}
+.tip{font-size:14px;color:var(--mut);margin:6px 0 0}
+footer{width:min(1120px,100% - 32px);margin:30px auto 24px;padding-top:12px;border-top:1px solid var(--grid2);font-size:14px;color:var(--mut);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{
+ body{background:#fff}.tabs,#dPanel .form,#lPanel .form,.no-print,footer,.crumb{display:none!important}
+ .card{box-shadow:none;break-inside:avoid}details.ord{display:block}details.ord>*{display:block}
+}
+
+/* Practice and Worksheet maker */
+.tseg button[aria-pressed=false]{background:#fff;color:var(--ink)}
+.pscore{display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:16px}
+.linkbtn{border:0;background:none;color:var(--blue);text-decoration:underline;cursor:pointer;font:inherit;font-size:14px;padding:0}
+.pask{margin:0 0 6px;font-weight:700;font-size:17px}
+.pq{padding:6px 14px;border:2px solid var(--ink);border-radius:6px;background:var(--soft);overflow-x:auto}
+.pq .katex{font-size:1.35em}
+#pFb .ln .katex-display{margin:4px 0;text-align:left}
+body.pmode #cmw,body.pmode #out{display:none!important}
+#wSheet{margin-top:22px}
+.wpage{background:#fff;border:2px solid var(--ink);border-radius:6px;padding:28px 34px;margin-bottom:22px}
+.wsh{display:flex;justify-content:space-between;gap:20px;border-bottom:2px solid var(--ink);padding-bottom:10px;margin-bottom:18px}
+.wsh h2{margin:0 0 4px;font-family:var(--display);font-size:22px}
+.wsh p{margin:0;color:var(--mut);font-size:15px}
+.wname{font-size:15px;line-height:2;white-space:nowrap}
+.wname span{display:inline-block;width:190px;border-bottom:1px solid var(--ink)}
+.wlist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;column-gap:30px}
+.wlist li{display:flex;gap:8px;align-items:flex-start;break-inside:avoid}
+.wlist.sp-s li{min-height:70px}.wlist.sp-m li{min-height:150px}.wlist.sp-l li{min-height:240px}.wlist.sp-xl li{min-height:390px}.wlist.sp-xxl li{min-height:800px}
+.wlist .wn{font-weight:700;min-width:28px}
+.wlist .wq .katex{font-size:1.12em}
+.wkey .wlist li{min-height:0;padding:6px 0;border-bottom:1px dashed var(--grid2)}
+.wsol{border-bottom:1px dashed var(--grid2);padding:10px 0 14px}
+.wsol .srow{break-inside:avoid}.wsol h3{break-inside:avoid;break-after:avoid-page}
+.wsol h3{display:flex;gap:10px;align-items:baseline;margin:0 0 6px;font-size:16px}
+.wsol h3 .katex{font-size:1.05em}
+.wsol .steps{margin:4px 0}
+.wsol .wfin{margin-top:6px;font-weight:700}
+.wblue .wq{min-width:0}
+.wblue .bsteps{color:#1c5fd4;margin-top:4px}
+.wblue .bsteps .katex{color:#1c5fd4}
+.wblue .bsteps>div{margin:3px 0 3px 18px;overflow:hidden;white-space:nowrap}
+.wblue .bsteps .katex{white-space:nowrap}
+.wblue .bsteps>div.bfin{font-weight:700}
+@media(max-width:700px){.wlist{grid-template-columns:1fr}}
+@media print{
+ body.wsprint>*:not(main),body.wsprint main>*:not(#wPanel),body.wsprint #wPanel>*:not(#wSheet){display:none!important}
+ body.wsprint #wPanel{display:block!important}
+ body.wsprint main{padding:0!important;margin:0!important;width:auto!important}
+ body.wsprint .wpage{border:0;padding:0;margin:0;border-radius:0}
+ body.wsprint .wkey{break-before:page}
+ body.wsprint .wsol .note{font-size:12px}
+ body.wsprint .wlist{grid-template-columns:1fr 1fr}
+}
+
+/* Expert Mode */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.xpbtn{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:4px 14px;border:2px solid var(--ink);border-radius:999px;background:#fff;font-weight:700;font-size:15px;cursor:pointer}
+.xpbtn:hover{background:var(--hl)}
+.xpsw{width:32px;height:19px;border-radius:999px;background:#c9d3e0;position:relative;transition:background .18s}
+.xpsw::after{content:"";position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .18s}
+.xpbtn[aria-pressed=true] .xpsw{background:var(--blue)}.xpbtn[aria-pressed=true] .xpsw::after{transform:translateX(13px)}
+body.student .xp{display:none!important}
+.xprow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.phbtn{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:8px 16px;border:2px solid var(--ink);border-radius:4px;background:#fff;font-weight:700;cursor:pointer}
+.phbtn:hover{background:var(--hl)}
+.phbtn[disabled]{opacity:.6;cursor:wait}
+#cmwOut:not(:empty){margin-top:14px}
+
+.fb{padding:14px 16px;border:2px solid var(--ink);border-radius:6px;background:var(--soft)}
+.fb.ok{background:#e7f6ec;border-color:var(--green)}.fb.bad{background:#fff6e5;border-color:var(--orange)}
+.fb h3{margin:0 0 6px;font-size:18px;font-family:var(--display)}
+.fb .ln{overflow-x:auto;margin:6px 0 8px;font-size:1.1em}
+.fb .ai{font-size:13.5px;color:var(--mut);margin:10px 0 0}
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#pwov{position:fixed;inset:0;z-index:60;background:rgba(10,14,30,.55);display:grid;place-items:center;padding:16px}
+#pwov[hidden]{display:none!important}
+.pwbox{width:min(400px,100%);background:#fff;border:2px solid var(--ink);border-radius:8px;box-shadow:6px 6px 0 var(--ink);padding:20px 22px}
+.pwbox h2{margin-bottom:6px}.pwbox p{margin:0 0 12px;color:var(--mut);font-size:15px}
+.pwbox input{width:100%;min-height:46px;padding:8px 10px;border:2px solid var(--ink);border-radius:4px}
+.pwerr{color:var(--red)!important;font-weight:700;min-height:1.3em;margin:6px 0 10px!important}
+.pwrow{display:flex;justify-content:flex-end;gap:8px}
+.pwb{min-height:44px;padding:6px 18px;border:2px solid var(--ink);border-radius:4px;background:#fff;font-weight:700;cursor:pointer}
+.pwb.on{background:var(--ink);color:#fff}
+@media(max-width:560px){.xpbtn{font-size:14px}}
+</style>
+</head>
+<body>
+<!--S--><script>document.body.classList.add('student')</script><!--/S--><!--T--><script>try{if(localStorage.getItem('bosse-expert-calc')!=='1')document.body.classList.add('student')}catch(e){document.body.classList.add('student')}</script><!--/T-->
+<header class="band">
+<div class="topbar"><a class="crumb" href="../">← Henderson Mathematics</a>
+<!--T--><button class="xpbtn no-print" id="xpBtn" type="button" aria-pressed="false" title="Expert Mode adds photo reading and Check My Work"><span class="xpsw" aria-hidden="true"></span><span>Expert Mode</span></button><!--/T--></div>
+<h1>Bossé Calculus Solver</h1>
+<p class="lede">Type any function. Get its derivative (first, second, third or higher) or evaluate a limit, worked out one step at a time with the rule used at each step.</p>
+</header>
+
+<main class="band" style="padding-top:8px">
+<div class="tabs" role="tablist">
+<button class="tab" role="tab" id="tD" aria-selected="true" aria-controls="dPanel">Derivatives</button>
+<button class="tab" role="tab" id="tL" aria-selected="false" aria-controls="lPanel">Limits</button>
+<button class="tab" role="tab" id="tP" aria-selected="false" aria-controls="pPanel">Practice</button>
+<button class="tab xp" role="tab" id="tW" aria-selected="false" aria-controls="wPanel">Worksheet maker</button>
+</div>
+
+<!-- ============ DERIVATIVES ============ -->
+<section id="dPanel" role="tabpanel" aria-labelledby="tD">
+<div class="card form">
+<div>
+<label class="lbl" for="dIn">Function</label>
+<div class="fx"><span>f(x) =</span><input id="dIn" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="e.g. x^2 sin(x)" value="x^2 sin(x)"></div>
+</div>
+<div class="keys no-print" data-for="dIn"></div>
+<div class="xp xprow no-print"><button class="phbtn" type="button" data-photo="d"><span aria-hidden="true">📷</span> Read the question from a photo</button><span class="tip" style="margin:0">Take a photo or choose a screenshot. On a computer you can also paste a picture.</span></div>
+<div class="preview" id="dPrev" aria-live="polite"></div>
+<div class="opts">
+<div><label class="lbl" for="dOrd">Which derivative?</label>
+<select id="dOrd"></select></div>
+<div><label class="lbl" for="dAt">Evaluate at x = <span style="font-weight:400;color:var(--mut)">(optional)</span></label>
+<input id="dAt" class="sm" type="text" autocomplete="off" placeholder="e.g. 2 or pi/4"></div>
+<div><button class="go" id="dGo">Find the derivative</button></div>
+</div>
+<div><span class="lbl">Show the answer</span>
+<div class="seg" role="group" aria-label="Answer form" id="dForm"><button type="button" data-form="simplified" aria-pressed="true">Simplified</button><button type="button" data-form="single" aria-pressed="false">As a single fraction</button><button type="button" data-form="separate" aria-pressed="false">As separate fractions</button></div></div>
+<div class="ex no-print" id="dEx"><b>Try:</b></div>
+<details class="help no-print"><summary>How to type a function</summary>
+<table>
+<tr><td><code>x^3 - 4x + 1</code></td><td>powers with ^ ; 4x means 4 times x</td></tr>
+<tr><td><code>(x^2+1)/(x-3)</code></td><td>use brackets for the top and bottom of a fraction</td></tr>
+<tr><td><code>sqrt(x+1)</code>, <code>cbrt(x)</code>, <code>x^(2/3)</code></td><td>roots, or fractional exponents in brackets</td></tr>
+<tr><td><code>e^(2x)</code>, <code>2^x</code>, <code>ln(x)</code>, <code>log(x)</code>, <code>log_2(x)</code></td><td>exponentials and logarithms (log is base 10)</td></tr>
+<tr><td><code>sin(3x)</code>, <code>cos(x)^2</code>, <code>sin^2(x)</code>, <code>sec(x)</code>, <code>arctan(x)</code></td><td>trig in radians; csc, sec, cot, arcsin, arccos also work</td></tr>
+<tr><td><code>pi</code>, <code>|x|</code> or <code>abs(x)</code></td><td>π and absolute value</td></tr>
+</table>
+<p class="tip">Type e^(2x), not e^2x: the brackets show what is in the exponent. Check the preview box to see how your function was read.</p>
+</details>
+</div>
+</section>
+
+<!-- ============ LIMITS ============ -->
+<section id="lPanel" role="tabpanel" aria-labelledby="tL" hidden>
+<div class="card form">
+<div>
+<label class="lbl" for="lIn">Function</label>
+<div class="fx"><span>f(x) =</span><input id="lIn" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="e.g. (x^2-4)/(x-2)" value="(x^2-4)/(x-2)"></div>
+</div>
+<div class="keys no-print" data-for="lIn"></div>
+<div class="xp xprow no-print"><button class="phbtn" type="button" data-photo="l"><span aria-hidden="true">📷</span> Read the question from a photo</button><span class="tip" style="margin:0">Take a photo or choose a screenshot. On a computer you can also paste a picture.</span></div>
+<div class="preview" id="lPrev" aria-live="polite"></div>
+<div class="opts">
+<div><label class="lbl" for="lAt">x approaches</label>
+<input id="lAt" class="sm" type="text" autocomplete="off" value="2" placeholder="e.g. 2, -1/2, pi, inf, -inf">
+<div class="keys" style="margin-top:6px"><button class="key" type="button" data-at="inf">∞</button><button class="key" type="button" data-at="-inf">−∞</button><button class="key" type="button" data-at="0">0</button><button class="key" type="button" data-at="pi">π</button></div></div>
+<div><span class="lbl">From</span>
+<div class="seg" role="group" aria-label="Direction"><button type="button" data-dir="0" aria-pressed="true">Both sides</button><button type="button" data-dir="-1" aria-pressed="false">Left (a⁻)</button><button type="button" data-dir="1" aria-pressed="false">Right (a⁺)</button></div></div>
+<div><button class="go" id="lGo">Evaluate the limit</button></div>
+</div>
+<div class="ex no-print" id="lEx"><b>Try:</b></div>
+</div>
+</section>
+
+<!-- ============ PRACTICE ============ -->
+<section id="pPanel" role="tabpanel" aria-labelledby="tP" hidden>
+<div class="card form">
+<div><span class="lbl">Topics</span><div class="seg tseg" id="pTopics" role="group" aria-label="Topics"></div></div>
+<div class="pscore"><span id="pScore"></span><button class="linkbtn" type="button" id="pReset">Reset score</button></div>
+<div><p class="pask" id="pAsk"></p><div class="pq" id="pQ"></div></div>
+<div><div class="fx"><span id="pLab">f′(x) =</span><input id="pIn" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"></div></div>
+<div class="keys no-print" data-for="pIn"></div>
+<div class="preview" id="pPrev" aria-live="polite"></div>
+<div class="xprow"><button class="go" type="button" id="pGo">Check</button><button class="phbtn" type="button" id="pNew">New question</button><button class="phbtn" type="button" id="pAns" hidden>Show the answer</button><button class="phbtn" type="button" id="pSol" hidden>See the full solution</button></div>
+<div id="pFb" aria-live="polite"></div>
+<p class="tip">Any correct form of the answer counts. For limits, type a number, <b>inf</b> for ∞, <b>-inf</b> for −∞, or <b>dne</b> if the limit does not exist.</p>
+</div>
+</section>
+
+<!-- ============ WORKSHEET MAKER ============ -->
+<section id="wPanel" role="tabpanel" aria-labelledby="tW" hidden>
+<div class="card form no-print">
+<div><label class="lbl" for="wTitle">Title</label><input id="wTitle" class="sm" type="text" autocomplete="off"></div>
+<div><span class="lbl">Topics</span><div class="seg tseg" id="wTopics" role="group" aria-label="Topics"></div></div>
+<div class="opts">
+<div><label class="lbl" for="wN">Number of questions</label><select id="wN"><option>6</option><option>8</option><option>10</option><option>12</option><option>15</option><option>16</option><option>20</option><option>24</option><option>30</option></select></div>
+<div><label class="lbl" for="wSpace">Space for work</label><select id="wSpace"><option value="s">Small</option><option value="m">Medium</option><option value="l">Large</option><option value="xl">Extra large</option><option value="xxl">Extra extra large</option></select></div>
+<div><label class="lbl" for="wKey">Answer key</label><select id="wKey"><option value="none">None</option><option value="ans">Answers only</option><option value="full">Full solutions, all steps</option><option value="blue">Solutions in blue on a copy of the worksheet</option></select></div>
+</div>
+<div class="xprow"><button class="go" type="button" id="wNew">New set of questions</button><button class="phbtn" type="button" id="wPrint">Print</button></div>
+<p class="tip">Every press of New set makes different questions. Print, or choose Save as PDF in the print box.</p>
+</div>
+<div id="wSheet"></div>
+</section>
+
+<section class="card xp no-print" id="cmw" style="margin-top:22px">
+<h2>Check My Work</h2>
+<p class="lede" style="margin-bottom:12px">Solve the question above on paper, then take a photo of your work. You'll get a hint about your first mistake. Try again, then show the answer if you need it.</p>
+<button class="phbtn" type="button" id="cmwGo"><span aria-hidden="true">📷</span> Photo of my work</button>
+<div id="cmwOut" aria-live="polite"></div>
+</section>
+
+<div id="out" aria-live="polite"></div>
+</main>
+<!--T--><div id="pwov" hidden><form class="pwbox" id="pwForm" autocomplete="off"><h2>Turn on Expert Mode</h2><p>Enter the teacher password. This device will stay unlocked until Expert Mode is turned off.</p>
+<input id="pwIn" type="password" autocomplete="off" aria-label="Teacher password" placeholder="Password"><p class="pwerr" id="pwErr" role="alert"></p>
+<div class="pwrow"><button class="pwb" type="button" id="pwCancel">Cancel</button><button class="pwb on" type="submit">Unlock</button></div></form></div><!--/T-->
+<footer><span>Henderson Mathematics · Mr. Bossé</span><span>Trig functions use radians. Works offline once opened.</span></footer>
+
+<script src="katex/katex.min.js"></script>
+<script src="engine.js?v=6"></script>
+<script>window.BOSSE_APP = 'calc';</script>
+<script src="../ai/bosse-ai.js?v=7"></script>
+<script>
+(() => {
+const E = window.CalcEngine;
+const $ = id => document.getElementById(id);
+const K = (t, display) => { try { return katex.renderToString(t, { throwOnError: false, displayMode: !!display, strict: 'ignore' }); } catch (e) { return '<code>' + t + '</code>'; } };
+const D = t => K('\\displaystyle ' + t);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const ORD = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth', 'Ninth', 'Tenth'];
+const SUF = n => n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th';
+const PR = k => k <= 3 ? '′'.repeat(k) : '⁽' + String(k).replace(/\d/g, d => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]) + '⁾';
+
+/* ---------- order select ---------- */
+$('dOrd').innerHTML = ORD.map((w, i) => `<option value="${i + 1}">${i + 1}${SUF(i + 1)} derivative  f${PR(i + 1)}(x)</option>`).join('');
+
+/* ---------- keypads ---------- */
+const KEYS = [['x²', '^2'], ['xⁿ', '^'], ['√', 'sqrt('], ['( )', '()'], ['÷', '/'], ['π', 'pi'], ['eˣ', 'e^('], ['ln', 'ln('], ['sin', 'sin('], ['cos', 'cos('], ['tan', 'tan('], ['|x|', 'abs(']];
+document.querySelectorAll('.keys[data-for]').forEach(box => {
+  const inp = $(box.dataset.for);
+  box.innerHTML = KEYS.map(k => `<button class="key" type="button" data-ins="${esc(k[1])}">${k[0]}</button>`).join('') + '<button class="key" type="button" data-clear>Clear</button>';
+  box.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.hasAttribute('data-clear')) { inp.value = ''; inp.focus(); inp.dispatchEvent(new Event('input')); return; }
+    let ins = b.dataset.ins, s = inp.selectionStart ?? inp.value.length, en = inp.selectionEnd ?? s;
+    let back = 0;
+    if (ins === '()') { const sel = inp.value.slice(s, en); ins = '(' + sel + ')'; back = sel ? 0 : 1; }
+    else if (ins.endsWith('(')) { const sel = inp.value.slice(s, en); ins = ins + sel + ')'; back = sel ? 0 : 1; }
+    inp.setRangeText(ins, s, en, 'end');
+    const p = inp.selectionEnd - back; inp.setSelectionRange(p, p);
+    inp.focus(); inp.dispatchEvent(new Event('input'));
+  });
+});
+
+/* ---------- examples ---------- */
+const DEX = ['3x^4 - 2x^3 + 5x - 7', 'x^2 sin(x)', '(x^2+1)/(x-3)', 'sqrt(x^2+1)', '(3x-2)^5 (x+1)^2', 'e^(2x) cos(3x)', 'ln(x^2+1)', 'tan(x)/x', '5/x^3', '2^x', 'x^x'];
+const LEX = [['(x^2-4)/(x-2)', '2', 0], ['(x^3-8)/(x^2-4)', '2', 0], ['(sqrt(x+4)-2)/x', '0', 0], ['(x-9)/(sqrt(x)-3)', '9', 0], ['(3x^2+2x)/(x^2-1)', 'inf', 0], ['1/(x-3)', '3', 0], ['1/(x-3)', '3', 1], ['|x|/x', '0', 0], ['sin(x)/x', '0', 0]];
+$('dEx').insertAdjacentHTML('beforeend', DEX.map(s => `<button class="chip" type="button">${esc(s)}</button>`).join(''));
+$('dEx').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; $('dIn').value = b.textContent; preview('d'); solveD(); });
+$('lEx').insertAdjacentHTML('beforeend', LEX.map(([f, a, d], i) => `<button class="chip" type="button" data-i="${i}">${esc(f)} &nbsp;x → ${a === 'inf' ? '∞' : a}${d > 0 ? '⁺' : d < 0 ? '⁻' : ''}</button>`).join(''));
+$('lEx').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; const [f, a, d] = LEX[+b.dataset.i]; $('lIn').value = f; $('lAt').value = a; setDir(d); preview('l'); solveL(); });
+
+/* ---------- tabs ---------- */
+let mode = 'd';
+function setTab(m, solve) {
+  mode = m;
+  $('tD').setAttribute('aria-selected', m === 'd'); $('tL').setAttribute('aria-selected', m === 'l');
+  $('dPanel').hidden = m !== 'd'; $('lPanel').hidden = m !== 'l';
+  $('out').innerHTML = '';
+  if (solve) (m === 'd' ? solveD : solveL)();
+}
+$('tD').onclick = () => setTab('d', true);
+$('tL').onclick = () => setTab('l', true);
+
+/* ---------- answer form ---------- */
+let form = 'simplified';
+function setForm(f) { form = ['single', 'separate'].includes(f) ? f : 'simplified'; document.querySelectorAll('[data-form]').forEach(b => b.setAttribute('aria-pressed', b.dataset.form === form)); }
+document.querySelectorAll('[data-form]').forEach(b => b.onclick = () => { setForm(b.dataset.form); solveD(); });
+
+/* ---------- direction ---------- */
+let dir = 0;
+function setDir(d) { dir = d; document.querySelectorAll('[data-dir]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.dir === d)); }
+document.querySelectorAll('[data-dir]').forEach(b => b.onclick = () => { setDir(+b.dataset.dir); solveL(); });
+document.querySelectorAll('[data-at]').forEach(b => b.onclick = () => { $('lAt').value = b.dataset.at; solveL(); });
+
+/* ---------- live preview ---------- */
+function errMsg(e) { return e && e.message ? e.message : 'I could not read that'; }
+function preview(m) {
+  const inp = $(m + 'In'), box = $(m + 'Prev');
+  const s = inp.value.trim();
+  if (!s) { box.className = 'preview'; box.textContent = 'Type a function above.'; return null; }
+  try {
+    const e = E.parse(s), v = E.pickVar(e);
+    box.className = 'preview';
+    box.innerHTML = 'Read as: &nbsp;' + K('f(' + v + ') = ' + E.tex(E.tidy(e), { v }));
+    return e;
+  } catch (err) { box.className = 'preview bad'; box.textContent = errMsg(err); return null; }
+}
+$('dIn').addEventListener('input', () => preview('d'));
+$('lIn').addEventListener('input', () => preview('l'));
+$('dIn').addEventListener('keydown', e => { if (e.key === 'Enter') solveD(); });
+$('dAt').addEventListener('keydown', e => { if (e.key === 'Enter') solveD(); });
+$('lIn').addEventListener('keydown', e => { if (e.key === 'Enter') solveL(); });
+$('lAt').addEventListener('keydown', e => { if (e.key === 'Enter') solveL(); });
+$('dGo').onclick = solveD; $('lGo').onclick = solveL;
+$('dOrd').onchange = solveD;
+
+/* ---------- rendering steps ---------- */
+function noteHtml(notes) {
+  if (!notes || !notes.length) return '';
+  return notes.map(n => '<span class="w"><b>' + esc(n.t) + '</b>' + (n.m ? D(n.m) : '') + (n.w ? (n.m ? '<br>' : '') + K(n.w) : '') + '</span>').join('');
+}
+function stepsHtml(rows) {
+  let h = '<div class="steps">';
+  rows.forEach((r, i) => {
+    h += '<div class="srow">';
+    if (r.aside) h += `<div class="aside">${D(r.aside)}</div>`;
+    else if (r.rhs === null || r.rhs === undefined) h += `<div class="aside">${D(r.lhs)}</div>`;
+    else h += `<div class="lhs">${r.lhs ? D(r.lhs) : ''}</div><div class="eqs">${K('=')}</div><div class="rhs">${D(r.rhs)}</div>`;
+    h += `<div class="note">${noteHtml(r.notes)}</div></div>`;
+  });
+  return h + '</div>';
+}
+
+window.CalcSteps = { stepsHtml };
+function formsHtml(lhs, expr, v) {
+  let f;
+  try { f = E.altForms(expr, v); } catch (e) { return ''; }
+  const main = E.tex(expr, { v });
+  if (!((f.single && f.single !== main) || (f.separate && f.separate !== main))) return '';
+  let h = '<div class="forms">';
+  if (f.single) h += `<span class="fl">As a single fraction</span><span class="fm">${D(lhs + ' = ' + f.single)}</span>`;
+  if (f.separate) h += `<span class="fl">As separate fractions</span><span class="fm">${D(lhs + ' = ' + f.separate)}</span>`;
+  return h + '</div>';
+}
+
+/* ---------- graph ---------- */
+const COLORS = ['#16233f', '#1f6fd1', '#1d7a46', '#b45309', '#7c3aed', '#be185d', '#0e7490', '#4d7c0f', '#9a3412', '#334155', '#6d28d9'];
+function makeGraph(host, curves, opt) {
+  // curves: [{label, f(x)->y, color, on}] ; opt: {x0,x1, vline, point, hline}
+  host.innerHTML = `<div class="graphwrap"><canvas></canvas></div><div class="legend"></div>
+   <div class="win no-print"><span>x from</span><input class="sm" type="text" value="${+opt.x0.toFixed(4)}"><span>to</span><input class="sm" type="text" value="${+opt.x1.toFixed(4)}"><button type="button" data-z="in">Zoom in</button><button type="button" data-z="out">Zoom out</button><button type="button" data-z="reset">Reset</button></div>`;
+  const cv = host.querySelector('canvas'), wrap = host.querySelector('.graphwrap'), leg = host.querySelector('.legend');
+  const [i0, i1] = host.querySelectorAll('.win input');
+  const start = { x0: opt.x0, x1: opt.x1 };
+  let win = { x0: opt.x0, x1: opt.x1 };
+  leg.innerHTML = curves.map((c, i) => `<label style="color:${c.color}"><input type="checkbox" ${c.on ? 'checked' : ''} data-i="${i}"><i></i><span style="color:var(--ink)">${c.label}</span></label>`).join('');
+  leg.onchange = e => { const i = +e.target.dataset.i; curves[i].on = e.target.checked; draw(); };
+  host.querySelector('.win').onclick = e => {
+    const z = e.target.dataset && e.target.dataset.z; if (!z) return;
+    const m = (win.x0 + win.x1) / 2, h = (win.x1 - win.x0) / 2;
+    if (z === 'in') win = { x0: m - h / 2, x1: m + h / 2 };
+    if (z === 'out') win = { x0: m - h * 2, x1: m + h * 2 };
+    if (z === 'reset') win = { ...start };
+    i0.value = +win.x0.toPrecision(6); i1.value = +win.x1.toPrecision(6); draw();
+  };
+  const setWin = () => { try { const a = E.evalN(E.simplify(E.parse(i0.value)), {}), b = E.evalN(E.simplify(E.parse(i1.value)), {}); if (isFinite(a) && isFinite(b) && b > a) { win = { x0: a, x1: b }; draw(); } } catch (e) {} };
+  i0.onchange = setWin; i1.onchange = setWin;
+  function draw() {
+    const dpr = window.devicePixelRatio || 1, W = wrap.clientWidth, H = wrap.clientHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    const N = Math.max(400, Math.min(1600, W * 2));
+    const data = curves.map(c => { const pts = []; for (let i = 0; i <= N; i++) { const x = win.x0 + (win.x1 - win.x0) * i / N; let y; try { y = c.f(x); } catch (e) { y = NaN; } pts.push([x, y]); } return pts; });
+    // y-range from visible curves
+    let ys = [];
+    data.forEach((pts, i) => { if (curves[i].on) pts.forEach(p => { if (isFinite(p[1])) ys.push(p[1]); }); });
+    if (opt.point && isFinite(opt.point[1])) ys.push(opt.point[1]);
+    if (opt.hline !== undefined && isFinite(opt.hline)) ys.push(opt.hline);
+    ys.sort((a, b) => a - b);
+    let y0 = -5, y1 = 5;
+    if (ys.length) {
+      const q = p => ys[Math.min(ys.length - 1, Math.max(0, Math.round(p * (ys.length - 1))))];
+      y0 = q(0.04); y1 = q(0.96);
+      if (opt.point && isFinite(opt.point[1])) { y0 = Math.min(y0, opt.point[1]); y1 = Math.max(y1, opt.point[1]); }
+      if (y1 - y0 < 1e-9) { y0 -= 1; y1 += 1; }
+      const pad = (y1 - y0) * 0.18; y0 -= pad; y1 += pad;
+    }
+    const X = x => (x - win.x0) / (win.x1 - win.x0) * W, Y = y => H - (y - y0) / (y1 - y0) * H;
+    // grid
+    const step = r => { const raw = r / 10, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p; return (m < 2 ? 1 : m < 5 ? 2 : 5) * p; };
+    const sx = step(win.x1 - win.x0), sy = step(y1 - y0);
+    g.lineWidth = 1; g.strokeStyle = '#e3eef5'; g.beginPath();
+    for (let x = Math.ceil(win.x0 / sx) * sx; x <= win.x1; x += sx) { g.moveTo(Math.round(X(x)) + .5, 0); g.lineTo(Math.round(X(x)) + .5, H); }
+    for (let y = Math.ceil(y0 / sy) * sy; y <= y1; y += sy) { g.moveTo(0, Math.round(Y(y)) + .5); g.lineTo(W, Math.round(Y(y)) + .5); }
+    g.stroke();
+    // axes
+    g.strokeStyle = '#16233f'; g.lineWidth = 1.6; g.beginPath();
+    const ax = Math.min(Math.max(Y(0), 0), H), ay = Math.min(Math.max(X(0), 0), W);
+    g.moveTo(0, ax); g.lineTo(W, ax); g.moveTo(ay, 0); g.lineTo(ay, H); g.stroke();
+    g.fillStyle = '#4a5568'; g.font = '12px "Atkinson Hyperlegible", sans-serif';
+    const lab = v => { const s = Math.abs(v) < 1e-10 ? '0' : (+v.toPrecision(4)).toString(); return s.replace('-', '−'); };
+    g.textAlign = 'center'; g.textBaseline = 'top';
+    for (let x = Math.ceil(win.x0 / sx) * sx; x <= win.x1; x += sx) if (Math.abs(x) > sx / 2) g.fillText(lab(x), X(x), Math.min(ax + 4, H - 16));
+    g.textAlign = 'right'; g.textBaseline = 'middle';
+    for (let y = Math.ceil(y0 / sy) * sy; y <= y1; y += sy) if (Math.abs(y) > sy / 2) g.fillText(lab(y), Math.max(ay - 5, 30), Y(y));
+    // reference lines
+    g.setLineDash([7, 6]); g.lineWidth = 2; g.strokeStyle = '#d6312b';
+    if (opt.vline !== undefined && isFinite(opt.vline)) { g.beginPath(); g.moveTo(X(opt.vline), 0); g.lineTo(X(opt.vline), H); g.stroke(); }
+    if (opt.hline !== undefined && isFinite(opt.hline)) { g.beginPath(); g.moveTo(0, Y(opt.hline)); g.lineTo(W, Y(opt.hline)); g.stroke(); }
+    g.setLineDash([]);
+    // curves
+    data.forEach((pts, i) => {
+      if (!curves[i].on) return;
+      g.strokeStyle = curves[i].color; g.lineWidth = i === 0 ? 3.2 : 2.6; g.lineJoin = 'round'; g.beginPath();
+      let pen = false, prev = null;
+      for (const [x, y] of pts) {
+        if (!isFinite(y)) { pen = false; prev = null; continue; }
+        const px = X(x), py = Y(y);
+        const jump = prev && Math.abs(py - prev) > H * 1.5;
+        if (!pen || jump) { g.moveTo(px, Math.max(-H, Math.min(2 * H, py))); pen = true; }
+        else g.lineTo(px, Math.max(-H, Math.min(2 * H, py)));
+        prev = py;
+      }
+      g.stroke();
+    });
+    if (opt.point && isFinite(opt.point[1])) {
+      const [px, py] = [X(opt.point[0]), Y(opt.point[1])];
+      g.lineWidth = 2.5; g.strokeStyle = '#16233f'; g.fillStyle = opt.pointOpen ? '#fff' : '#16233f';
+      g.beginPath(); g.arc(px, py, 6, 0, Math.PI * 2); g.fill(); g.stroke();
+    }
+  }
+  draw();
+  new ResizeObserver(() => draw()).observe(wrap);
+}
+
+/* ---------- URL state ---------- */
+function saveState(obj) {
+  try { const u = new URL(location.href); u.search = new URLSearchParams(obj).toString(); history.replaceState(null, '', u); } catch (e) {}
+}
+
+/* ---------- derivatives ---------- */
+function solveD() {
+  const out = $('out');
+  const src = $('dIn').value.trim();
+  if (!preview('d')) { out.innerHTML = src ? `<div class="card"><p class="err">${esc($('dPrev').textContent)}</p></div>` : ''; return; }
+  const n = +$('dOrd').value;
+  let r;
+  try { r = E.derivative(src, n, { form }); }
+  catch (err) { out.innerHTML = `<div class="card"><p class="err">${esc(errMsg(err))}</p></div>`; return; }
+  const v = r.v;
+  let pt = null, ptErr = '';
+  if ($('dAt').value.trim()) { try { pt = E.parsePoint($('dAt').value); if (pt.inf) { pt = null; ptErr = 'Choose a number to evaluate at.'; } } catch (err) { ptErr = errMsg(err); } }
+  saveState({ mode: 'd', f: src, n, ...(form !== 'simplified' ? { form } : {}), ...(pt ? { at: $('dAt').value.trim() } : {}) });
+  let h = '';
+  const last = r.orders[r.orders.length - 1];
+  h += `<div class="card"><div class="ans"><span class="t">${ORD[last.k - 1]} derivative</span><span class="m">${D(last.lhs + ' = ' + last.resultTex)}</span></div>`;
+  if (form === 'simplified') h += formsHtml(last.lhs, last.result, v);
+  else h += `<p class="tip">Showing every answer ${form === 'single' ? 'as a single fraction' : 'as separate fractions'}${form === 'separate' ? '. A fraction with a single-term denominator is split before differentiating, so each term can use the power rule' : ''}.</p>`;
+  if (r.v !== 'x') h += `<p class="tip">Differentiating with respect to ${esc(v)}.</p>`;
+  h += `<p class="tip" style="margin-top:10px">${K('f(' + v + ') = ' + r.input)}</p></div>`;
+  r.orders.forEach((o, i) => {
+    const open = r.orders.length <= 3 || i === r.orders.length - 1;
+    h += `<details class="card ord" ${open ? 'open' : ''}><summary><h2>${ORD[o.k - 1]} derivative <small>${K(o.lhs + ' = ' + o.resultTex)}</small></h2></summary>`;
+    if (o.k > 1) h += `<p class="tip">Differentiate ${K(r.orders[i - 1].lhs)} from the step above.</p>`;
+    h += stepsHtml(o.rows) + (form === 'simplified' ? formsHtml(o.lhs, o.result, v) : '') + '</details>';
+  });
+  if (ptErr) h += `<div class="card"><p class="err">Evaluate at x: ${esc(ptErr)}</p></div>`;
+  if (pt) {
+    const rows = [];
+    const all = [{ lhs: 'f(' + pt.tex + ')', e: r.exprs[0] }].concat(r.orders.map(o => ({ lhs: o.lhs.replace('(' + v + ')', '(' + pt.tex + ')'), e: o.result })));
+    for (const it of all) {
+      const ev = E.evaluateAt(it.e, v, pt);
+      if (!isFinite(ev.val) && !ev.exactIsNum) { rows.push({ aside: it.lhs + '\\text{ is undefined}', notes: [] }); continue; }
+      rows.push({ lhs: it.lhs, rhs: ev.subTex, notes: [] });
+      if (ev.exactTex !== ev.subTex) rows.push({ rhs: ev.exactTex, notes: ev.exactIsNum || !isFinite(ev.val) ? [] : [{ t: '≈ ' + E.fmt(ev.val), m: '' }] });
+    }
+    h += `<div class="card evalbox"><h2>Values at ${K(v + ' = ' + pt.tex)}</h2>${stepsHtml(rows)}</div>`;
+  }
+  h += `<div class="card no-print"><h2>Graph</h2><div id="g"></div><p class="tip">Where ${K("f'(" + v + ")")} is positive, ${K('f')} is increasing; where it is zero, ${K('f')} has a horizontal tangent.</p></div>`;
+  out.innerHTML = h;
+  // graph
+  const curves = r.exprs.slice(0, 11).map((e, i) => ({ label: i === 0 ? 'f(' + v + ')' : 'f' + PR(i) + '(' + v + ')', f: x => E.evalN(e, { [v]: x }), color: COLORS[i % COLORS.length], on: i <= 2 || i === r.exprs.length - 1 }));
+  const test = curves[0].f(0.731);
+  if (Number.isNaN(test) && Number.isNaN(curves[0].f(2.13)) && Number.isNaN(curves[0].f(-1.7))) { $('g').innerHTML = '<p class="msg">This function has letters other than ' + esc(v) + ', so it can\'t be graphed.</p>'; return; }
+  const c = pt ? pt.val : 0;
+  const trig = /sin|cos|tan|sec|csc|cot/.test(src);
+  const span = trig ? 2 * Math.PI : 6;
+  makeGraph($('g'), curves, { x0: c - span, x1: c + span, vline: pt ? pt.val : undefined });
+}
+
+/* ---------- limits ---------- */
+function solveL() {
+  const out = $('out');
+  const src = $('lIn').value.trim(), at = $('lAt').value.trim();
+  if (!preview('l')) { out.innerHTML = src ? `<div class="card"><p class="err">${esc($('lPrev').textContent)}</p></div>` : ''; return; }
+  if (!at) { out.innerHTML = `<div class="card"><p class="err">Type the value that x approaches.</p></div>`; return; }
+  let r;
+  try { r = E.limit(src, at, dir); }
+  catch (err) { out.innerHTML = `<div class="card"><p class="err">${esc(errMsg(err))}</p></div>`; return; }
+  saveState({ mode: 'l', f: src, a: at, dir });
+  const v = r.v, pt = r.point, res = r.result;
+  const sup = r.dir < 0 ? '^{-}' : r.dir > 0 ? '^{+}' : '';
+  const L = '\\lim\\limits_{' + v + '\\to ' + pt.tex + sup + '} f(' + v + ')';
+  let h = `<div class="card"><div class="ans"><span class="t">Limit</span><span class="m">${D(L + ' = ' + r.answerTex)}</span>${res.approx ? `<span class="approx">≈ ${esc(res.approx)}</span>` : ''}</div>`;
+  if (res.kind === 'dne' && res.reason) h += `<p class="tip">${esc(res.reason)}</p>`;
+  if (res.numeric) h += `<p class="tip">This answer comes from a table of values, not algebra, so it is an estimate.</p>`;
+  h += `<p class="tip" style="margin-top:10px">${K('f(' + v + ') = ' + r.input)}</p></div>`;
+  h += `<div class="card"><h2>Steps</h2>${stepsHtml(r.rows)}</div>`;
+  // table of values
+  const cell = y => esc(E.fmt(y));
+  h += '<div class="card"><h2>Table of values</h2><div class="tables">';
+  if (r.table.inf) {
+    h += `<div><table class="vals"><thead><tr><th>${esc(v)}</th><th>f(${esc(v)})</th></tr></thead><tbody>${r.table.rows.map(p => `<tr><td>${cell(p.x)}</td><td>${cell(p.y)}</td></tr>`).join('')}</tbody></table></div>`;
+  } else {
+    const xs = x => esc(E.fmt(+x.toPrecision(12)));
+    if (r.table.left) h += `<div><h3>From the left (${K(v + '\\to ' + pt.tex + '^{-}')})</h3><table class="vals"><thead><tr><th>${esc(v)}</th><th>f(${esc(v)})</th></tr></thead><tbody>${r.table.left.map(p => `<tr><td>${xs(p.x)}</td><td>${cell(p.y)}</td></tr>`).join('')}</tbody></table></div>`;
+    if (r.table.right) h += `<div><h3>From the right (${K(v + '\\to ' + pt.tex + '^{+}')})</h3><table class="vals"><thead><tr><th>${esc(v)}</th><th>f(${esc(v)})</th></tr></thead><tbody>${r.table.right.map(p => `<tr><td>${xs(p.x)}</td><td>${cell(p.y)}</td></tr>`).join('')}</tbody></table></div>`;
+  }
+  h += '</div></div>';
+  h += `<div class="card no-print"><h2>Graph</h2><div id="g"></div></div>`;
+  out.innerHTML = h;
+  const f = x => E.evalN(r.fExpr, { [v]: x });
+  if ([0.731, 2.13, -1.7].every(x => Number.isNaN(f(x)))) { $('g').innerHTML = '<p class="msg">This function has letters other than ' + esc(v) + ', so it can\'t be graphed.</p>'; return; }
+  const opt = {};
+  if (pt.inf) { opt.x0 = pt.inf > 0 ? -2 : -40; opt.x1 = pt.inf > 0 ? 40 : 2; if (res.kind === 'finite') opt.hline = res.val; }
+  else {
+    const a = pt.val; opt.x0 = a - 5; opt.x1 = a + 5; opt.vline = a;
+    if (res.kind === 'finite') { opt.point = [a, res.val]; opt.pointOpen = !isFinite(f(a)) || Math.abs(f(a) - res.val) > 1e-9; }
+  }
+  makeGraph($('g'), [{ label: 'f(' + v + ')', f, color: COLORS[0], on: true }], opt);
+}
+
+/* ---------- Expert Mode (same passwords as the Bossé Grapher) ---------- */
+/*T*/const XPH = ['9c8b45392f2a9d52927dd7f69a3b1aef0a4e745707065de81e9fa49265eed066'];
+/* teacher passwords: ['name', PBKDF2-SHA256 of the password, salt 'bosse-grapher-v2', 600000 rounds, hex] */
+const XPT = []; // teacher passwords for the Calculus Solver only (Ms. Orban's works in the Bossé Grapher only)
+const XPK = 'bosse-expert-calc'; // its own unlock, separate from the Bossé Grapher
+/*/T*/let XP = false;/*T*/ try { XP = localStorage.getItem(XPK) === '1'; } catch (e) {}/*/T*/
+const AI = window.BosseAI;
+function xpApply() { document.body.classList.toggle('student', !XP); if ($('xpBtn')) $('xpBtn').setAttribute('aria-pressed', XP ? 'true' : 'false'); if (!XP) $('cmwOut').innerHTML = ''; }
+/*T*/async function xpHash(p) { const En = new TextEncoder(), k = await crypto.subtle.importKey('raw', En.encode(p), 'PBKDF2', false, ['deriveBits']); const d = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: En.encode('bosse-grapher-v2'), iterations: 600000 }, k, 256); return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join(''); }
+$('xpBtn').onclick = () => {
+  if (XP) { XP = false; try { localStorage.removeItem(XPK); } catch (e) {} if (AI) AI.rememberPassword(null); xpApply(); return; }
+  $('pwErr').textContent = ''; $('pwIn').value = ''; $('pwov').hidden = false; setTimeout(() => $('pwIn').focus(), 30);
+};
+$('pwCancel').onclick = () => { $('pwov').hidden = true; };
+$('pwov').addEventListener('click', e => { if (e.target.id === 'pwov') $('pwov').hidden = true; });
+$('pwForm').addEventListener('submit', async e => {
+  e.preventDefault(); const p = $('pwIn').value; $('pwErr').textContent = 'Checking…'; let h = '';
+  try { h = await xpHash(p); } catch (err) { $('pwErr').textContent = 'This browser cannot check passwords here.'; return; }
+  if (XPH.includes(h) || XPT.some(t => t[1] === h)) { XP = true; try { localStorage.setItem(XPK, '1'); } catch (e2) {} if (AI) AI.rememberPassword(p); $('pwov').hidden = true; xpApply(); }
+  else { $('pwErr').textContent = 'That password is not correct.'; $('pwIn').select(); }
+});
+if (XP && AI && AI.ready && AI.needsUnlock && AI.needsUnlock()) { XP = false; try { localStorage.removeItem(XPK); } catch (e) {} AI.toast('Turn Expert Mode on once more with your password. After that, photos won’t ask for it again.', 7000); }
+/*/T*/xpApply();
+
+/* ---------- read the question from a photo ---------- */
+function useItem(it) {
+  const f = String(it.f || '').trim(); if (!f) return;
+  if (it.kind === 'limit') {
+    $('lIn').value = f; if (it.approaches) $('lAt').value = String(it.approaches);
+    setDir(it.side < 0 ? -1 : it.side > 0 ? 1 : 0); preview('l'); setTab('l', true);
+  } else { $('dIn').value = f; preview('d'); setTab('d', true); }
+  AI.toast('Read from your photo. Check that the preview matches the question.');
+}
+function busy(btn, on) { btn.disabled = on; if (on) { btn.dataset.html = btn.innerHTML; btn.innerHTML = '<span class="bai-busy"></span> Reading…'; } else if (btn.dataset.html) btn.innerHTML = btn.dataset.html; }
+async function readPhoto(btn, file) {
+  if (!AI || btn.disabled) return;
+  const d = await AI.photoTask('read', { target: 'calc' }, { file, onStart: () => busy(btn, true), onEnd: () => busy(btn, false) });
+  if (!d) return;
+  const items = (d.items || []).filter(it => it && it.f);
+  if (!items.length) { AI.toast(d.note || 'I couldn’t find a function in that picture. Try a closer photo.', 6000); return; }
+  if (items.length === 1) { useItem(items[0]); return; }
+  const lab = it => (it.kind === 'limit' ? 'Limit: ' + it.f + '  x → ' + (it.approaches === 'inf' ? '∞' : it.approaches === '-inf' ? '−∞' : it.approaches) : 'f(x) = ' + it.f);
+  $('out').innerHTML = `<div class="card"><h2>I found ${items.length} questions in the photo</h2><p class="msg">Choose the one you want.</p><div class="pick">${items.map((it, i) => `<button class="chip" type="button" data-pk="${i}">${esc(lab(it))}</button>`).join('')}</div></div>`;
+  $('out').querySelector('.pick').addEventListener('click', e => { const b = e.target.closest('[data-pk]'); if (b) useItem(items[+b.dataset.pk]); });
+}
+document.querySelectorAll('[data-photo]').forEach(b => b.onclick = () => readPhoto(b));
+document.addEventListener('paste', e => {
+  if (!XP || !e.clipboardData) return;
+  const f = [...e.clipboardData.files].find(x => x.type.startsWith('image/')); if (!f) return;
+  e.preventDefault(); readPhoto(document.querySelector(`[data-photo="${mode}"]`), f);
+});
+
+/* ---------- Check My Work ---------- */
+function currentProblem() {
+  if (mode === 'l') {
+    const f = $('lIn').value.trim(), a = $('lAt').value.trim();
+    if (!f || !a || !preview('l')) return null;
+    let answerTex = ''; try { answerTex = E.limit(f, a, dir).answerTex; } catch (e) {}
+    return { kind: 'limit', f, approaches: a, side: dir, answerTex };
+  }
+  const f = $('dIn').value.trim(), n = +$('dOrd').value, at = $('dAt').value.trim();
+  if (!f || !preview('d')) return null;
+  let answerTex = '';
+  try {
+    const r = E.derivative(f, n, { form }); answerTex = E.tex(r.exprs[n], { v: r.v });
+    if (at) { const pt = E.parsePoint(at); if (!pt.inf) answerTex += ', and at x = ' + at + ' it equals ' + E.evaluateAt(r.exprs[n], r.v, pt).exactTex; }
+  } catch (e) {}
+  return { kind: 'derivative', f, order: n, at, answerTex };
+}
+$('cmwGo').onclick = async () => {
+  const btn = $('cmwGo'), out = $('cmwOut');
+  if (!AI || btn.disabled) return;
+  const prob = currentProblem();
+  if (!prob) { out.innerHTML = '<p class="err">First type the question in the box above (the function' + (mode === 'l' ? ' and the value x approaches' : '') + '), so I know what you were solving.</p>'; return; }
+  const d = await AI.photoTask('check', { problem: prob }, { max: 2000,
+    onStart: () => { btn.disabled = true; out.innerHTML = '<p class="msg"><span class="bai-busy"></span> Checking your work…</p>'; },
+    onEnd: () => { btn.disabled = false; if (out.querySelector('.bai-busy')) out.innerHTML = ''; } });
+  if (!d) return;
+  const M = AI.mathHtml, ln = d.lineTex ? `<div class="ln">${K(d.lineTex)}</div>` : '';
+  let h;
+  if (d.status === 'correct') h = `<div class="fb ok"><h3>✅ Your work looks correct</h3>${d.hint ? '<p style="margin:0">' + M(d.hint) + '</p>' : ''}`;
+  else if (d.status === 'mistake') h = `<div class="fb bad"><h3>Take another look at line ${+d.line || '?'}</h3>${ln}<p style="margin:0">${M(d.hint)}</p>`;
+  else if (d.status === 'unfinished') h = `<div class="fb"><h3>So far, so good</h3><p style="margin:0">${M(d.hint)}</p>`;
+  else if (d.status === 'different_question') h = `<div class="fb bad"><h3>This looks like a different question</h3><p style="margin:0">Make sure the function in the box above matches the one in your work. ${M(d.hint)}</p>`;
+  else h = `<div class="fb"><h3>I couldn’t read your work clearly</h3><p style="margin:0">Try again with a closer photo in good light, with the whole solution in the picture.</p>`;
+  const ansBtn = prob.answerTex ? '<div class="xprow" style="margin-top:12px"><button class="phbtn" type="button" id="cmwAns">Show the answer</button><button class="phbtn" type="button" id="cmwSol">Show the full solution</button></div><div id="cmwAnsOut"></div>' : '';
+  out.innerHTML = h + ansBtn + '<p class="ai">These hints come from AI and can be wrong. If a hint doesn’t make sense, ask Mr. Bossé.</p></div>';
+  const ab = $('cmwAns');
+  if (ab) {
+    ab.onclick = () => { const o = $('cmwAnsOut'); if (o.innerHTML) { o.innerHTML = ''; ab.textContent = 'Show the answer'; return; }
+      o.innerHTML = '<div class="ln" style="margin-top:10px"><b>Answer:</b> ' + K(prob.answerTex.replace(/, and at x = /, ',\\text{ and at }x = ').replace(/ it equals /, '\\text{ it equals }')) + '</div>'; ab.textContent = 'Hide the answer'; };
+    $('cmwSol').onclick = () => { if (mode === 'l') $('lGo').click(); else solveD(); const o = $('out'); if (o) o.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  }
+};
+
+/* ---------- start ---------- */
+const q = new URLSearchParams(location.search);
+if (q.get('mode') === 'l') {
+  if (q.get('f')) $('lIn').value = q.get('f');
+  if (q.get('a')) $('lAt').value = q.get('a');
+  setDir(+(q.get('dir') || 0)); preview('l'); setTab('l', true);
+} else {
+  if (q.get('f')) $('dIn').value = q.get('f');
+  if (q.get('n')) $('dOrd').value = Math.min(10, Math.max(1, +q.get('n') || 1));
+  if (q.get('at')) $('dAt').value = q.get('at');
+  setForm(q.get('form'));
+  preview('d'); preview('l'); solveD();
+}
+})();
+</script>
+<script src="practice.js?v=3"></script>
+<!--S--><script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})</script><!--/S-->
+<script src="../shared/bosse-print.js" data-root="body.wsprint #wSheet|body"></script>
+</body>
+</html>

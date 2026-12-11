@@ -206,7 +206,7 @@
   </style>
 </head>
 <body>
-<script>try{if(localStorage.getItem('bosse-expert-tvm')!=='1')document.body.classList.add('student')}catch(e){document.body.classList.add('student')}</script>
+<script>document.body.classList.add('student')</script>
 <div class="wrap">
   <a class="crumb" href="../">← Henderson Mathematics</a>
   <header>
@@ -214,7 +214,6 @@
       <h1>Bossé TVM Solver</h1>
       <p class="sub">Time value of money: annuities, loans, mortgages and investments. Works like the TI-84.</p>
     </div>
-    <button class="xpbtn no-print" id="xpBtn" type="button" aria-pressed="false" title="Expert Mode adds word problem reading"><span class="xpsw" aria-hidden="true"></span><span>Expert Mode</span></button>
   </header>
 
   <div class="layout">
@@ -369,9 +368,6 @@
   </footer>
 </div>
 
-<div id="pwov" hidden><form class="pwbox" id="pwForm" autocomplete="off"><h2>Turn on Expert Mode</h2><p>Enter the teacher password. This device will stay unlocked until Expert Mode is turned off.</p>
-<input id="pwIn" type="password" autocomplete="off" aria-label="Teacher password" placeholder="Password"><p class="pwerr" id="pwErr" role="alert"></p>
-<div class="pwrow"><button type="button" id="pwCancel">Cancel</button><button type="submit" class="solve">Unlock</button></div></form></div>
 <script>window.BOSSE_APP = 'tvm';</script>
 <script src="../ai/bosse-ai.js?v=7"></script>
 <script>
@@ -869,30 +865,9 @@
   });
 
   /* ---------- Expert Mode (master password only) ---------- */
-  var XPH = ["9c8b45392f2a9d52927dd7f69a3b1aef0a4e745707065de81e9fa49265eed066"];
-  var XPK = "bosse-expert-tvm"; // its own unlock, separate from the other tools
-  var XP = false; try { XP = localStorage.getItem(XPK) === "1"; } catch(e) {}
+  var XP = false;
   var AI = window.BosseAI;
-  function xpApply(){ document.body.classList.toggle("student", !XP); $("xpBtn").setAttribute("aria-pressed", XP ? "true" : "false"); }
-  function xpHash(p){
-    var En = new TextEncoder();
-    return crypto.subtle.importKey("raw", En.encode(p), "PBKDF2", false, ["deriveBits"]).then(function(k){
-      return crypto.subtle.deriveBits({ name:"PBKDF2", hash:"SHA-256", salt:En.encode("bosse-grapher-v2"), iterations:600000 }, k, 256);
-    }).then(function(d){ return Array.prototype.map.call(new Uint8Array(d), function(b){ return b.toString(16).padStart(2, "0"); }).join(""); });
-  }
-  $("xpBtn").addEventListener("click", function(){
-    if (XP){ XP = false; try { localStorage.removeItem(XPK); } catch(e) {} if (AI) AI.rememberPassword(null); xpApply(); return; }
-    $("pwErr").textContent = ""; $("pwIn").value = ""; $("pwov").hidden = false; setTimeout(function(){ $("pwIn").focus(); }, 30);
-  });
-  $("pwCancel").addEventListener("click", function(){ $("pwov").hidden = true; });
-  $("pwov").addEventListener("click", function(e){ if (e.target.id === "pwov") $("pwov").hidden = true; });
-  $("pwForm").addEventListener("submit", function(e){
-    e.preventDefault(); var p = $("pwIn").value; $("pwErr").textContent = "Checking…";
-    xpHash(p).then(function(h){
-      if (XPH.indexOf(h) >= 0){ XP = true; try { localStorage.setItem(XPK, "1"); } catch(e2) {} if (AI) AI.rememberPassword(p); $("pwov").hidden = true; xpApply(); }
-      else { $("pwErr").textContent = "That password is not correct."; $("pwIn").select(); }
-    }, function(){ $("pwErr").textContent = "This browser cannot check passwords here."; });
-  });
+  function xpApply(){ document.body.classList.toggle("student", !XP); if ($("xpBtn")) $("xpBtn").setAttribute("aria-pressed", XP ? "true" : "false"); }
   xpApply();
 
   /* ---------- word problems (Expert Mode) ---------- */

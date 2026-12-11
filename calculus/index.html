@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bossé Calculus Solver - Henderson Mathematics</title>
 <meta name="description" content="Type any function to get its derivative (first, second, third and higher) or a limit, worked step by step with the rule used at each step.">
@@ -209,10 +210,10 @@ body.student .xp{display:none!important}
 </style>
 </head>
 <body>
-<script>try{if(localStorage.getItem('bosse-expert-calc')!=='1')document.body.classList.add('student')}catch(e){document.body.classList.add('student')}</script>
+<script>document.body.classList.add('student')</script>
 <header class="band">
 <div class="topbar"><a class="crumb" href="../">← Henderson Mathematics</a>
-<button class="xpbtn no-print" id="xpBtn" type="button" aria-pressed="false" title="Expert Mode adds photo reading and Check My Work"><span class="xpsw" aria-hidden="true"></span><span>Expert Mode</span></button></div>
+</div>
 <h1>Bossé Calculus Solver</h1>
 <p class="lede">Type any function. Get its derivative (first, second, third or higher) or evaluate a limit, worked out one step at a time with the rule used at each step.</p>
 </header>
@@ -321,9 +322,7 @@ body.student .xp{display:none!important}
 
 <div id="out" aria-live="polite"></div>
 </main>
-<div id="pwov" hidden><form class="pwbox" id="pwForm" autocomplete="off"><h2>Turn on Expert Mode</h2><p>Enter the teacher password. This device will stay unlocked until Expert Mode is turned off.</p>
-<input id="pwIn" type="password" autocomplete="off" aria-label="Teacher password" placeholder="Password"><p class="pwerr" id="pwErr" role="alert"></p>
-<div class="pwrow"><button class="pwb" type="button" id="pwCancel">Cancel</button><button class="pwb on" type="submit">Unlock</button></div></form></div>
+
 <footer><span>Henderson Mathematics · Mr. Bossé</span><span>Trig functions use radians. Works offline once opened.</span></footer>
 
 <script src="katex/katex.min.js"></script>
@@ -632,27 +631,9 @@ function solveL() {
 }
 
 /* ---------- Expert Mode (same passwords as the Bossé Grapher) ---------- */
-const XPH = ['9c8b45392f2a9d52927dd7f69a3b1aef0a4e745707065de81e9fa49265eed066'];
-/* teacher passwords: ['name', PBKDF2-SHA256 of the password, salt 'bosse-grapher-v2', 600000 rounds, hex] */
-const XPT = []; // teacher passwords for the Calculus Solver only (Ms. Orban's works in the Bossé Grapher only)
-const XPK = 'bosse-expert-calc'; // its own unlock, separate from the Bossé Grapher
-let XP = false; try { XP = localStorage.getItem(XPK) === '1'; } catch (e) {}
+let XP = false;
 const AI = window.BosseAI;
-function xpApply() { document.body.classList.toggle('student', !XP); $('xpBtn').setAttribute('aria-pressed', XP ? 'true' : 'false'); if (!XP) $('cmwOut').innerHTML = ''; }
-async function xpHash(p) { const En = new TextEncoder(), k = await crypto.subtle.importKey('raw', En.encode(p), 'PBKDF2', false, ['deriveBits']); const d = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: En.encode('bosse-grapher-v2'), iterations: 600000 }, k, 256); return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join(''); }
-$('xpBtn').onclick = () => {
-  if (XP) { XP = false; try { localStorage.removeItem(XPK); } catch (e) {} if (AI) AI.rememberPassword(null); xpApply(); return; }
-  $('pwErr').textContent = ''; $('pwIn').value = ''; $('pwov').hidden = false; setTimeout(() => $('pwIn').focus(), 30);
-};
-$('pwCancel').onclick = () => { $('pwov').hidden = true; };
-$('pwov').addEventListener('click', e => { if (e.target.id === 'pwov') $('pwov').hidden = true; });
-$('pwForm').addEventListener('submit', async e => {
-  e.preventDefault(); const p = $('pwIn').value; $('pwErr').textContent = 'Checking…'; let h = '';
-  try { h = await xpHash(p); } catch (err) { $('pwErr').textContent = 'This browser cannot check passwords here.'; return; }
-  if (XPH.includes(h) || XPT.some(t => t[1] === h)) { XP = true; try { localStorage.setItem(XPK, '1'); } catch (e2) {} if (AI) AI.rememberPassword(p); $('pwov').hidden = true; xpApply(); }
-  else { $('pwErr').textContent = 'That password is not correct.'; $('pwIn').select(); }
-});
-if (XP && AI && AI.ready && AI.needsUnlock && AI.needsUnlock()) { XP = false; try { localStorage.removeItem(XPK); } catch (e) {} AI.toast('Turn Expert Mode on once more with your password. After that, photos won’t ask for it again.', 7000); }
+function xpApply() { document.body.classList.toggle('student', !XP); if ($('xpBtn')) $('xpBtn').setAttribute('aria-pressed', XP ? 'true' : 'false'); if (!XP) $('cmwOut').innerHTML = ''; }
 xpApply();
 
 /* ---------- read the question from a photo ---------- */

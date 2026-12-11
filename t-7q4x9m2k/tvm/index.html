@@ -1,0 +1,950 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Bossé TVM Solver - Henderson Mathematics</title>
+  <meta name="description" content="Time value of money (TVM) solver for annuities, loans and investments. Works like the TI-84 TVM Solver." />
+  <link rel="manifest" href="../../tvm/manifest.webmanifest" />
+  <link rel="icon" href="../../tvm/icon-192.png" />
+  <link rel="apple-touch-icon" href="../../tvm/icon-180.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="TVM Solver" />
+  <meta name="theme-color" content="#16233f" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet" />
+  <style>
+    :root{
+      --paper:#fbfcfd;
+      --grid:#d9e8f1;
+      --grid-major:#bcd5e4;
+      --ink:#16233f;
+      --graphite:#4a5568;
+      --curve:#1f6fd1;
+      --red:#d6312b;
+      --green:#1d7a46;
+      --highlight:#fff3a8;
+      --display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+      --body:"Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    }
+    *{box-sizing:border-box}
+    html{-webkit-text-size-adjust:100%}
+    body{
+      margin:0; min-height:100vh;
+      font-family:var(--body); font-size:17px; line-height:1.45;
+      color:var(--ink); background-color:var(--paper);
+      background-image:
+        linear-gradient(var(--grid-major) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+        linear-gradient(var(--grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+      background-size:120px 120px,120px 120px,24px 24px,24px 24px;
+      background-position:-1px -1px;
+    }
+    .wrap{width:min(1120px, 100% - 32px); margin:0 auto; padding:28px 0 40px}
+    a{color:var(--curve)}
+    .crumb{font-weight:700; font-size:15px; text-decoration:none; color:var(--graphite)}
+    .crumb:hover{color:var(--ink); text-decoration:underline}
+    header{display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:12px 24px;
+      padding-bottom:16px; margin:8px 0 22px; border-bottom:3px solid var(--ink)}
+    h1{margin:0; font-family:var(--display); font-weight:800; font-size:clamp(36px,5.5vw,58px); line-height:.95; letter-spacing:-.03em}
+    .sub{margin:8px 0 0; color:var(--graphite)}
+    h2{margin:0 0 12px; font-family:var(--display); font-weight:700; font-size:22px; letter-spacing:-.01em}
+
+    .card{background:#fff; border:2px solid var(--ink); border-radius:6px; box-shadow:6px 6px 0 var(--ink); padding:20px}
+    .layout{display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,1fr); gap:24px; align-items:start}
+    .stack{display:grid; gap:24px}
+
+    /* ---------- examples ---------- */
+    .examples{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:16px}
+    .examples span{font-weight:700; font-size:15px; color:var(--graphite); margin-right:2px}
+
+    button{font-family:var(--body); font-weight:700; font-size:16px; color:var(--ink); cursor:pointer;
+      background:var(--paper); border:2px solid var(--ink); border-radius:4px; padding:7px 12px; min-height:40px;
+      transition:transform .1s ease, box-shadow .1s ease, background .15s ease}
+    button:hover{background:var(--highlight); transform:translate(-2px,-2px); box-shadow:3px 3px 0 var(--ink)}
+    button:active{transform:none; box-shadow:none}
+    button:focus-visible, input:focus-visible, select:focus-visible{outline:3px solid var(--red); outline-offset:2px}
+    button.chip{font-size:14px; min-height:34px; padding:4px 10px; border-radius:20px}
+    button.solve{background:var(--curve); border-color:var(--curve); color:#fff; min-width:86px}
+    button.solve:hover{background:var(--highlight); color:var(--ink); border-color:var(--ink)}
+    button.pm{min-width:40px; padding:7px 0; font-size:18px; line-height:1}
+    button.quiet{background:transparent}
+
+    /* ---------- Expert Mode ---------- */
+    .xpbtn{display:inline-flex; align-items:center; gap:8px; min-height:40px; padding:4px 14px; border-radius:999px; font-size:15px}
+    .xpsw{width:32px; height:19px; border-radius:999px; background:#c9d3e0; position:relative; transition:background .18s}
+    .xpsw::after{content:""; position:absolute; top:2px; left:2px; width:15px; height:15px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.3); transition:transform .18s}
+    .xpbtn[aria-pressed=true] .xpsw{background:var(--curve)}
+    .xpbtn[aria-pressed=true] .xpsw::after{transform:translateX(13px)}
+    body.student .xp{display:none!important}
+    .wp{border:2px dashed var(--ink); border-radius:6px; padding:14px; margin-bottom:18px; background:#fffdf0}
+    .wp label{display:block; margin-bottom:8px}
+    .wp label small{display:block; color:var(--graphite); font-size:14px; margin-top:2px}
+    .wp textarea{width:100%; font:inherit; font-size:16px; padding:8px 10px; border:2px solid var(--ink); border-radius:4px; resize:vertical; background:#fff}
+    .wpbtns{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px}
+    .wpbtns button[disabled]{opacity:.6; cursor:wait; transform:none; box-shadow:none}
+    #wpOut:not(:empty){margin-top:12px}
+    .wpwarn{margin:0; font-weight:700; color:var(--red)}
+    .wpres{background:#fff; border:2px solid var(--ink); border-radius:6px; padding:12px 14px}
+    .wpres h3{margin:0 0 6px; font-family:var(--display); font-size:17px}
+    .wpres ul{margin:6px 0 0; padding-left:20px}
+    .wpres li{margin:2px 0}
+    .wpres .note{margin:8px 0 0; padding:8px 10px; background:var(--highlight); border-radius:4px}
+    .wpres .ai{margin:8px 0 0; font-size:13.5px; color:var(--graphite)}
+    #pwov{position:fixed; inset:0; z-index:60; background:rgba(10,14,30,.55); display:grid; place-items:center; padding:16px}
+    #pwov[hidden]{display:none!important}
+    .pwbox{width:min(400px,100%); background:#fff; border:2px solid var(--ink); border-radius:8px; box-shadow:6px 6px 0 var(--ink); padding:20px 22px}
+    .pwbox h2{margin-bottom:6px}
+    .pwbox p{margin:0 0 12px; color:var(--graphite); font-size:15px}
+    .pwbox input{width:100%; min-height:46px; padding:8px 10px; border:2px solid var(--ink); border-radius:4px; font-size:16px}
+    .pwerr{color:var(--red)!important; font-weight:700; min-height:1.3em; margin:6px 0 10px!important}
+    .pwrow{display:flex; justify-content:flex-end; gap:8px}
+
+    /* ---------- solver rows ---------- */
+    .rows{display:grid; gap:8px}
+    .row{display:grid; grid-template-columns:minmax(0,1fr) 190px 86px; gap:10px; align-items:center;
+      padding:8px 10px; border-radius:6px; border:2px solid transparent; transition:background .3s}
+    .row.solved{background:var(--highlight); border-color:var(--ink)}
+    .row.solved .tag{display:inline-block}
+    .lab b{font-family:var(--display); font-size:22px; font-weight:800; letter-spacing:-.01em; margin-right:6px}
+    .lab small{display:block; color:var(--graphite); font-size:14px; line-height:1.25}
+    .tag{display:none; font-size:12px; font-weight:700; background:var(--ink); color:#fff; padding:1px 7px; border-radius:10px; vertical-align:3px}
+    .field{display:flex; gap:6px}
+    input[type=text], select{width:100%; min-width:0; font-family:var(--body); font-size:18px; color:var(--ink);
+      background:#fff; border:2px solid var(--ink); border-radius:4px; padding:7px 10px; min-height:40px}
+    input[type=text]{text-align:right; font-variant-numeric:tabular-nums}
+    input.bad{border-color:var(--red); background:#fdecea}
+    .row.sel{grid-template-columns:minmax(0,1fr) 276px}
+    .calc{grid-column:2 / 4; grid-row:2; margin:-4px 0 0; font-size:14px; font-weight:700; color:var(--curve); text-align:right}
+    .calc:empty{display:none}
+    .calc.err{color:var(--red)}
+    .mode{display:flex; border:2px solid var(--ink); border-radius:4px; overflow:hidden}
+    .mode button{flex:1; border:0; border-radius:0; min-height:36px; box-shadow:none; transform:none}
+    .mode button+button{border-left:2px solid var(--ink)}
+    .mode button[aria-pressed=true]{background:var(--ink); color:#fff}
+    .divider{height:2px; background:var(--grid-major); margin:6px 0}
+
+    .msg{margin:14px 0 0; padding:10px 12px; border-radius:6px; border:2px solid var(--red); background:#fdecea; font-weight:700; display:none}
+    .msg.show{display:block}
+    .tools{display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; justify-content:space-between}
+
+    /* ---------- results ---------- */
+    .answer{font-family:var(--display); font-weight:800; font-size:clamp(30px,4vw,42px); letter-spacing:-.02em; line-height:1.05; margin:2px 0 6px}
+    .answer .v{color:var(--curve)}
+    .explain{margin:0 0 14px; color:var(--graphite)}
+    .stats{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:0 0 14px; padding:0; list-style:none}
+    .stats li{border:2px solid var(--ink); border-radius:6px; padding:8px 10px; background:var(--paper)}
+    .stats small{display:block; font-size:13px; color:var(--graphite); font-weight:700}
+    .stats strong{font-size:19px; font-variant-numeric:tabular-nums}
+    .chart{width:100%; height:auto; display:block; border:2px solid var(--ink); border-radius:6px; background:#fff}
+    .chart text{font-family:var(--body); font-size:12px; fill:var(--graphite)}
+    .chart .ttl{font-weight:700; fill:var(--ink); font-size:13px}
+    .empty{color:var(--graphite); margin:0}
+
+    /* ---------- sign guide ---------- */
+    .guide p{margin:0 0 10px}
+    .guide table{width:100%; border-collapse:collapse; font-size:15px; margin:4px 0 10px}
+    .guide th, .guide td{border:1px solid var(--grid-major); padding:6px 8px; text-align:left; vertical-align:top}
+    .guide th{background:var(--paper)}
+    .neg{color:var(--red); font-weight:700}
+    .pos{color:var(--green); font-weight:700}
+    .conv .mode button{white-space:nowrap; padding:6px 10px}
+    .conv{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:6px; font-size:15px}
+
+    /* ---------- schedule ---------- */
+    .schedhead{display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px}
+    .schedhead h2{margin:0}
+    .tablewrap{max-height:460px; overflow:auto; border:2px solid var(--ink); border-radius:6px}
+    table.sched{width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; font-size:15px}
+    table.sched th{position:sticky; top:0; background:var(--ink); color:#fff; text-align:right; padding:8px 10px; font-weight:700}
+    table.sched th:first-child, table.sched td:first-child{text-align:center}
+    table.sched td{text-align:right; padding:6px 10px; border-top:1px solid var(--grid)}
+    table.sched tr:nth-child(even) td{background:#f4f8fb}
+    table.sched tfoot td{font-weight:700; border-top:2px solid var(--ink); background:var(--paper)}
+
+    /* ---------- side-by-side examples ---------- */
+    .compare h3{margin:18px 0 4px; font-family:var(--display); font-size:19px}
+    .compare h3:first-of-type{margin-top:0}
+    .compare .q{margin:0 0 10px; color:var(--graphite)}
+    .compare table{width:100%; max-width:640px; border-collapse:collapse; font-variant-numeric:tabular-nums; margin:0 0 10px}
+    .compare th, .compare td{border:1px solid var(--grid-major); padding:6px 10px; text-align:right}
+    .compare th{background:var(--ink); color:#fff}
+    .compare th:first-child, .compare td:first-child{text-align:left; font-weight:700; width:90px}
+    .compare td.diff{background:var(--highlight); font-weight:700}
+    .compare ul{margin:0 0 6px; padding-left:22px}
+    .compare .key{margin:18px 0 0; padding:10px 14px; border:2px solid var(--ink); border-radius:6px; background:var(--highlight)}
+
+    footer{margin-top:36px; padding-top:12px; border-top:1px solid var(--grid-major); font-size:15px; color:var(--graphite);
+      display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px}
+
+    @media (max-width:900px){ .layout{grid-template-columns:1fr} }
+    @media (max-width:520px){
+      body{font-size:16px}
+      .card{padding:14px; box-shadow:4px 4px 0 var(--ink)}
+      .row{grid-template-columns:1fr auto; padding:8px 6px}
+      .row .field{grid-column:1 / -1; grid-row:2}
+      .row .solve{grid-column:2; grid-row:1; min-width:72px; min-height:34px; padding:4px 10px}
+      .calc{grid-column:1 / -1; grid-row:3; margin:0}
+      .row.sel{grid-template-columns:1fr}
+      .stats{gap:6px}
+      .stats li{padding:6px 7px}
+      .stats small{font-size:11px}
+      .stats strong{font-size:15px}
+      table.sched{font-size:13px}
+      table.sched th, table.sched td{padding:6px 5px}
+    }
+    @media print{
+      body{background:#fff}
+      .card{box-shadow:none}
+      .examples, .tools, button.solve, button.pm, .crumb, .schedhead button{display:none}
+      .tablewrap{max-height:none; overflow:visible}
+    }
+    @media (prefers-reduced-motion:reduce){ button, .row{transition:none} }
+  </style>
+</head>
+<body>
+<script>try{if(localStorage.getItem('bosse-expert-tvm')!=='1')document.body.classList.add('student')}catch(e){document.body.classList.add('student')}</script>
+<div class="wrap">
+  <a class="crumb" href="../">← Henderson Mathematics</a>
+  <header>
+    <div>
+      <h1>Bossé TVM Solver</h1>
+      <p class="sub">Time value of money: annuities, loans, mortgages and investments. Works like the TI-84.</p>
+    </div>
+    <button class="xpbtn no-print" id="xpBtn" type="button" aria-pressed="false" title="Expert Mode adds word problem reading"><span class="xpsw" aria-hidden="true"></span><span>Expert Mode</span></button>
+  </header>
+
+  <div class="layout">
+    <section class="card" aria-labelledby="h-solver">
+      <h2 id="h-solver">Enter four values, then solve for the fifth</h2>
+      <div class="xp wp no-print">
+        <label for="wpIn"><b>Word problem</b><small>Paste or type the question, or take a photo of it. The values are filled in for you to check.</small></label>
+        <textarea id="wpIn" rows="4" placeholder="Example: Sam deposits $200 at the end of every month for 10 years. The account earns 4.5% per year, compounded monthly. How much will Sam have?"></textarea>
+        <div class="wpbtns"><button type="button" class="solve" id="wpGo">Fill in the values</button><button type="button" id="wpPh"><span aria-hidden="true">📷</span> Photo of the question</button></div>
+        <div id="wpOut" aria-live="polite"></div>
+      </div>
+      <div class="examples">
+        <span>Try an example:</span>
+        <button class="chip" data-ex="save">Savings plan</button>
+        <button class="chip" data-ex="lump">Lump sum</button>
+        <button class="chip" data-ex="car">Car loan</button>
+        <button class="chip" data-ex="mort">Mortgage</button>
+      </div>
+
+      <div class="rows">
+        <div class="row" id="row-N">
+          <label class="lab" for="N"><b>N</b><span class="tag">solved</span><small>Total number of payments. Type 60, or 5×12 for 5 years of monthly payments (use the × button)</small></label>
+          <div class="field"><input type="text" id="N" inputmode="decimal" autocomplete="off" /><button class="pm" data-ins="N" title="Multiply, as in 5×12" aria-label="Type a times sign in N">×</button></div>
+          <button class="solve" data-solve="N">Solve</button>
+          <p class="calc" id="calc-N" aria-live="polite"></p>
+        </div>
+        <div class="row" id="row-I">
+          <label class="lab" for="I"><b>I%</b><span class="tag">solved</span><small>Annual interest rate, as a percent</small></label>
+          <div class="field"><input type="text" id="I" inputmode="decimal" autocomplete="off" /></div>
+          <button class="solve" data-solve="I">Solve</button>
+          <p class="calc" id="calc-I" aria-live="polite"></p>
+        </div>
+        <div class="row" id="row-PV">
+          <label class="lab" for="PV"><b>PV</b><span class="tag">solved</span><small>Present value: the amount at the start</small></label>
+          <div class="field"><button class="pm" data-pm="PV" title="Change sign" aria-label="Change the sign of PV">±</button><input type="text" id="PV" inputmode="decimal" autocomplete="off" /></div>
+          <button class="solve" data-solve="PV">Solve</button>
+          <p class="calc" id="calc-PV" aria-live="polite"></p>
+        </div>
+        <div class="row" id="row-PMT">
+          <label class="lab" for="PMT"><b>PMT</b><span class="tag">solved</span><small>Regular payment or deposit</small></label>
+          <div class="field"><button class="pm" data-pm="PMT" title="Change sign" aria-label="Change the sign of PMT">±</button><input type="text" id="PMT" inputmode="decimal" autocomplete="off" /></div>
+          <button class="solve" data-solve="PMT">Solve</button>
+          <p class="calc" id="calc-PMT" aria-live="polite"></p>
+        </div>
+        <div class="row" id="row-FV">
+          <label class="lab" for="FV"><b>FV</b><span class="tag">solved</span><small>Future value: the amount at the end</small></label>
+          <div class="field"><button class="pm" data-pm="FV" title="Change sign" aria-label="Change the sign of FV">±</button><input type="text" id="FV" inputmode="decimal" autocomplete="off" /></div>
+          <button class="solve" data-solve="FV">Solve</button>
+          <p class="calc" id="calc-FV" aria-live="polite"></p>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="row sel">
+          <label class="lab" for="PY"><b>P/Y</b><small>Payments per year</small></label>
+          <select id="PY"></select>
+        </div>
+        <div class="row sel">
+          <label class="lab" for="CY"><b>C/Y</b><small>Compounding periods per year</small></label>
+          <select id="CY"></select>
+        </div>
+        <div class="row sel">
+          <span class="lab"><b>PMT:</b><small>Payments at the end or the beginning of each period</small></span>
+          <div class="mode" role="group" aria-label="Payment timing">
+            <button id="m-end" aria-pressed="true">END</button>
+            <button id="m-begin" aria-pressed="false">BEGIN</button>
+          </div>
+        </div>
+      </div>
+
+      <p class="msg" id="msg" role="alert"></p>
+
+      <div class="tools">
+        <button class="quiet" id="clear">Clear all</button>
+        <button class="quiet" id="share" title="Copy a link to this exact problem">Copy link to this problem</button>
+      </div>
+    </section>
+
+    <div class="stack">
+      <section class="card" aria-labelledby="h-res" aria-live="polite">
+        <h2 id="h-res">Result</h2>
+        <div id="result"><p class="empty">Fill in four of N, I%, PV, PMT and FV, then press <b>Solve</b> beside the one you want.</p></div>
+      </section>
+
+      <section class="card guide" aria-labelledby="h-signs">
+        <h2 id="h-signs">Watch the signs</h2>
+        <div id="guide"></div>
+        <div class="conv">
+          <span>Sign rule:</span>
+          <div class="mode" role="group" aria-label="Sign rule">
+            <button id="c-ti" aria-pressed="true">TI-84 (cash flow)</button>
+            <button id="c-bal" aria-pressed="false">Account balance</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <section class="card" id="schedcard" style="margin-top:24px; display:none" aria-labelledby="h-sched">
+    <div class="schedhead">
+      <h2 id="h-sched">Payment schedule</h2>
+      <div class="mode" role="group" aria-label="Schedule view">
+        <button id="v-pay" aria-pressed="true">Each payment</button>
+        <button id="v-year" aria-pressed="false">Each year</button>
+      </div>
+    </div>
+    <div class="tablewrap"><table class="sched" id="sched"></table></div>
+  </section>
+
+  <section class="card compare" style="margin-top:24px" aria-labelledby="h-compare">
+    <h2 id="h-compare">The two sign rules, side by side</h2>
+    <p class="q">The same two problems entered under each rule. Only the signs change, and the answers are the same amounts. Highlighted cells are the ones that differ.</p>
+
+    <h3>Problem 1: Savings</h3>
+    <p class="q">You deposit $200 at the end of every month for 10 years at 4.5% per year, compounded monthly. How much do you have at the end?</p>
+    <table>
+      <tr><th></th><th>TI-84 (cash flow)</th><th>Account balance</th></tr>
+      <tr><td>N</td><td>120</td><td>120</td></tr>
+      <tr><td>I%</td><td>4.5</td><td>4.5</td></tr>
+      <tr><td>PV</td><td>0</td><td>0</td></tr>
+      <tr><td>PMT</td><td class="diff">−200</td><td class="diff">200</td></tr>
+      <tr><td>FV</td><td>30 239.61</td><td>30 239.61</td></tr>
+      <tr><td>P/Y, C/Y</td><td>12, 12</td><td>12, 12</td></tr>
+    </table>
+    <ul>
+      <li><b>TI-84:</b> you pay the $200 out, so it's <span class="neg">negative</span>. You get the $30 239.61 back, so it's <span class="pos">positive</span>.</li>
+      <li><b>Account balance:</b> the deposits add to the account, so they're <span class="pos">positive</span>, and so is the final balance.</li>
+    </ul>
+
+    <h3>Problem 2: Car loan</h3>
+    <p class="q">You borrow $25 000 at 6.9% per year, compounded monthly, and pay it off in 5 years. What is the monthly payment?</p>
+    <table>
+      <tr><th></th><th>TI-84 (cash flow)</th><th>Account balance</th></tr>
+      <tr><td>N</td><td>60</td><td>60</td></tr>
+      <tr><td>I%</td><td>6.9</td><td>6.9</td></tr>
+      <tr><td>PV</td><td class="diff">25 000</td><td class="diff">−25 000</td></tr>
+      <tr><td>PMT</td><td class="diff">−493.85</td><td class="diff">493.85</td></tr>
+      <tr><td>FV</td><td>0</td><td>0</td></tr>
+      <tr><td>P/Y, C/Y</td><td>12, 12</td><td>12, 12</td></tr>
+    </table>
+    <ul>
+      <li><b>TI-84:</b> you receive the $25 000, so it's <span class="pos">positive</span>. You pay $493.85 a month, so it's <span class="neg">negative</span>.</li>
+      <li><b>Account balance:</b> you start $25 000 in debt, so it's <span class="neg">negative</span>. Each payment adds to the balance until it reaches 0, so it's <span class="pos">positive</span>.</li>
+    </ul>
+
+    <p class="key"><b>The pattern:</b> the two rules always match except that <b>PV and PMT have opposite signs</b>. FV is the same under both. That is exactly what this page does when you flip the sign-rule switch.</p>
+  </section>
+
+  <footer>
+    <span>Henderson Mathematics</span>
+    <span>Mr. Bossé</span>
+  </footer>
+</div>
+
+<div id="pwov" hidden><form class="pwbox" id="pwForm" autocomplete="off"><h2>Turn on Expert Mode</h2><p>Enter the teacher password. This device will stay unlocked until Expert Mode is turned off.</p>
+<input id="pwIn" type="password" autocomplete="off" aria-label="Teacher password" placeholder="Password"><p class="pwerr" id="pwErr" role="alert"></p>
+<div class="pwrow"><button type="button" id="pwCancel">Cancel</button><button type="submit" class="solve">Unlock</button></div></form></div>
+<script>window.BOSSE_APP = 'tvm';</script>
+<script src="../../ai/bosse-ai.js?v=7"></script>
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var FREQ = [[1,"Annually"],[2,"Semi-annually"],[4,"Quarterly"],[6,"Every 2 months"],[12,"Monthly"],[24,"Semi-monthly"],[26,"Bi-weekly"],[52,"Weekly"],[365,"Daily"]];
+  var KEYS = ["N","I","PV","PMT","FV"];
+  var state = { begin:false, conv:"ti", view:"pay", solved:null };
+
+  try { var saved = localStorage.getItem("tvm-conv"); if (saved === "bal") state.conv = "bal"; } catch(e) {}
+
+  ["PY","CY"].forEach(function(id){
+    FREQ.forEach(function(f){
+      var o = document.createElement("option"); o.value = f[0]; o.textContent = f[1] + " (" + f[0] + ")"; $(id).appendChild(o);
+    });
+    $(id).value = "12";
+  });
+  // Like the TI-84: changing P/Y sets C/Y to match. C/Y can then be changed on its own.
+  $("PY").addEventListener("change", function(){ $("CY").value = $("PY").value; clearSolved(); showCalc("N"); });
+  $("CY").addEventListener("change", clearSolved);
+
+  /* ---------- number helpers ---------- */
+  // Each box takes a number or a short calculation, like 5x12, 5*12, 25000-5000 or (1+2)*12.
+  function parse(id){
+    var s = $(id).value.replace(/[\s,$%]/g, "").replace(/[−–]/g, "-")
+      .replace(/[x×X*·]/g, "*").replace(/÷/g, "/");
+    if (s === "" || s === "-") return null;
+    var v = calc(s);
+    return isFinite(v) ? v : NaN;
+  }
+  function calc(s){
+    var pos = 0;
+    function peek(){ return s.charAt(pos); }
+    function expr(){
+      var v = term();
+      while (peek() === "+" || peek() === "-"){ var op = s.charAt(pos++), r = term(); v = op === "+" ? v + r : v - r; }
+      return v;
+    }
+    function term(){
+      var v = power();
+      while (peek() === "*" || peek() === "/"){ var op = s.charAt(pos++), r = power(); v = op === "*" ? v * r : v / r; }
+      return v;
+    }
+    function power(){
+      var b = unary();
+      if (peek() === "^"){ pos++; return Math.pow(b, power()); }
+      return b;
+    }
+    function unary(){
+      if (peek() === "-"){ pos++; return -unary(); }
+      if (peek() === "+"){ pos++; return unary(); }
+      if (peek() === "("){ pos++; var v = expr(); if (peek() !== ")") return NaN; pos++; return v; }
+      var m = /^(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/i.exec(s.slice(pos));
+      if (!m) return NaN;
+      pos += m[0].length; return Number(m[0]);
+    }
+    var v = expr();
+    return pos === s.length ? v : NaN;
+  }
+  // Under a box that holds a calculation, show what it works out to.
+  // A calculation typed in a box (like 5×12) is replaced by its answer when you leave the box or press Solve.
+  // The blue note underneath keeps showing how it was worked out.
+  var typed = {};
+  function isPlain(raw){ return raw === "" || /^[-−]?\$?[\d,]*\.?\d*%?$/.test(raw); }
+  function pretty(raw){ return raw.replace(/\s+/g, "").replace(/[xX*·]/g, "×").replace(/([+\-−\/])/g, " $1 ").replace(/×/g, " × ").replace(/\s+/g, " ").trim().replace(/^- /, "\u2212").replace(/\( - /g, "(\u2212"); }
+  function showCalc(id){
+    var el = $("calc-" + id), raw = $(id).value.trim();
+    if (!el) return;
+    var shownFrom = isPlain(raw) ? typed[id] : raw;
+    if (id === "N" && state.solved === "N" && isPlain(raw) && raw !== ""){ // N was solved: say how many years that is
+      var n = parse("N"), py = +$("PY").value, near = Math.abs(n - Math.round(n)) < 0.005;
+      if (near) n = Math.round(n);
+      el.classList.remove("err");
+      el.textContent = (near ? "" : "about ") + plain(n, 4) + " payments = " + plain(n / py, 2) + " years at " + py + " a year";
+      return;
+    }
+    if (raw === "" || !shownFrom){ el.textContent = ""; el.classList.remove("err"); return; }
+    var v = parse(id);
+    if (v === null || isNaN(v)){ el.textContent = "Can't work this out"; el.classList.add("err"); return; }
+    el.classList.remove("err");
+    var txt = pretty(shownFrom) + " = " + plain(v, 4);
+    if (id === "N"){ var PY = +$("PY").value; txt += " payments (" + plain(v / PY, 2) + " years at " + PY + " a year)"; }
+    el.textContent = txt;
+  }
+  function commit(id){
+    var raw = $(id).value.trim();
+    if (isPlain(raw)) return;
+    var v = parse(id);
+    if (v === null || isNaN(v)) return;
+    typed[id] = raw;
+    $(id).value = plain(v, 4);
+    showCalc(id);
+  }
+  function money(v){
+    var s = Math.abs(v).toLocaleString("en-CA", {minimumFractionDigits:2, maximumFractionDigits:2});
+    return (v < -0.004 ? "−$" : "$") + s;
+  }
+  function plain(v, d){ return (Math.round(v * Math.pow(10,d)) / Math.pow(10,d)).toString(); }
+  function fmtInput(key, v){
+    if (key === "N") return plain(v, 4);
+    if (key === "I") return plain(v, 4);
+    return (Math.round(v * 100) / 100).toFixed(2);
+  }
+
+  /* ---------- the maths (TI-84 cash-flow form) ----------
+     i  = rate per payment period = (1 + I/(100·C/Y))^(C/Y ÷ P/Y) − 1
+     0  = PV(1+i)^N + PMT·(1 + i·k)·((1+i)^N − 1)/i + FV      k = 1 for BEGIN, 0 for END */
+  function rate(I, PY, CY){ return Math.pow(1 + I/100/CY, CY/PY) - 1; }
+  function annualFromRate(i, PY, CY){ return 100 * CY * (Math.pow(1 + i, PY/CY) - 1); }
+  function f(N, i, PV, PMT, FV, k){
+    if (Math.abs(i) < 1e-12) return PV + PMT*N + FV;
+    var A = Math.pow(1+i, N);
+    return PV*A + PMT*(1+i*k)*(A-1)/i + FV;
+  }
+  function solve(key, v, PY, CY, k){
+    var i = v.I == null ? null : rate(v.I, PY, CY);
+    var A, G, small = i != null && Math.abs(i) < 1e-12;
+    switch (key){
+      case "FV":
+        if (small) return -(v.PV + v.PMT*v.N);
+        A = Math.pow(1+i, v.N); G = 1 + i*k;
+        return -(v.PV*A + v.PMT*G*(A-1)/i);
+      case "PV":
+        if (small) return -(v.FV + v.PMT*v.N);
+        A = Math.pow(1+i, v.N); G = 1 + i*k;
+        return -(v.FV + v.PMT*G*(A-1)/i) / A;
+      case "PMT":
+        if (v.N === 0) throw "N can't be 0 when solving for PMT.";
+        if (small) return -(v.PV + v.FV) / v.N;
+        A = Math.pow(1+i, v.N); G = 1 + i*k;
+        return -(v.PV*A + v.FV) * i / (G*(A-1));
+      case "N":
+        if (small){
+          if (v.PMT === 0) throw "With 0% interest and no payment, the money never changes. Check your values.";
+          return -(v.PV + v.FV) / v.PMT;
+        }
+        G = 1 + i*k;
+        var top = v.PMT*G - v.FV*i, bot = v.PMT*G + v.PV*i;
+        if (bot === 0 || top / bot <= 0) throw "No answer for N. Check the signs: money you pay out is negative and money you receive is positive.";
+        return Math.log(top / bot) / Math.log(1+i);
+      case "I":
+        return solveRate(v, PY, CY, k);
+    }
+  }
+  function solveRate(v, PY, CY, k){
+    var g = function(i){ return f(v.N, i, v.PV, v.PMT, v.FV, k); };
+    // Find a sign change on a grid of per-period rates, then bisect it. Avoids the wandering of plain Newton's method.
+    var grid = [], x;
+    for (x = -0.99; x < 0; x += 0.01) grid.push(x);
+    for (x = 0; x <= 0.05; x += 0.0005) grid.push(x);
+    for (x = 0.05; x <= 2; x += 0.01) grid.push(x);
+    var best = null, prev = grid[0], gp = g(prev);
+    for (var n = 1; n < grid.length; n++){
+      var cur = grid[n], gc = g(cur);
+      if (isFinite(gp) && isFinite(gc) && (gp === 0 || gp*gc < 0)){
+        var lo = prev, hi = cur, glo = gp;
+        for (var it = 0; it < 200; it++){
+          var mid = (lo + hi) / 2, gm = g(mid);
+          if (glo * gm <= 0) hi = mid; else { lo = mid; glo = gm; }
+        }
+        var root = (lo + hi) / 2;
+        if (best === null || Math.abs(root) < Math.abs(best) || root >= 0 && best < 0) best = root;
+        if (root >= 0) break;
+      }
+      prev = cur; gp = gc;
+    }
+    if (best === null) throw "No interest rate works with these values. Check the signs: money you pay out is negative and money you receive is positive.";
+    return annualFromRate(best, PY, CY);
+  }
+
+  /* ---------- sign conventions ----------
+     TI-84: money you pay out is negative, money you receive is positive.
+     Account balance: FV = PV(1+i)^N + PMT·s. Deposits and savings are positive, debt is negative.
+     Going from one to the other flips the signs of PV and PMT; FV stays the same. */
+  function toTI(v){
+    if (state.conv === "bal"){ if (v.PV != null) v.PV = -v.PV; if (v.PMT != null) v.PMT = -v.PMT; }
+    return v;
+  }
+  function fromTI(key, x){ return (state.conv === "bal" && (key === "PV" || key === "PMT")) ? -x : x; }
+
+  /* ---------- solving from the page ---------- */
+  function read(){
+    var v = {}; KEYS.forEach(function(k){ v[k] = parse(k); });
+    return v;
+  }
+  function showMsg(t){ $("msg").textContent = t; $("msg").classList.toggle("show", !!t); }
+  function clearSolved(){
+    KEYS.forEach(function(k){ $("row-" + k).classList.remove("solved"); });
+    var wasN = state.solved === "N";
+    state.solved = null;
+    if (wasN) showCalc("N");
+  }
+
+  function doSolve(key){
+    showMsg("");
+    KEYS.forEach(function(k){ $(k).classList.remove("bad"); if (k !== key) commit(k); });
+    delete typed[key];
+    var v = read(), missing = [], bad = [];
+    KEYS.forEach(function(k){
+      if (k === key) return;
+      if (v[k] === null) missing.push(k === "I" ? "I%" : k);
+      else if (isNaN(v[k])) { $(k).classList.add("bad"); bad.push(k === "I" ? "I%" : k); }
+    });
+    if (bad.length){ showMsg("Check " + bad.join(", ") + ". Use a number, or a calculation like 5x12."); return; }
+    if (missing.length){ showMsg("Enter a value for " + missing.join(", ") + " first. Use 0 if there is none."); return; }
+    if (key !== "N" && v.N < 0){ showMsg("N must be positive."); $("N").classList.add("bad"); return; }
+    var PY = +$("PY").value, CY = +$("CY").value, k = state.begin ? 1 : 0;
+    var x;
+    try { x = solve(key, toTI(v), PY, CY, k); }
+    catch(err){ showMsg(String(err)); return; }
+    if (!isFinite(x)){ showMsg("No answer with these values. Check that they make sense together."); return; }
+    x = fromTI(key, x);
+    $(key).value = fmtInput(key, x);
+    KEYS.forEach(showCalc);
+    clearSolved();
+    state.solved = key;
+    showCalc("N");
+    $("row-" + key).classList.add("solved");
+    render();
+  }
+
+  /* ---------- results, chart and schedule ---------- */
+  function schedule(v, PY, CY, k){
+    var i = rate(v.I, PY, CY), rows = [], B = v.PV, n = Math.ceil(v.N - 1e-9), totI = 0, totP = 0;
+    for (var p = 1; p <= n && p <= 5000; p++){
+      var start = B, pay = v.PMT;
+      if (p > v.N + 1e-9) break;
+      var int;
+      if (k){ B += pay; int = B * i; B += int; }
+      else { int = B * i; B += int + pay; }
+      totI += int; totP += pay;
+      rows.push({p:p, start:start, pay:pay, int:int, end:B});
+    }
+    return {rows:rows, totI:totI, totP:totP};
+  }
+
+  function render(){
+    var v = read(), PY = +$("PY").value, CY = +$("CY").value, k = state.begin ? 1 : 0;
+    if (!state.solved || KEYS.some(function(x){ return v[x] === null || isNaN(v[x]); })){
+      $("schedcard").style.display = "none"; return;
+    }
+    var key = state.solved, ti = toTI(Object.assign({}, v));
+    var names = {N:"N", I:"I%", PV:"PV", PMT:"PMT", FV:"FV"};
+    var shown;
+    if (key === "N") shown = plain(v.N, 4);
+    else if (key === "I") shown = plain(v.I, 4) + "%";
+    else shown = money(v[key]);
+
+    var perYear = FREQ.filter(function(f){ return f[0] === PY; })[0];
+    var unit = perYear ? perYear[1].toLowerCase() : "per period";
+    var years = v.N / PY;
+    var explain = "";
+    if (key === "N"){
+      // Within 0.005 of a whole number is just rounding of the payment to the cent.
+      var near = Math.abs(v.N - Math.round(v.N)) < 0.005, whole = near ? Math.round(v.N) : Math.ceil(v.N);
+      explain = "That is " + (near ? "" : "about ") + plain(whole === v.N || near ? Math.round(v.N) / PY : years, 2) + " years of " + (perYear ? perYear[1].toLowerCase() : "") + " payments." +
+        (!near ? " Since N isn't a whole number, it takes " + whole + " payments, and the last one is smaller." : "");
+    } else if (key === "I"){
+      explain = "Annual rate, compounded " + compName(CY) + ".";
+    } else {
+      explain = plain(years, 2) + " years, " + compName(CY) + " compounding, " + (state.begin ? "payments at the beginning of each period." : "payments at the end of each period.");
+    }
+
+    var totalPay = Math.abs(v.PMT) * v.N;
+    var sum = ti.PV + ti.PMT * v.N + ti.FV;   // net cash flow = interest
+    var html = '<div class="answer">' + names[key] + ' = <span class="v">' + shown + '</span></div>' +
+      '<p class="explain">' + explain + '</p>' +
+      '<ul class="stats">' +
+        '<li><small>Total of payments</small><strong>' + money(totalPay) + '</strong></li>' +
+        '<li><small>Total interest</small><strong>' + money(Math.abs(sum)) + '</strong></li>' +
+        '<li><small>Rate per payment</small><strong>' + plain(rate(v.I, PY, CY) * 100, 4) + '%</strong></li>' +
+      '</ul>';
+
+    var sch = (v.N > 0 && v.N <= 5000) ? schedule(ti, PY, CY, k) : null;
+    if (sch && sch.rows.length) html += chart(ti, sch);
+    $("result").innerHTML = html;
+
+    if (sch && sch.rows.length){ $("schedcard").style.display = ""; table(sch, PY); }
+    else $("schedcard").style.display = "none";
+  }
+  function compName(CY){
+    var f = FREQ.filter(function(x){ return x[0] === CY; })[0];
+    return f ? f[1].toLowerCase() : CY + " times a year";
+  }
+
+  function chart(v, sch){
+    // Balance (in the account-value sense: positive = money you have or owe) over time
+    var W = 560, H = 230, L = 64, R = 14, T = 28, Bm = 34;
+    var sign = (Math.abs(v.PV) > 1e-9 ? (v.PV < 0 ? -1 : 1) : (v.PMT < 0 ? -1 : 1));
+    var pts = [[0, v.PV * sign]].concat(sch.rows.map(function(r){ return [r.p, r.end * sign]; }));
+    var xmax = pts[pts.length-1][0] || 1;
+    var ys = pts.map(function(p){ return p[1]; });
+    var ymin = Math.min(0, Math.min.apply(null, ys)), ymax = Math.max(0, Math.max.apply(null, ys));
+    if (ymax - ymin < 1) ymax = ymin + 1;
+    var step = niceStep((ymax - ymin) / 4);
+    ymin = Math.floor(ymin / step) * step; ymax = Math.ceil(ymax / step) * step;
+    var X = function(x){ return L + (W - L - R) * x / xmax; };
+    var Y = function(y){ return T + (H - T - Bm) * (1 - (y - ymin) / (ymax - ymin)); };
+    var s = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Graph of the balance after each payment">';
+    s += '<text class="ttl" x="' + L + '" y="18">Balance after each payment</text>';
+    for (var y = ymin; y <= ymax + step/2; y += step){
+      s += '<line x1="' + L + '" x2="' + (W-R) + '" y1="' + Y(y) + '" y2="' + Y(y) + '" stroke="' + (Math.abs(y) < step/2 ? '#16233f' : '#d9e8f1') + '" stroke-width="' + (Math.abs(y) < step/2 ? 1.5 : 1) + '"/>';
+      s += '<text x="' + (L-6) + '" y="' + (Y(y)+4) + '" text-anchor="end">' + shortMoney(y) + '</text>';
+    }
+    var xs = niceStep(xmax / 5);
+    for (var x = 0; x <= xmax + 1e-9; x += xs){
+      s += '<text x="' + X(x) + '" y="' + (H-12) + '" text-anchor="middle">' + plain(x, 0) + '</text>';
+    }
+    var d = pts.map(function(p, n){ return (n ? "L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1); }).join(" ");
+    s += '<path d="' + d + '" fill="none" stroke="#1f6fd1" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>';
+    var last = pts[pts.length-1];
+    s += '<circle cx="' + X(0) + '" cy="' + Y(pts[0][1]) + '" r="4" fill="#fff" stroke="#1f6fd1" stroke-width="2.5"/>';
+    s += '<circle cx="' + X(last[0]) + '" cy="' + Y(last[1]) + '" r="4" fill="#fff" stroke="#1f6fd1" stroke-width="2.5"/>';
+    return s + '</svg>';
+  }
+  function niceStep(raw){
+    if (raw <= 0) return 1;
+    var p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p;
+    return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p;
+  }
+  function shortMoney(y){
+    var a = Math.abs(y), sgn = y < 0 ? "−" : "";
+    if (a >= 1e6) return sgn + "$" + plain(a/1e6, 2) + "M";
+    if (a >= 1e3) return sgn + "$" + plain(a/1e3, 1) + "k";
+    return sgn + "$" + plain(a, 0);
+  }
+
+  function table(sch, PY){
+    var rows = sch.rows, out = [];
+    var head = state.view === "year"
+      ? "<thead><tr><th>Year</th><th>Payments</th><th>Interest</th><th>Balance at end</th></tr></thead>"
+      : "<thead><tr><th>#</th><th>Payment</th><th>Interest</th><th>Balance</th></tr></thead>";
+    var sgnBal = (Math.abs(rows[0].start) > 1e-9 ? (rows[0].start < 0 ? -1 : 1) : (rows[0].pay < 0 ? -1 : 1));
+    if (state.view === "year"){
+      for (var s = 0; s < rows.length; s += PY){
+        var chunk = rows.slice(s, s + PY), pay = 0, int = 0;
+        chunk.forEach(function(r){ pay += r.pay; int += r.int; });
+        out.push("<tr><td>" + (s/PY + 1) + "</td><td>" + money(Math.abs(pay)) + "</td><td>" + money(Math.abs(int)) + "</td><td>" + money(chunk[chunk.length-1].end * sgnBal) + "</td></tr>");
+      }
+    } else {
+      rows.forEach(function(r){
+        out.push("<tr><td>" + r.p + "</td><td>" + money(Math.abs(r.pay)) + "</td><td>" + money(Math.abs(r.int)) + "</td><td>" + money(r.end * sgnBal) + "</td></tr>");
+      });
+    }
+    var foot = "<tfoot><tr><td>Total</td><td>" + money(Math.abs(sch.totP)) + "</td><td>" + money(Math.abs(sch.totI)) + "</td><td></td></tr></tfoot>";
+    $("sched").innerHTML = head + "<tbody>" + out.join("") + "</tbody>" + foot;
+  }
+
+  /* ---------- sign guide ---------- */
+  function guide(){
+    var ti = state.conv === "ti";
+    var P = function(t){ return '<span class="pos">' + t + '</span>'; }, M = function(t){ return '<span class="neg">' + t + '</span>'; };
+    $("guide").innerHTML = ti
+      ? '<p>Think about the money from <b>your</b> point of view. Money you pay out is ' + M("negative") + '. Money you receive is ' + P("positive") + '. This matches the TVM Solver on a TI-83 or TI-84.</p>' +
+        '<table><tr><th></th><th>PV</th><th>PMT</th><th>FV</th></tr>' +
+        '<tr><th>Saving or investing</th><td>' + M("−") + ' or 0 (you deposit it)</td><td>' + M("−") + ' (you deposit)</td><td>' + P("+") + ' (you get it back)</td></tr>' +
+        '<tr><th>Loan or mortgage</th><td>' + P("+") + ' (you receive the loan)</td><td>' + M("−") + ' (you pay)</td><td>0 when paid off</td></tr>' +
+        '<tr><th>Withdrawing from savings</th><td>' + M("−") + ' (you deposit it)</td><td>' + P("+") + ' (you receive)</td><td>0 when used up</td></tr></table>'
+      : '<p>Think about the account balance. Money in the account is ' + P("positive") + '. Money you owe is ' + M("negative") + '. Deposits and loan payments are ' + P("positive") + ' because they add to the balance.</p>' +
+        '<table><tr><th></th><th>PV</th><th>PMT</th><th>FV</th></tr>' +
+        '<tr><th>Saving or investing</th><td>' + P("+") + ' or 0</td><td>' + P("+") + ' (deposits)</td><td>' + P("+") + '</td></tr>' +
+        '<tr><th>Loan or mortgage</th><td>' + M("−") + ' (debt)</td><td>' + P("+") + ' (payments)</td><td>0 when paid off</td></tr>' +
+        '<tr><th>Withdrawing from savings</th><td>' + P("+") + '</td><td>' + M("−") + ' (withdrawals)</td><td>0 when used up</td></tr></table>';
+    $("c-ti").setAttribute("aria-pressed", ti);
+    $("c-bal").setAttribute("aria-pressed", !ti);
+  }
+  function setConv(c){
+    if (c === state.conv) return;
+    // Switching rules flips the signs of PV and PMT so the problem stays the same.
+    ["PV","PMT"].forEach(function(k){
+      var x = parse(k);
+      if (x !== null && !isNaN(x) && x !== 0) $(k).value = fmtInput(k, -x);
+    });
+    state.conv = c;
+    try { localStorage.setItem("tvm-conv", c); } catch(e) {}
+    guide(); render();
+  }
+
+  /* ---------- examples (written in TI-84 signs) ---------- */
+  var EX = {
+    save:{N:120, I:4.5, PV:0, PMT:-200, FV:null, PY:12, CY:12, begin:false, solve:"FV"},
+    lump:{N:32, I:3, PV:-5000, PMT:0, FV:null, PY:4, CY:4, begin:false, solve:"FV"},
+    car:{N:60, I:6.9, PV:25000, PMT:null, FV:0, PY:12, CY:12, begin:false, solve:"PMT"},
+    mort:{N:300, I:5.2, PV:400000, PMT:null, FV:0, PY:12, CY:2, begin:false, solve:"PMT"}
+  };
+  function load(e){
+    typed = {};
+    KEYS.forEach(function(k){
+      var x = e[k];
+      if (x != null && (k === "PV" || k === "PMT") && state.conv === "bal" && x !== 0) x = -x;
+      $(k).value = x == null ? "" : String(x);
+    });
+    $("PY").value = String(e.PY); $("CY").value = String(e.CY);
+    KEYS.forEach(showCalc);
+    setBegin(e.begin);
+    doSolve(e.solve);
+  }
+
+  function setBegin(b){
+    state.begin = b;
+    $("m-end").setAttribute("aria-pressed", !b);
+    $("m-begin").setAttribute("aria-pressed", b);
+  }
+
+  /* ---------- link to a problem ---------- */
+  function writeHash(){
+    var p = [];
+    KEYS.forEach(function(k){ if ($(k).value.trim() !== "") p.push(k + "=" + encodeURIComponent($(k).value.trim())); });
+    p.push("PY=" + $("PY").value, "CY=" + $("CY").value);
+    if (state.begin) p.push("BEGIN=1");
+    if (state.conv === "bal") p.push("sign=bal");
+    if (state.solved) p.push("solve=" + state.solved);
+    return location.href.split("#")[0] + "#" + p.join("&");
+  }
+  function readHash(){
+    if (!location.hash || location.hash.length < 2) return false;
+    var q = {};
+    location.hash.slice(1).split("&").forEach(function(s){ var a = s.split("="); q[a[0]] = decodeURIComponent(a[1] || ""); });
+    if (q.sign === "bal") state.conv = "bal"; else if (q.sign === undefined && "PY" in q) state.conv = "ti";
+    KEYS.forEach(function(k){ if (q[k] !== undefined) $(k).value = q[k]; });
+    if (q.PY) $("PY").value = q.PY;
+    if (q.CY) $("CY").value = q.CY;
+    KEYS.forEach(showCalc);
+    setBegin(q.BEGIN === "1");
+    guide();
+    if (q.solve && KEYS.indexOf(q.solve) >= 0) doSolve(q.solve);
+    return true;
+  }
+
+  /* ---------- wiring ---------- */
+  document.querySelectorAll("[data-solve]").forEach(function(b){
+    b.addEventListener("click", function(){ doSolve(b.getAttribute("data-solve")); });
+  });
+  document.querySelectorAll("[data-pm]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var id = b.getAttribute("data-pm"), s = $(id).value.trim();
+      $(id).value = s === "" ? "-" : (s.charAt(0) === "-" ? s.slice(1) : "-" + s);
+      $(id).focus(); onEdit(id);
+    });
+  });
+  // The iPhone number keypad has no x key, so this button types × where the cursor is.
+  document.querySelectorAll("[data-ins]").forEach(function(b){
+    b.addEventListener("pointerdown", function(e){ e.preventDefault(); }); // keep the keyboard open
+    b.addEventListener("click", function(){
+      var id = b.getAttribute("data-ins"), el = $(id), v = el.value;
+      var a = document.activeElement === el && el.selectionStart != null ? el.selectionStart : v.length;
+      var z = document.activeElement === el && el.selectionEnd != null ? el.selectionEnd : v.length;
+      el.value = v.slice(0, a) + "\u00d7" + v.slice(z);
+      el.focus();
+      try { el.setSelectionRange(a + 1, a + 1); } catch(err) {}
+      delete typed[id]; onEdit(id); showCalc(id);
+    });
+  });
+  document.querySelectorAll("[data-ex]").forEach(function(b){
+    b.addEventListener("click", function(){ load(EX[b.getAttribute("data-ex")]); });
+  });
+  function onEdit(id){
+    $(id).classList.remove("bad");
+    if (state.solved === id) clearSolved();
+    if (state.solved) render(); // keep the summary in step when other values change
+  }
+  KEYS.forEach(function(k){
+    $(k).addEventListener("input", function(){ delete typed[k]; onEdit(k); showCalc(k); });
+    $(k).addEventListener("blur", function(){ commit(k); if (state.solved) render(); });
+    $(k).addEventListener("keydown", function(e){
+      if (e.key === "Enter"){ // Enter in an empty box solves for that box
+        e.preventDefault();
+        var empty = KEYS.filter(function(x){ return $(x).value.trim() === ""; });
+        doSolve($(k).value.trim() === "" ? k : (empty.length === 1 ? empty[0] : k));
+      }
+    });
+  });
+  $("m-end").addEventListener("click", function(){ setBegin(false); render(); });
+  $("m-begin").addEventListener("click", function(){ setBegin(true); render(); });
+  $("c-ti").addEventListener("click", function(){ setConv("ti"); });
+  $("c-bal").addEventListener("click", function(){ setConv("bal"); });
+  $("v-pay").addEventListener("click", function(){ state.view = "pay"; $("v-pay").setAttribute("aria-pressed", true); $("v-year").setAttribute("aria-pressed", false); render(); });
+  $("v-year").addEventListener("click", function(){ state.view = "year"; $("v-pay").setAttribute("aria-pressed", false); $("v-year").setAttribute("aria-pressed", true); render(); });
+  $("clear").addEventListener("click", function(){
+    KEYS.forEach(function(k){ $(k).value = ""; $(k).classList.remove("bad"); });
+    KEYS.forEach(showCalc);
+    typed = {};
+    $("PY").value = "12"; $("CY").value = "12"; setBegin(false); clearSolved(); showMsg("");
+    $("result").innerHTML = '<p class="empty">Fill in four of N, I%, PV, PMT and FV, then press <b>Solve</b> beside the one you want.</p>';
+    $("schedcard").style.display = "none";
+    history.replaceState(null, "", location.pathname);
+  });
+  $("share").addEventListener("click", function(){
+    var url = writeHash(), btn = $("share");
+    history.replaceState(null, "", url);
+    var done = function(){ btn.textContent = "Link copied"; setTimeout(function(){ btn.textContent = "Copy link to this problem"; }, 1800); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, function(){ prompt("Copy this link:", url); });
+    else prompt("Copy this link:", url);
+  });
+
+  /* ---------- Expert Mode (master password only) ---------- */
+  var XPH = ["9c8b45392f2a9d52927dd7f69a3b1aef0a4e745707065de81e9fa49265eed066"];
+  var XPK = "bosse-expert-tvm"; // its own unlock, separate from the other tools
+  var XP = false; try { XP = localStorage.getItem(XPK) === "1"; } catch(e) {}
+  var AI = window.BosseAI;
+  function xpApply(){ document.body.classList.toggle("student", !XP); if ($("xpBtn")) $("xpBtn").setAttribute("aria-pressed", XP ? "true" : "false"); }
+  function xpHash(p){
+    var En = new TextEncoder();
+    return crypto.subtle.importKey("raw", En.encode(p), "PBKDF2", false, ["deriveBits"]).then(function(k){
+      return crypto.subtle.deriveBits({ name:"PBKDF2", hash:"SHA-256", salt:En.encode("bosse-grapher-v2"), iterations:600000 }, k, 256);
+    }).then(function(d){ return Array.prototype.map.call(new Uint8Array(d), function(b){ return b.toString(16).padStart(2, "0"); }).join(""); });
+  }
+  $("xpBtn").addEventListener("click", function(){
+    if (XP){ XP = false; try { localStorage.removeItem(XPK); } catch(e) {} if (AI) AI.rememberPassword(null); xpApply(); return; }
+    $("pwErr").textContent = ""; $("pwIn").value = ""; $("pwov").hidden = false; setTimeout(function(){ $("pwIn").focus(); }, 30);
+  });
+  $("pwCancel").addEventListener("click", function(){ $("pwov").hidden = true; });
+  $("pwov").addEventListener("click", function(e){ if (e.target.id === "pwov") $("pwov").hidden = true; });
+  $("pwForm").addEventListener("submit", function(e){
+    e.preventDefault(); var p = $("pwIn").value; $("pwErr").textContent = "Checking…";
+    xpHash(p).then(function(h){
+      if (XPH.indexOf(h) >= 0){ XP = true; try { localStorage.setItem(XPK, "1"); } catch(e2) {} if (AI) AI.rememberPassword(p); $("pwov").hidden = true; xpApply(); }
+      else { $("pwErr").textContent = "That password is not correct."; $("pwIn").select(); }
+    }, function(){ $("pwErr").textContent = "This browser cannot check passwords here."; });
+  });
+  xpApply();
+
+  /* ---------- word problems (Expert Mode) ---------- */
+  var PYOK = FREQ.map(function(f){ return f[0]; });
+  function esc(t){ return String(t == null ? "" : t).replace(/[&<>"]/g, function(c){ return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]; }); }
+  function num(x){ if (x == null || x === "") return null; if (typeof x === "number") return x; var n = Number(String(x).replace(/[$,\s]/g, "")); return isNaN(n) ? null : n; }
+  function wpBusy(on, which){
+    ["wpGo","wpPh"].forEach(function(id){ $(id).disabled = on; });
+    var b = $(which);
+    if (on){ b.dataset.h = b.innerHTML; b.innerHTML = '<span class="bai-busy"></span> Reading…'; }
+    else if (b.dataset.h) b.innerHTML = b.dataset.h;
+  }
+  function wpUse(d){
+    var out = $("wpOut");
+    if (!d) return;
+    var solve = KEYS.indexOf(d.solve) >= 0 ? d.solve : "";
+    if (!solve){ out.innerHTML = '<div class="wpres"><h3>I couldn’t set this one up</h3><p style="margin:0">' + esc(d.note || "It doesn’t look like a TVM question. Check the wording and try again.") + '</p></div>'; return; }
+    var e = { PY: PYOK.indexOf(+d.PY) >= 0 ? +d.PY : 12, CY: PYOK.indexOf(+d.CY) >= 0 ? +d.CY : 12, begin: d.begin === true, solve: solve };
+    e.N = d.N == null || d.N === "" ? null : (typeof d.N === "number" ? d.N : String(d.N).replace(/[x*]/g, "×").replace(/\s/g, ""));
+    ["I","PV","PMT","FV"].forEach(function(k){ e[k] = num(d[k]); });
+    e[solve] = null;
+    if (solve === "N") e.N = null;
+    load(e);
+    var how = (d.how || []).filter(Boolean).slice(0, 8);
+    out.innerHTML = '<div class="wpres"><h3>How the question was set up</h3>' +
+      (how.length ? "<ul>" + how.map(function(h){ return "<li>" + esc(h) + "</li>"; }).join("") + "</ul>" : "") +
+      (d.note ? '<p class="note">' + esc(d.note) + "</p>" : "") +
+      '<p class="ai">Read by AI, so check each value against the question before you trust the answer.' + (state.conv === "bal" ? " The signs are shown with the account balance rule you have chosen." : "") + "</p></div>";
+  }
+  $("wpGo").addEventListener("click", function(){
+    var t = $("wpIn").value.trim();
+    if (!t){ $("wpOut").innerHTML = '<p class="wpwarn">Type or paste the word problem in the box first, or use a photo.</p>'; $("wpIn").focus(); return; }
+    if (!AI || $("wpGo").disabled) return;
+    AI.textTask("tvm", { text: t }, { onStart: function(){ wpBusy(true, "wpGo"); }, onEnd: function(){ wpBusy(false, "wpGo"); } }).then(wpUse);
+  });
+  function wpPhoto(file){
+    if (!AI || $("wpPh").disabled) return;
+    AI.photoTask("tvm", { text: "" }, { file: file, max: 1800, onStart: function(){ wpBusy(true, "wpPh"); }, onEnd: function(){ wpBusy(false, "wpPh"); } }).then(wpUse);
+  }
+  $("wpPh").addEventListener("click", function(){ wpPhoto(); });
+  document.addEventListener("paste", function(e){
+    if (!XP || !e.clipboardData) return;
+    var f = Array.prototype.find.call(e.clipboardData.files || [], function(x){ return x.type.indexOf("image/") === 0; });
+    if (!f) return;
+    e.preventDefault(); wpPhoto(f);
+  });
+
+  guide();
+  if (!readHash()) load(EX.save);
+})();
+</script>
+
+<script src="../../shared/bosse-print.js" data-root="body"></script>
+</body>
+</html>

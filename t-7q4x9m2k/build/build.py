@@ -1,6 +1,7 @@
 """Builds the course pages from one source each (build/<course>.html):
-   - the student page  <course>/index.html          : no Teacher Mode at all (teacher-only parts removed)
-   - the teacher page  t-7q4x9m2k/<course>/index.html : everything, Teacher Mode with the password
+   - the student page  <page>/index.html            : no Teacher Mode / Expert Mode (teacher-only parts removed)
+   - the teacher page  t-7q4x9m2k/<page>/index.html : everything, with the password
+   Pages: the three course pages and the Bossé Grapher, TVM Solver and Calculus Solver.
    Marks in the source: <!--T-->...<!--/T--> and /*T*/.../*/T*/ are teacher only; /*S*/.../*/S*/ is student only.
    Edit build/<course>.html, then run:  python3 t-7q4x9m2k/build/build.py  (from the repository folder)."""
 import os, re
@@ -8,7 +9,7 @@ import os, re
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 TDIR = os.path.basename(os.path.dirname(HERE))
-COURSES = ['mhf4u', 'mcv4u', 'map4c']
+COURSES = ['mhf4u', 'mcv4u', 'map4c', 'grapher', 'tvm', 'calculus']
 
 def cut(s, o, c):
     return re.sub(re.escape(o) + r'.*?' + re.escape(c), '', s, flags=re.S)
@@ -24,9 +25,9 @@ def teacher(s, course):
     s = cut(s, '/*S*/', '/*/S*/'); s = cut(s, '<!--S-->', '<!--/S-->')
     s = keep(keep(s, '<!--T-->', '<!--/T-->'), '/*T*/', '/*/T*/')
     # files of the course page are one folder up and over; shared files two folders up
-    s = re.sub(r'(src|href)="(?!\.\./|https?:|#|data:)([^"]+\.(?:js|css))"', lambda m: f'{m.group(1)}="../../{course}/{m.group(2)}"', s)
+    s = re.sub(r'(src|href)="(?!\.\./|https?:|#|data:)([^"]+\.(?:js|css|png|webmanifest)(?:\?[^"]*)?)"', lambda m: f'{m.group(1)}="../../{course}/{m.group(2)}"', s)
     s = re.sub(r'(src|href)="\.\./([\w-]+/)', r'\1="../../\2', s)
-    s = s.replace('<a class="crumb" href="../">← Math Hub</a>', '<a class="crumb" href="../">← Teacher pages</a>')
+    s = re.sub(r'(<a class="crumb" href="\.\./">)← Math Hub', r'\1← Teacher pages', s)
     return s
 
 for c in COURSES:
