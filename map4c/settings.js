@@ -1,0 +1,15 @@
+/* Bossé MAP4C Worksheets: what students can see, unit by unit.
+   'none'      = no answers (Practice still says right or wrong)
+   'answers'   = final answers only
+   'solutions' = full step-by-step solutions
+   Teacher Mode always shows full solutions. */
+window.COURSE_SETTINGS = {
+  show: {
+    '1': 'answers',
+    '2': 'answers',
+    '3': 'answers',
+    '5': 'answers',
+    '6': 'answers',
+    '7': 'answers'
+  }
+};
