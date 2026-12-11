@@ -229,7 +229,7 @@ U['6.4'] = {
       return { q: `Evaluate without a calculator: ${m(`${x}^{\\frac{1}{${n}}}`)}`, a: m(String(v)), s: [D(`${x}^{\\frac{1}{${n}}} = \\sqrt${n === 2 ? '' : `[${n}]`}{${x}}`), D(`= ${v}`), `Check: ${m(`${v}^{${n}} = ${x}`)}`], c: num(v) }; }
   ],
   m: [
-    r => { const [n, L] = r.pick(ROOTS), x = r.pick(L), k = r.i(2, 3), v = rootOf(x, n) ** k;
+    r => { const [n, L] = r.pick(ROOTS), x = r.pick(L), k = r.i(2, 3), v = rootOf(x, n) ** k; if (k % n === 0) return null;
       return { q: `Evaluate without a calculator: ${m(`${x}^{\\frac{${k}}{${n}}}`)}`, a: m(String(v)), s: [D(`${x}^{\\frac{${k}}{${n}}} = \\left(\\sqrt${n === 2 ? '' : `[${n}]`}{${x}}\\right)^{${k}}`), D(`= ${rootOf(x, n)}^{${k}}`), D(`= ${v}`)], c: num(v) }; }
   ],
   h: [
@@ -247,7 +247,7 @@ U['6.5'] = {
       return { q: `Determine the value: ${m(`\\sqrt${n === 2 ? '' : `[${n}]`}{${x}}`)}`, a: m(String(v)), s: [D(`= ${x}^{\\frac{1}{${n}}}`), D(`= ${v}`)], c: num(v) }; }
   ],
   h: [
-    r => { const [n, L] = r.pick(ROOTS.slice(0, 3)), x = r.pick(L.slice(0, 5)), k = r.i(1, 3), v = q(1, rootOf(x, n) ** k);
+    r => { const [n, L] = r.pick(ROOTS.slice(0, 3)), x = r.pick(L.slice(0, 5)), k = r.i(1, 3), v = q(1, rootOf(x, n) ** k); if (k > 1 && k % n === 0) return null;
       return { q: `Evaluate: ${m(`${x}^{-\\frac{${k}}{${n}}}`)}`, a: m(v.tex()), s: [D(`= \\frac{1}{${x}^{\\frac{${k}}{${n}}}}`), D(`= \\frac{1}{${rootOf(x, n)}^{${k}}}`), D(`= ${v.tex()}`)], c: num(v) }; }
   ]
 };
