@@ -2,7 +2,8 @@
    'none'      = no answers (Practice still says right or wrong)
    'answers'   = final answers only
    'solutions' = full step-by-step solutions
-   Teacher Mode always shows full solutions. */
+   Teacher Mode always shows full solutions.
+   A single lesson can have its own setting, e.g. '1.A': 'solutions' for Unit 1 Applications. */
 window.MHF4U_SETTINGS = {
   show: {
     '1': 'answers',

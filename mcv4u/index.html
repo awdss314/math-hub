@@ -210,6 +210,7 @@ footer{display:flex;justify-content:space-between;color:var(--mut);font-size:14p
 <script src="c2.js"></script>
 <script src="c3.js"></script>
 <script src="cx.js"></script>
+<script src="capps.js"></script>
 <script>
 (function () {
 'use strict';
@@ -236,7 +237,8 @@ $('xpBtn').onclick = () => { if (XP) { XP = false; try { localStorage.removeItem
 $('pwCancel').onclick = () => { $('pwov').hidden = true; };
 $('pwForm').onsubmit = async ev => { ev.preventDefault(); const p = $('pwIn').value; if (!p) return; $('pwErr').textContent = 'Checking…'; let h; try { h = await xpHash(p); } catch (err) { $('pwErr').textContent = 'This browser cannot check passwords here.'; return; }
   if (XPH.includes(h)) { XP = true; try { localStorage.setItem(XPK, '1'); } catch (e2) {} $('pwov').hidden = true; xpApply(); toast('Teacher Mode is on'); } else { $('pwErr').textContent = 'That password is not correct.'; $('pwIn').select(); } };
-const showFor = lid => (XP ? 'solutions' : (SET[unitOf(lid)] || 'answers'));
+const visOf = lid => SET[lid] || SET[unitOf(lid)] || 'answers';
+const showFor = lid => (XP ? 'solutions' : visOf(lid));
 
 /* ---------- practice levels (saved on this device) ---------- */
 const LK = 'bosse-' + CK + '-levels';
@@ -341,7 +343,7 @@ function makeId(seed, emh, items, mixed) {
 function parseId(id) {
   const mm = String(id).trim().toUpperCase().replace(/\s+/g, '').match(/^([A-Z0-9]{4})-(\d{3})(X?)-(.+)$/); if (!mm) return null;
   const items = [];
-  for (const grp of mm[4].split(',')) { const g = grp.match(/^(\d):(.+)$/); if (!g) return null; const re = /(\d)(?:\((\d{3})\))?/g; let t, used = 0;
+  for (const grp of mm[4].split(',')) { const g = grp.match(/^(\d):(.+)$/); if (!g) return null; const re = /([\dA])(?:\((\d{3})\))?/g; let t, used = 0;
     while ((t = re.exec(g[2]))) { used += t[0].length; const lid = g[1] + '.' + t[1]; if (!M.BANK[lid]) return null; items.push({ lid, emh: t[2] || mm[2] }); }
     if (used !== g[2].length) return null; }
   return { seed: mm[1], emh: mm[2], items, mixed: mm[3] === 'X' };
@@ -372,7 +374,7 @@ function buildSheet(spec, keyMode, space) {
   return { html: h, id };
 }
 // students: the key shown is the most open setting allowed for every unit on the sheet ('none' wins)
-function studentKey(items) { const order = ['none', 'answers', 'solutions']; let k = 2; for (const it of items) k = Math.min(k, order.indexOf(SET[unitOf(it.lid)] || 'answers')); return order[k]; }
+function studentKey(items) { const order = ['none', 'answers', 'solutions']; let k = 2; for (const it of items) k = Math.min(k, order.indexOf(visOf(it.lid))); return order[k]; }
 $('wMake').onclick = () => {
   const ls = chosen(); if (!ls.length) { toast('Choose at least one lesson first'); return; }
   const emh = $('cE').value + $('cM').value + $('cH').value;
