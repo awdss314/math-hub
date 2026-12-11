@@ -1,9 +1,10 @@
 /* Offline support for Bossé MCV4U Worksheets.
    The first visit saves the page and its files on the device. After that it opens without internet.
    When online, the newest version is fetched first, so updates still arrive. */
-const CACHE = 'bosse-mcv4u-worksheets-v11';
+const CACHE = 'bosse-mcv4u-worksheets-v12';
 const FILES = [
- "./",
+  "../shared/bosse-print.js",
+"./",
  "index.html",
  "settings.js",
  "../mhf4u/bank.js",

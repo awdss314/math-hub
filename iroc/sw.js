@@ -1,6 +1,6 @@
 // Offline cache for the Bossé Rate of Change. Bump VERSION when index.html changes.
-const VERSION='iroc-v12';
-const FILES=['./','index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
+const VERSION='iroc-v13';
+const FILES=['./','index.html','../shared/bosse-print.js','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
 const FONT_CSS='https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&display=swap';
 // Cache the Google Fonts stylesheet and its font files at install so the page looks right offline.
 async function cacheFonts(c){try{

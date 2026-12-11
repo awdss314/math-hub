@@ -115,7 +115,6 @@ footer{display:flex;justify-content:space-between;color:var(--mut);font-size:14p
 .vis{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:6px 18px;margin:8px 0}
 @media (max-width:640px){.page{padding:18px 16px}.anslist{grid-template-columns:1fr}.card{padding:16px}}
 @media print{
- @page{size:letter;margin:14mm}
  body{background:#fff}
  body>*:not(main),main>*:not(#sheet),.no-print{display:none!important}
  main{padding:0!important;width:auto!important}
@@ -588,5 +587,6 @@ window.__mhf = { parseId, makeId, buildSheet, grade, parseNum, cur: () => P && P
 </script>
 <script src="../shared/bosse-mc.js"></script>
 <script src="../shared/bosse-make.js"></script>
+<script src="../shared/bosse-print.js" data-root="#sheet"></script>
 </body>
 </html>
