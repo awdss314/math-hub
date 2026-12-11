@@ -16,6 +16,7 @@ function quadFactor(a, b, c) { // integer quadratic; null if it does not factor 
   return { tex: ks + f, roots: [r1, r2], k };
 }
 // factor theorem + synthetic division down to a quadratic, then factor or quadratic formula
+H.factorSteps = factorSteps;
 function factorSteps(cs, divRoots, name = 'P') {
   const s = [D(`${name}(x) = ${coefTeX(cs)}`)]; let cur = cs.map(c => Q.of(c)), lead = q(1); const facs = [];
   for (const r0 of divRoots) {

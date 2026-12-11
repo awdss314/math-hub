@@ -126,7 +126,7 @@ U['6.6'] = {
   ],
   h: [
     r => { const n = r.pick([3, 4, 5, 6]), T0 = 2 ** n; const fs = []; for (let d = 1; d <= T0; d++) if (T0 % d === 0) fs.push(d); const d = r.pick(fs.filter(v => v > 1)), e = T0 / d; // (x + a)(x - c) = 2^n with x + a = d, x - c = e
-      const X = r.i(e + 1, e + 6), c = X - e, a = d - X; if (c <= 0) return null;
+      const X = r.i(e + 1, e + 6), c = X - e, a = d - X; if (c <= 0 || a === -c) return null;
       const s2 = a + (-c), p0 = -a * c - T0; const roots = [X, -a + (-c) - X + 0].map(v => v); // other root
       const other = (-(a - c)) - X; if (other === 0) return null;
       return { q: `Solve ${m(`\\log_{2}(x ${a >= 0 ? '+' : '-'} ${Math.abs(a)}) + \\log_{2}(x - ${c}) = ${n}`)}. Reject any extraneous roots.`.replace('x + 0', 'x'), a: m('x = ' + X),

@@ -124,9 +124,9 @@ U['8.7'] = {
       return { q: `${DESMOS}A population of algae is modelled by ${m(`P(t) = ${a}t + ${b}\\sin t + ${c}`)} (radians), where ${m('t')} is in months. How many algae are present after ${t} months? Round to the nearest whole number.`, a: m(`P(${t}) \\approx ${Math.round(v)}`), s: [D(`P(${t}) = ${a}(${t}) + ${b}\\sin(${t}) + ${c}`), D(`\\approx ${Math.round(v)}`)], c: num(v, 0.6) }; }
   ],
   h: [
-    r => { const p = r.pick([20, 25, 30, 40]), F = r.pick([100, 200, 300]), v = r.pick([4, 5, 6, 8]), w = r.pick([0.5, 1, 2]); const xm = (p - v) / (2 * w), Pm = (p - v) * xm - w * xm * xm - F;
-      return { q: `A company's revenue is ${m(`R(x) = ${p}x`)} and its cost is ${m(`C(x) = ${F} + ${v}x + ${w}x^{2}`)}, both in dollars, where ${m('x')} is the number of items. Determine the profit function, and the number of items that gives the maximum profit.`, a: `${m(`P(x) = -${w === 1 ? '' : w}x^{2} + ${p - v}x - ${F}`)}; maximum at ${m(`x = ${+xm.toFixed(2)}`)} items (profit ${m('\\$' + Pm.toFixed(2))})`,
-        s: [D(`P(x) = R(x) - C(x)`), D(`= ${p}x - (${F} + ${v}x + ${w}x^{2})`), D(`= -${w === 1 ? '' : w}x^{2} + ${p - v}x - ${F}`), 'The maximum is at the vertex:', D(`x = \\frac{-${p - v}}{2(-${w})}`), D(`= ${+xm.toFixed(2)}`)], c: num(xm, 0.01) }; }
+    r => { const p = r.pick([20, 25, 30, 40]), F = r.pick([100, 200, 300]), v = r.pick([4, 5, 6, 8]), w = r.pick([0.5, 1, 2]); const xm = (p - v) / (2 * w), Pm = (p - v) * xm - w * xm * xm - F; if (Pm <= 0 || !Number.isInteger(xm)) return null;
+      return { q: `A company's revenue is ${m(`R(x) = ${p}x`)} and its cost is ${m(`C(x) = ${F} + ${v}x + ${w === 1 ? '' : w}x^{2}`)}, both in dollars, where ${m('x')} is the number of items. Determine the profit function, and the number of items that gives the maximum profit.`, a: `${m(`P(x) = -${w === 1 ? '' : w}x^{2} + ${p - v}x - ${F}`)}; maximum at ${m(`x = ${+xm.toFixed(2)}`)} items (profit ${m('\\$' + Pm.toFixed(2))})`,
+        s: [D(`P(x) = R(x) - C(x)`), D(`= ${p}x - (${F} + ${v}x + ${w === 1 ? '' : w}x^{2})`), D(`= -${w === 1 ? '' : w}x^{2} + ${p - v}x - ${F}`), 'The maximum is at the vertex:', D(`x = \\frac{-${p - v}}{2(-${w})}`), D(`= ${+xm.toFixed(2)}`)], c: num(xm, 0.01) }; }
   ]
 };
 
