@@ -170,6 +170,7 @@ footer{display:flex;justify-content:space-between;color:var(--mut);font-size:14p
       <label><span class="lbl e">Easy questions per lesson</span><select id="cE"></select></label>
       <label><span class="lbl m">Medium questions per lesson</span><select id="cM"></select></label>
       <label><span class="lbl h">Hard questions per lesson</span><select id="cH"></select></label>
+      <label><span class="lbl">Maximum questions overall</span><select id="capQ"><option value="0" selected>No limit</option><option>5</option><option>10</option><option>15</option><option>20</option><option>25</option><option>30</option><option>40</option><option>50</option></select></label>
       <label><span class="lbl">Space for work</span><select id="space"><option value="s">Small</option><option value="m" selected>Medium</option><option value="l">Large</option></select></label>
     </div>
     <label class="row" style="margin-top:12px"><input type="checkbox" id="myLv"> <span><b>Use my Practice levels instead</b> (more questions at the level you have reached in each lesson)</span></label>
@@ -376,14 +377,30 @@ function studentKey(items) { const order = ['none', 'answers', 'solutions']; let
 $('wMake').onclick = () => {
   const ls = chosen(); if (!ls.length) { toast('Choose at least one lesson first'); return; }
   const emh = $('cE').value + $('cM').value + $('cH').value;
-  const items = ls.map(lid => ({ lid, emh: $('myLv').checked ? MYLV[lvOf(lid)] : emh }));
+  let items = ls.map(lid => ({ lid, emh: $('myLv').checked ? MYLV[lvOf(lid)] : emh }));
   if (items.every(it => it.emh === '000')) { toast('Choose at least one question'); return; }
-  const spec = { seed: seedNew(), emh: $('myLv').checked ? '000' : emh, items, mixed: $('order').value === 'x' };
+  const seed = seedNew(), cap = +$('capQ').value;
+  if (cap) items = capItems(items, cap, seed);
+  const spec = { seed, emh: $('myLv').checked ? '000' : emh, items, mixed: $('order').value === 'x' };
   if ($('myLv').checked) { const cnt = {}; items.forEach(it => { cnt[it.emh] = (cnt[it.emh] || 0) + 1; }); spec.emh = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0]; }
   let km = studentKey(items); if (XP) { const v = $('tKeySel').value; if (v !== 'student') km = v; }
   const out = buildSheet(spec, km, $('space').value);
   $('sheet').innerHTML = out.html; $('wPrint').hidden = false; $('sheet').scrollIntoView({ behavior: 'smooth' });
 };
+// keep at most cap questions, in the same easy/medium/hard proportions as asked for, spread over the lessons
+// (random but fixed by the worksheet seed); saved as per-lesson counts, so the ID rebuilds it exactly
+function capItems(items, cap, seed) {
+  const cnt = items.map(it => [...it.emh].map(Number)), tot = [0, 1, 2].map(j => cnt.reduce((s, c) => s + c[j], 0)), total = tot[0] + tot[1] + tot[2];
+  if (total <= cap) return items;
+  const raw = tot.map(t => cap * t / total), tgt = raw.map(Math.floor); let rest = cap - tgt.reduce((a, b) => a + b, 0);
+  raw.map((v, j) => [v - tgt[j], j]).sort((a, b) => b[0] - a[0]).forEach(([, j]) => { if (rest > 0 && tgt[j] < tot[j]) { tgt[j]++; rest--; } });
+  const take = items.map(() => [0, 0, 0]);
+  for (let j = 0; j < 3; j++) {
+    const order = M.RNG(seed + '|cap|' + j).shuffle(items.map((_, i) => i)).filter(i => cnt[i][j] > 0); let left = tgt[j];
+    for (let round = 0; left > 0 && order.length; round++) { let any = false; for (const i of order) { if (left <= 0) break; if (take[i][j] < cnt[i][j]) { take[i][j]++; left--; any = true; } } if (!any) break; }
+  }
+  return items.map((it, i) => ({ lid: it.lid, emh: take[i].join('') })).filter(it => it.emh !== '000');
+}
 $('wPrint').onclick = () => window.print();
 $('kMake').onclick = () => {
   const spec = parseId($('kId').value); if (!spec) { $('kErr').textContent = 'That ID was not recognized. Check it against the top of the worksheet.'; return; }
