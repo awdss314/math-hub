@@ -44,7 +44,7 @@
   function askPassword(msg) {
     return new Promise(resolve => {
       const ov = document.createElement('div'); ov.className = 'bai-ov';
-      ov.innerHTML = `<form class="bai-box" autocomplete="off"><h2>Teacher password</h2><p>${msg || 'Photo reading needs the Expert Mode password once on this device.'}</p>
+      ov.innerHTML = `<form class="bai-box" autocomplete="off"><h2>Teacher password</h2><p>${msg || 'This needs the Expert Mode password once on this device.'}</p>
 <input type="password" aria-label="Expert Mode password" placeholder="Password"><p class="bai-err" role="alert"></p>
 <div class="bai-row"><button class="bai-btn" type="button">Cancel</button><button class="bai-btn on" type="submit">OK</button></div></form>`;
       document.body.appendChild(ov);
@@ -89,13 +89,13 @@
 
   /* ---------- talking to the relay ---------- */
   const MSG = {
-    offline: 'Photo reading needs the internet. Type the function instead.',
-    notset: 'Photo reading isn’t switched on yet. Type the function instead.',
-    limit: 'That’s a lot of photos for one hour. Wait a bit, or type the function instead.',
+    offline: 'This needs the internet. You can still type it in yourself.',
+    notset: 'This isn’t switched on yet. You can still type it in yourself.',
+    limit: 'That’s a lot for one hour. Wait a bit, or type it in yourself.',
     relay: 'The photo service didn’t accept this Expert Mode password. Turn Expert Mode off and on again with your password; if it still happens, the password needs to be added to the relay’s EXPERT_PASSWORDS list.',
-    credit: 'Photo reading is paused (the class credit has run out). Type the function instead, and tell Mr. Bossé.',
-    unclear: 'I couldn’t make sense of that picture. Try a clearer, closer photo.',
-    busy: 'Photo reading didn’t work just now. Try again in a moment.',
+    credit: 'This is paused (the class credit has run out). Type it in yourself for now, and tell Mr. Bossé.',
+    unclear: 'I couldn’t make sense of that. Try a clearer, closer photo or check the wording.',
+    busy: 'That didn’t work just now. Try again in a moment.',
     picture: 'That picture couldn’t be opened. Try a different one.'
   };
   async function call(task, extra) {

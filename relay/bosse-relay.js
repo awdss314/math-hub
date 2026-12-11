@@ -6,11 +6,13 @@
 //   ANTHROPIC_API_KEY  (Secret)  the key from platform.claude.com
 //   EXPERT_PASSWORDS   (Secret)  the Expert Mode passwords, one per line (or separated by commas)
 //   CHECK_MODEL        (optional Text) model for Check My Work, default claude-haiku-5-5
-//   READ_MODEL         (optional Text) model for reading photos, default claude-haiku-5-5
+//   READ_MODEL         (optional Text) model for reading photos and word problems, default claude-haiku-5-5
+//   GRAPH_MODEL        (optional Text) model for working out equations from graph pictures
 //   PER_HOUR           (optional Text) photos per device per hour, default 20
 
 const ALLOWED_ORIGINS = ['https://awdss314.github.io', 'null']; // 'null' = the offline single-file copies
 const MAX_IMAGE_CHARS = 2_000_000; // about 1.5 MB of picture
+const MAX_TEXT = 4000;              // longest word problem accepted
 const hits = new Map();             // device -> [times of recent requests]
 let allHits = [];                   // every request, as a backstop
 
@@ -99,6 +101,45 @@ function checkPrompt(p) {
   return t + '\nThe picture shows the student\'s work. Check it.';
 }
 
+const GRAPH_PROMPT = `This picture shows a graph of one or more functions, probably from a high school textbook or worksheet (Ontario Grades 11-12).
+Work out the equation of each curve from what you can see: intercepts, vertex, asymptotes, period, amplitude, labelled points, and the scale on the axes.
+${GRAPH_SYNTAX}
+Use exact, simple numbers (fractions or integers) that match the labelled points. Prefer the transformed form a teacher would expect, e.g. y = -2(x - 1)^2 + 3, y = 3sin(2(x - pi/4)) + 1, y = 2^(x + 1) - 4, y = 1/(x - 2) + 3.
+Reply with JSON only, no other words:
+{"expressions": ["y = ..."], "window": {"xmin": -10, "xmax": 10, "ymin": -10, "ymax": 10}, "note": ""}
+"window" is the range of x and y visible on the axes in the picture. In "note", say in one short sentence which features you used (e.g. "vertex (1, 3) and y-intercept 1"), or what was unclear.
+If there is no graph, return an empty list and explain in "note".`;
+
+const TVM_PROMPT = `Read this time value of money word problem from an Ontario Grade 12 college math course (MAP4C) and set it up for a TI-84 TVM Solver.
+Rules:
+- Use TI-84 cash-flow signs: money the person pays out or deposits is negative, money they receive is positive. A loan: PV is positive (they receive the money), PMT is negative. Savings: PV and PMT are negative, FV is positive.
+- N is the total number of payments (or compounding periods if there are no payments). Write N as a short calculation when it helps students, e.g. "5×12".
+- I is the annual interest rate as a percent (6.5 means 6.5%).
+- PY (payments per year) and CY (compounding periods per year) must each be one of 1, 2, 4, 6, 12, 24, 26, 52, 365. With no regular payments, set PMT to 0 and PY equal to CY.
+- "begin" is true only if payments are at the start of each period (an annuity due, "at the beginning of each month").
+- Exactly one of N, I, PV, PMT, FV is the unknown: set it to null and name it in "solve".
+- If the problem needs more than one step (for example a deferred annuity, or the payment and then total interest), set up the FIRST step only and explain the rest in "note".
+Reply with JSON only, no other words:
+{"N": "5×12", "I": 6.5, "PV": 0, "PMT": -200, "FV": null, "PY": 12, "CY": 12, "begin": false, "solve": "FV",
+ "how": ["N: 5 years × 12 payments a year", "PMT: -200 because the deposits are paid out", ...],
+ "note": ""}
+"how" gives one short line for each value, explaining where it came from in the problem, in plain words for a student.
+If it is not a TVM problem, set "solve" to "" and explain briefly in "note".`;
+
+async function askText(env, model, prompt, text, maxTokens) {
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+    body: JSON.stringify({ model, max_tokens: maxTokens, messages: [{ role: 'user', content: [{ type: 'text', text: prompt + '\n\nThe problem:\n' + text }] }] })
+  });
+  if (!r.ok) {
+    const e = await r.text();
+    throw Object.assign(new Error(/credit|billing|balance/i.test(e) ? 'credit' : 'api'), { status: r.status, detail: e.slice(0, 300) });
+  }
+  const d = await r.json();
+  return (d.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
+}
+
 function parseJSON(text) {
   const a = text.indexOf('{'), b = text.lastIndexOf('}');
   if (a < 0 || b < a) throw new Error('no json');
@@ -140,9 +181,11 @@ export default {
     if (!(await passwordOk(b.password, env))) return json({ error: 'password' }, 401, okOrigin);
     if (b.task === 'ping') return json({ ok: true }, 200, okOrigin);
 
-    const img = b.image || {};
-    if (typeof img.data !== 'string' || !/^image\/(jpeg|png|webp|gif)$/.test(img.type || '') || img.data.length > MAX_IMAGE_CHARS)
-      return json({ error: 'That picture could not be sent. Try a smaller one.' }, 400, okOrigin);
+    const img = b.image || null;
+    const text = typeof b.text === 'string' ? b.text.trim().slice(0, MAX_TEXT) : '';
+    const imgOk = img && typeof img.data === 'string' && /^image\/(jpeg|png|webp|gif)$/.test(img.type || '') && img.data.length <= MAX_IMAGE_CHARS;
+    if (img && !imgOk) return json({ error: 'That picture could not be sent. Try a smaller one.' }, 400, okOrigin);
+    if (!imgOk && !(b.task === 'tvm' && text)) return json({ error: 'Nothing was sent to read.' }, 400, okOrigin);
 
     const device = (req.headers.get('cf-connecting-ip') || 'x') + '|' + String(b.device || '').slice(0, 40);
     if (limited(device, +env.PER_HOUR || 20)) return json({ error: 'limit' }, 429, okOrigin);
@@ -155,6 +198,16 @@ export default {
       }
       if (b.task === 'check') {
         const t = await askClaude(env, env.CHECK_MODEL || 'claude-haiku-5-5', CHECK_SYSTEM, img, checkPrompt(b.problem), 700);
+        return json(parseJSON(t), 200, okOrigin);
+      }
+      if (b.task === 'graph') {
+        const t = await askClaude(env, env.GRAPH_MODEL || env.CHECK_MODEL || 'claude-haiku-5-5', null, img, GRAPH_PROMPT, 700);
+        return json(parseJSON(t), 200, okOrigin);
+      }
+      if (b.task === 'tvm') {
+        const model = env.READ_MODEL || 'claude-haiku-5-5';
+        const t = imgOk ? await askClaude(env, model, null, img, TVM_PROMPT + '\n\nThe problem is in the picture.' + (text ? '\nExtra words from the student: ' + text : ''), 800)
+                        : await askText(env, model, TVM_PROMPT, text, 800);
         return json(parseJSON(t), 200, okOrigin);
       }
       return json({ error: 'Unknown task.' }, 400, okOrigin);

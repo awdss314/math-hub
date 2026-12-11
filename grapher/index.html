@@ -21,6 +21,15 @@ h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;margin:0;t
 button,input,select{font:inherit;color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 body{visibility:hidden}/* shown once the full stylesheet below has loaded, so nothing flashes unstyled */
+#gph{position:absolute;left:10px;top:10px;z-index:5;width:min(38%,260px);background:#fff;border:1px solid #c9d3e0;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.18);overflow:hidden}
+#gph.big{width:min(70%,520px)}
+#gph[hidden]{display:none}
+.gph-h{display:flex;align-items:center;gap:4px;padding:4px 6px 4px 10px;font-size:13px;color:#16233f;border-bottom:1px solid #e2e8f0}
+.gph-h b{flex:1}
+.gph-h button{border:0;background:transparent;font-size:17px;line-height:1;min-width:30px;min-height:30px;border-radius:6px;cursor:pointer;color:inherit}
+.gph-h button:hover{background:#eef2f7}
+#gphImg{display:block;width:100%;height:auto}
+body.student #gph{display:none!important}
 </style></head><body>
 <style>
 .zgrp{display:inline-flex;gap:4px}
@@ -51,7 +60,7 @@ body{visibility:hidden}/* shown once the full stylesheet below has loaded, so no
 </header>
 <main class="wrap">
 <section class="plot card">
-  <div class="fig" id="fig"><canvas id="cv" aria-label="Graph of the function"></canvas><div class="coord" id="coord" aria-hidden="true"></div></div>
+  <div class="fig" id="fig"><canvas id="cv" aria-label="Graph of the function"></canvas><div class="coord" id="coord" aria-hidden="true"></div><div id="gph" hidden><div class="gph-h"><b>Your photo</b><button type="button" id="gphBig" aria-label="Make the photo bigger or smaller">⤢</button><button type="button" id="gphX" aria-label="Close the photo">×</button></div><img id="gphImg" alt="The photo of the graph, to compare with"></div></div>
   <div class="tools">
     <button class="btn" id="zin" title="Zoom in">+</button>
     <button class="btn" id="zout" title="Zoom out">−</button>
@@ -220,7 +229,7 @@ body.lm .lmh,body.cm .lmh{display:none!important}
     <select class="in" id="lm_ex" aria-label="Examples"></select>
     <div id="dzList"></div>
     <div id="slList"></div>
-    <div class="row"><button class="btn" id="dzAdd" type="button">+ Add expression</button><button class="btn xp" id="phBtn" type="button" title="Read functions from a photo or screenshot (you can also paste a picture)"><span aria-hidden="true">📷</span> From photo</button><button class="btn" id="dzClr" type="button">Clear all</button></div>
+    <div class="row"><button class="btn" id="dzAdd" type="button">+ Add expression</button><button class="btn xp" id="phBtn" type="button" title="Read functions from a photo or screenshot (you can also paste a picture)"><span aria-hidden="true">📷</span> From photo</button><button class="btn xp" id="gphBtn" type="button" title="Take a photo of a graph and get its equation"><span aria-hidden="true">📈</span> Graph from photo</button><button class="btn" id="dzClr" type="button">Clear all</button></div>
     <div class="kp" id="kp" aria-label="Math symbols">
       <button type="button" data-k="θ" title="theta">θ</button><button type="button" data-k="π" title="pi">π</button>
       <button type="button" data-k="sqrt(|)" title="Square root">√</button><button type="button" data-k="cbrt(|)" title="Cube root">∛</button><button type="button" data-k="root_|()" title="nth root: type the index, then the inside">ⁿ√</button>
@@ -1937,6 +1946,23 @@ async function phRead(file){const AI=window.BosseAI,b=$('phBtn');if(!AI||b.disab
   DSEL=first;DTP=null;DPAL=-1;dzBuild();dzRows();save();syncUnit();compute(true);
   AI.toast((ex.length===1?'Added 1 expression':'Added '+ex.length+' expressions')+' from your photo. Check that they match.')}
 $('phBtn').onclick=()=>phRead();
+/* ---------- Expert Mode: work out the equation from a picture of a graph ---------- */
+async function gphRead(file){const AI=window.BosseAI,b=$('gphBtn');if(!AI||b.disabled)return;
+  file=file||await AI.pickFile();if(!file)return;
+  const url=URL.createObjectURL(file);
+  const d=await AI.photoTask('graph',{},{file,max:1600,onStart:()=>{b.disabled=true;b.dataset.h=b.innerHTML;b.innerHTML='<span class="bai-busy"></span> Reading the graph…'},onEnd:()=>{b.disabled=false;if(b.dataset.h)b.innerHTML=b.dataset.h}});
+  if(!d){URL.revokeObjectURL(url);return}
+  const ex=(d.expressions||[]).map(t=>String(t||'').trim()).filter(Boolean).slice(0,6);
+  if(!ex.length){URL.revokeObjectURL(url);AI.toast(d.note||'I couldn’t find a graph in that picture. Try a closer photo with the axes showing.',7000);return}
+  let first=-1;ex.forEach(t=>{const L=S.dz.length;if(L&&!S.dz[L-1].s.trim()){S.dz[L-1].s=t;S.dz[L-1].on=true;if(first<0)first=L-1}else{S.dz.push({s:t,c:DZC[L%DZC.length],on:true});if(first<0)first=L}});
+  DSEL=first;DTP=null;DPAL=-1;dzBuild();dzRows();save();syncUnit();compute(true);
+  const w=d.window||{},n=v=>typeof v==='number'&&isFinite(v);
+  if(n(w.xmin)&&n(w.xmax)&&n(w.ymin)&&n(w.ymax)&&w.xmax>w.xmin&&w.ymax>w.ymin){fitTo({x0:w.xmin,x1:w.xmax,y0:w.ymin,y1:w.ymax});req()}
+  const im=$('gphImg');if(im.dataset.url)URL.revokeObjectURL(im.dataset.url);im.src=url;im.dataset.url=url;$('gph').hidden=false;
+  AI.toast((ex.length===1?'Here’s the equation I read from your graph':'Here are '+ex.length+' equations I read from your graph')+'. Compare with your photo.'+(d.note?' ('+d.note+')':''),8000)}
+$('gphBtn').onclick=()=>gphRead();
+$('gphX').onclick=()=>{$('gph').hidden=true};
+$('gphBig').onclick=()=>{$('gph').classList.toggle('big')};
 document.addEventListener('paste',e=>{if(!XP||!S.list||!e.clipboardData)return;const f=[...e.clipboardData.files].find(x=>x.type.startsWith('image/'));if(!f)return;e.preventDefault();phRead(f)});
 /*XJS*/
 /* ===== Conics and Lines & planes (MCV4U) modes ===== */
@@ -2323,7 +2349,7 @@ size();syncUI();compute(true);if(SHAREV){Object.assign(V,SHAREV);req()}
 try{document.fonts&&document.fonts.addEventListener('loadingdone',()=>req())}catch(e){}
 }
 </script>
-<script src="../ai/bosse-ai.js?v=6"></script>
+<script src="../ai/bosse-ai.js?v=7"></script>
 <script>if('serviceWorker' in navigator&&location.protocol.startsWith('http')){const had=!!navigator.serviceWorker.controller;let done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload()}});navigator.serviceWorker.register('sw.js').catch(()=>{})}</script>
 <style>
 body{visibility:visible}
