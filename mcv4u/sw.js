@@ -1,7 +1,7 @@
 /* Offline support for Bossé MCV4U Worksheets.
    The first visit saves the page and its files on the device. After that it opens without internet.
    When online, the newest version is fetched first, so updates still arrive. */
-const CACHE = 'bosse-mcv4u-worksheets-v8';
+const CACHE = 'bosse-mcv4u-worksheets-v9';
 const FILES = [
  "./",
  "index.html",
@@ -13,7 +13,7 @@ const FILES = [
  "c3.js",
  "cx.js",
  "capps.js",
- "ccore.js",
+ "ccore.js", "cfill1.js", "cfill2.js",
  "../calculus/katex/katex.min.js",
  "../calculus/katex/katex.min.css",
  "../calculus/katex/fonts/KaTeX_AMS-Regular.woff2",
