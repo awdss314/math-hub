@@ -704,7 +704,13 @@ async function runHub() {
 }
 $('hbGo').onclick = runHub;
 $('hbDl').onclick = () => { if (HUB) download(HUB.blob, HUB.file); };
-$('hbPr').onclick = () => { $('sheet').className = ''; setTimeout(() => window.print(), 50); };
+// MHF4U-Assignment-Unit 1-Polynomial Functions-Solutions
+function hubFileName(title) {
+  const t = (title || '').trim().replace(/\s+Assignment$/i, ''), mm = t.match(/^(Units? [\d\s,\-–]*\d(?:\s+and\s+\d+)?)\s*(.*)$/);
+  const parts = [CODE, 'Assignment'].concat(mm ? [mm[1].trim(), mm[2].trim()] : [t], ['Solutions']);
+  return parts.filter(Boolean).join('-').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+$('hbPr').onclick = () => { $('sheet').className = ''; if (HUB) { if (oldTitle === null) oldTitle = document.title; document.title = hubFileName(HUB.title); } setTimeout(() => window.print(), 50); };
 
-window.__bosseMake = { fileName, buildTest, buildHub, hubFiles, makeZip, parseTestId, testId, runTest, checkHub, levelPlan, specFromForm };
+window.__bosseMake = { fileName, hubFileName, buildTest, buildHub, hubFiles, makeZip, parseTestId, testId, runTest, checkHub, levelPlan, specFromForm };
 })();
