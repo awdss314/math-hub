@@ -1,7 +1,7 @@
 /* Offline support for Bossé MHF4U Worksheets.
    The first visit saves the page and its files on the device. After that it opens without internet.
    When online, the newest version is fetched first, so updates still arrive. */
-const CACHE = 'bosse-mhf4u-worksheets-v9';
+const CACHE = 'bosse-mhf4u-worksheets-v10';
 const FILES = [
  "./",
  "index.html",
@@ -15,7 +15,7 @@ const FILES = [
  "bank8.js",
  "extra.js",
  "apps.js",
- "core.js", "fill1.js", "fill2.js",
+ "core.js", "fill1.js", "fill2.js", "fifth1.js", "fifth2.js",
  "../calculus/katex/katex.min.js",
  "../calculus/katex/katex.min.css",
  "../calculus/katex/fonts/KaTeX_AMS-Regular.woff2",
