@@ -516,7 +516,8 @@ const radInv = a => RAD(q(1).div(a.c.mul(a.s)), a.s);
 const radV = a => a.c.v * Math.sqrt(a.s);
 function radTeX(a) { if (a.c.n === 0) return '0'; if (a.s === 1) return a.c.tex(); const n = Math.abs(a.c.n), sg = a.c.n < 0 ? '-' : ''; const top = (n === 1 ? '' : n) + `\\sqrt{${a.s}}`; return sg + (a.c.d === 1 ? top : `\\frac{${top}}{${a.c.d}}`); }
 function radSumTeX(terms) { // sum of radicals over a common denominator
-  const L = terms.filter(t => t.c.n !== 0); if (!L.length) return '0'; if (L.length === 1) return radTeX(L[0]);
+  const G = {}; for (const t of terms) G[t.s] = G[t.s] ? G[t.s].add(t.c) : t.c;
+  const L = Object.keys(G).map(k => ({ c: G[k], s: +k })).filter(t => t.c.n !== 0).sort((a, b) => a.s - b.s); if (!L.length) return '0'; if (L.length === 1) return radTeX(L[0]);
   const den = L.reduce((d, t) => d * t.c.d / gcd(d, t.c.d), 1);
   const parts = L.map((t, i) => { const n = t.c.n * den / t.c.d, an = Math.abs(n); const body = t.s === 1 ? String(an) : (an === 1 ? '' : an) + `\\sqrt{${t.s}}`; return (i === 0 ? (n < 0 ? '-' : '') : (n < 0 ? ' - ' : ' + ')) + body; }).join('');
   return den === 1 ? parts : `\\frac{${parts}}{${den}}`;

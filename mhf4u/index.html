@@ -214,7 +214,7 @@ footer{display:flex;justify-content:space-between;color:var(--mut);font-size:14p
 (function () {
 'use strict';
 const M = window.MHF4U, C = M.COURSE, $ = id => document.getElementById(id);
-const SET = (window.MHF4U_SETTINGS && window.MHF4U_SETTINGS.show) || {};
+const CS = window.COURSE_SETTINGS || window.MHF4U_SETTINGS, SET = (CS && CS.show) || {}, CK = C.code.toLowerCase();
 const LVN = { e: 'Easy', m: 'Medium', h: 'Hard' };
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const K = (t, d) => { try { return katex.renderToString(t, { throwOnError: false, displayMode: !!d, strict: 'ignore' }); } catch (e) { return '<code>' + esc(t) + '</code>'; } };
@@ -228,7 +228,7 @@ const toast = (t, ms) => { const d = document.createElement('div'); d.className 
 
 /* ---------- Teacher Mode (same master password as the other Bossé tools) ---------- */
 const XPH = ['9c8b45392f2a9d52927dd7f69a3b1aef0a4e745707065de81e9fa49265eed066'];
-const XPK = 'bosse-expert-mhf4u';
+const XPK = 'bosse-expert-' + CK;
 let XP = false; try { XP = localStorage.getItem(XPK) === '1'; } catch (e) {}
 async function xpHash(p) { const En = new TextEncoder(), k = await crypto.subtle.importKey('raw', En.encode(p), 'PBKDF2', false, ['deriveBits']); const d = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: En.encode('bosse-grapher-v2'), iterations: 600000 }, k, 256); return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join(''); }
 function xpApply() { document.body.classList.toggle('student', !XP); $('xpBtn').setAttribute('aria-pressed', XP ? 'true' : 'false'); if (!XP && tab === 'key') setTab('prac'); }
@@ -239,7 +239,7 @@ $('pwForm').onsubmit = async ev => { ev.preventDefault(); const p = $('pwIn').va
 const showFor = lid => (XP ? 'solutions' : (SET[unitOf(lid)] || 'answers'));
 
 /* ---------- practice levels (saved on this device) ---------- */
-const LK = 'bosse-mhf4u-levels';
+const LK = 'bosse-' + CK + '-levels';
 let LVL = {}; try { LVL = JSON.parse(localStorage.getItem(LK) || '{}') || {}; } catch (e) { LVL = {}; }
 const saveL = () => { try { localStorage.setItem(LK, JSON.stringify(LVL)); } catch (e) {} };
 const lvOf = lid => (LVL[lid] && LVL[lid].lv) || 0;
@@ -359,7 +359,7 @@ function buildSheet(spec, keyMode, space) {
   const id = makeId(spec.seed, spec.emh, spec.items, spec.mixed), total = qs.reduce((s, x) => s + x[1].length, 0);
   const qhtml = (qq, inline) => `<div class="qq"><div class="qc ${qq.lvl}">${qq.lvl}${qq.n}.</div><div>${R(wsQ(qq))}${inline ? solHTML(qq, 1) : '<div class="space"></div>'}</div></div>`;
   const inline = keyMode === 'inline';
-  let h = `<div class="page sp-${space}"><div class="sheethead"><h3>MHF4U Worksheet${inline ? ' <span style="color:#1546a8">(Solutions)</span>' : ''}</h3><div>ID: <span class="idtag">${id}</span></div></div>
+  let h = `<div class="page sp-${space}"><div class="sheethead"><h3>${C.code} Worksheet${inline ? ' <span style="color:#1546a8">(Solutions)</span>' : ''}</h3><div>ID: <span class="idtag">${id}</span></div></div>
     <div class="nameline">Name: <span></span> Date: <span></span></div>
     <div class="legend">${total} questions. Codes: <b style="color:var(--e)">e</b> = easy, <b style="color:var(--m)">m</b> = medium, <b style="color:var(--h)">h</b> = hard. Use Desmos only when a question says so.</div>`;
   for (const [lid, list] of qs) h += `<div class="lsec"><h4>Lesson ${lid}: ${esc(lessonName(lid))}</h4>${list.map(qq => qhtml(qq, inline)).join('')}</div>`;

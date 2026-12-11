@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bossé MCV4U Worksheets - Henderson Mathematics</title>
+<meta name="description" content="Make your own MCV4U worksheets: pick any lessons and your own levels (easy, medium, hard), or practise with questions that adjust to how you are doing.">
+<meta name="theme-color" content="#16233f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../calculus/katex/katex.min.css">
+<style>
+:root{--bg:#fbfcfd;--ink:#16233f;--mut:#4a5568;--grid:#d9e8f1;--grid2:#bcd5e4;--blue:#1f6fd1;--green:#1d7a46;--red:#d6312b;--orange:#b45309;--hl:#fff3a8;--soft:#f4f8fb;
+ --e:#15803d;--m:#7c3aed;--h:#dc2626;--display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;color:var(--ink);font:17px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip;background-color:var(--bg);
+ background-image:linear-gradient(var(--grid2) 1px,transparent 1px),linear-gradient(90deg,var(--grid2) 1px,transparent 1px),linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+ background-size:120px 120px,120px 120px,24px 24px,24px 24px;background-position:-1px -1px}
+.band{padding:clamp(16px,2.5vw,28px) 0;width:min(1120px,100% - 32px);margin:0 auto}
+.crumb{font-weight:700;font-size:15px;text-decoration:none;color:var(--mut)}
+.crumb:hover{color:var(--ink);text-decoration:underline}
+header.band{border-bottom:3px solid var(--ink);margin-bottom:8px}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(34px,5.5vw,56px);line-height:.95;letter-spacing:-.03em;margin:8px 0 10px;text-wrap:balance}
+h2{font-family:var(--display);font-weight:700;font-size:22px;letter-spacing:-.01em;margin:0 0 12px}
+.lede{color:var(--mut);max-width:72ch;margin:0}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.card{background:#fff;border:2px solid var(--ink);border-radius:6px;box-shadow:6px 6px 0 var(--ink);padding:20px 22px;margin-bottom:22px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.xpbtn{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:4px 14px;border:2px solid var(--ink);border-radius:999px;background:#fff;font-weight:700;font-size:15px;cursor:pointer}
+.xpbtn:hover{background:var(--hl)}
+.xpsw{width:32px;height:19px;border-radius:999px;background:#c9d3e0;position:relative;transition:background .18s}
+.xpsw::after{content:"";position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .18s}
+.xpbtn[aria-pressed=true] .xpsw{background:var(--green)}.xpbtn[aria-pressed=true] .xpsw::after{transform:translateX(13px)}
+body.student .tonly{display:none!important}
+.tabs{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 18px}
+.tab{min-height:48px;padding:10px 20px;border:2px solid var(--ink);border-radius:4px;background:#fff;font-family:var(--display);font-weight:700;font-size:19px;cursor:pointer}
+.tab:hover{background:var(--hl)}
+.tab[aria-selected=true]{background:var(--ink);color:#fff}
+.btn{min-height:48px;padding:10px 18px;border:2px solid var(--ink);border-radius:4px;background:#fff;font-weight:700;cursor:pointer;box-shadow:3px 3px 0 var(--ink)}
+.btn:hover{background:var(--hl)}.btn.go{background:var(--ink);color:#fff}.btn.go:hover{background:#26375e}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.lbl{display:block;font-weight:700;font-size:15px;margin-bottom:6px}
+select,input[type=text]{min-height:46px;padding:8px 10px;border:2px solid var(--ink);border-radius:4px;background:#fff}
+.tip{color:var(--mut);font-size:14px;margin:6px 0 0}
+/* lesson picker */
+.units{display:grid;gap:10px}
+.unit{border:2px solid var(--ink);border-radius:6px;background:var(--soft)}
+.unit>summary{list-style:none;cursor:pointer;padding:10px 14px;display:flex;gap:10px;align-items:center;font-weight:700}
+.unit>summary::-webkit-details-marker{display:none}
+.unit>summary::after{content:"▸";margin-left:auto;transition:transform .15s}.unit[open]>summary::after{transform:rotate(90deg)}
+.unit.soon{opacity:.6}.unit.soon>summary{cursor:default}.unit.soon>summary::after{content:"Coming soon";font-weight:400;font-size:14px;transform:none}
+.lessons{display:grid;gap:4px;padding:2px 14px 12px 40px}
+.lessons label{display:flex;gap:10px;align-items:center;cursor:pointer;padding:3px 0}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--ink);flex:none}
+.lvb{display:inline-block;min-width:26px;text-align:center;font-size:12px;font-weight:700;color:#fff;border-radius:999px;padding:1px 8px;margin-left:auto}
+.lvb.e{background:var(--e)}.lvb.m{background:var(--m)}.lvb.h{background:var(--h)}
+.counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end}
+.counts .e{color:var(--e)}.counts .m{color:var(--m)}.counts .h{color:var(--h)}
+/* worksheet */
+#sheet{margin-top:6px}
+.page{background:#fff;border:2px solid var(--ink);border-radius:6px;padding:28px 34px;margin-bottom:22px;font-size:16px}
+.page h3{font-family:var(--display);font-size:24px;margin:0 0 6px}
+.sheethead{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border-bottom:2px solid var(--ink);padding-bottom:8px;margin-bottom:10px}
+.nameline{display:flex;gap:24px;flex-wrap:wrap;margin:8px 0 6px;font-weight:700}
+.nameline span{flex:1;min-width:180px;border-bottom:1.5px solid var(--ink)}
+.idtag{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;background:var(--hl);padding:1px 8px;border-radius:4px}
+.legend{font-size:14px;color:var(--mut)}
+.lsec{margin-top:18px}
+.lsec h4{font-family:var(--display);font-size:19px;margin:0 0 6px;padding:4px 10px;background:var(--soft);border-left:5px solid var(--ink)}
+.qq{display:grid;grid-template-columns:44px 1fr;gap:6px;padding:8px 0;break-inside:avoid}
+.qc{font-weight:800;font-family:var(--display)}
+.qc.e{color:var(--e)}.qc.m{color:var(--m)}.qc.h{color:var(--h)}
+.space{border-left:2px dotted #c9d3e0;margin-top:6px}
+.sp-s .space{height:110px}.sp-m .space{height:200px}.sp-l .space{height:310px}
+.opts{margin:6px 0 0;padding-left:0;list-style:none;display:grid;gap:3px}
+table.vt{border-collapse:collapse;margin:8px 0}
+table.vt th,table.vt td{border:1.5px solid var(--ink);padding:3px 12px;text-align:center}
+table.vt th{background:var(--soft)}
+.sol{color:#1546a8;margin-top:6px}
+table.chart td,table.chart th{padding:3px 10px}
+table.tch{width:100%;max-width:760px}table.tch td{vertical-align:top;text-align:left;width:50%}table.tch td div{margin:3px 0}
+.sol table.vt th,.sol table.vt td{border-color:#1546a8}
+.sol .katex-display{margin:2px 0;text-align:left}
+.sol .katex-display>.katex{text-align:left}
+.sol .ln{margin:2px 0}
+.anslist{display:grid;grid-template-columns:1fr 1fr;gap:6px 22px}
+.anslist div{break-inside:avoid}
+.keyp{break-before:page}
+/* practice */
+.pbar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;font-size:16px;margin-bottom:10px}
+.pq{padding:12px 16px;border:2px solid var(--ink);border-radius:6px;background:var(--soft);overflow-x:auto;font-size:18px}
+.pq .katex{font-size:1.15em}
+.inp{display:grid;gap:10px;margin:14px 0}
+.inp label{display:grid;gap:4px;font-weight:700;font-size:15px}
+.inp input{min-height:48px;padding:8px 12px;border:2px solid var(--ink);border-radius:4px;font-size:19px;max-width:320px}
+.mcb{display:block;width:100%;text-align:left;min-height:48px;padding:8px 14px;border:2px solid var(--ink);border-radius:4px;background:#fff;cursor:pointer;margin-bottom:8px;overflow-x:auto}
+.mcb:hover{background:var(--hl)}.mcb.pick{background:var(--ink);color:#fff}
+.mcb.good{background:#dff3e6;color:var(--ink);border-color:var(--green)}.mcb.badc{background:#fdecea;color:var(--ink);border-color:var(--red)}
+.fb{padding:10px 14px;border-radius:6px;margin:10px 0;font-weight:700}
+.fb.ok{background:#dff3e6;border:2px solid var(--green)}.fb.no{background:#fdecea;border:2px solid var(--red)}.fb.up{background:var(--hl);border:2px solid var(--ink)}
+.empty{color:var(--mut);font-style:italic}
+#pwov{position:fixed;inset:0;background:rgba(22,35,63,.55);display:grid;place-items:center;z-index:50;padding:16px}
+#pwov[hidden]{display:none}
+.pwbox{background:#fff;border:2px solid var(--ink);border-radius:8px;box-shadow:6px 6px 0 var(--ink);padding:22px;max-width:420px;width:100%}
+.pwbox input{width:100%;min-height:48px;padding:8px 12px;border:2px solid var(--ink);border-radius:4px;margin:8px 0}
+.pwerr{color:var(--red);font-weight:700;min-height:1.4em;margin:0}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-weight:700;z-index:60;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+footer{display:flex;justify-content:space-between;color:var(--mut);font-size:14px;border-top:2px solid var(--ink);padding-top:12px;margin-top:20px}
+.vis{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:6px 18px;margin:8px 0}
+@media (max-width:640px){.page{padding:18px 16px}.anslist{grid-template-columns:1fr}.card{padding:16px}}
+@media print{
+ @page{size:letter;margin:14mm}
+ body{background:#fff}
+ body>*:not(main),main>*:not(#sheet),.no-print{display:none!important}
+ main{padding:0!important;width:auto!important}
+ .page{border:0;padding:0;margin:0;border-radius:0;font-size:13pt}
+ .keyp{break-before:page}
+}
+</style>
+</head>
+<body class="student">
+<header class="band">
+  <div class="topbar">
+    <a class="crumb" href="../">← Math Hub</a>
+    <button class="xpbtn no-print" id="xpBtn" type="button" aria-pressed="false"><span class="xpsw" aria-hidden="true"></span><span>Teacher Mode</span></button>
+  </div>
+  <h1>Bossé MCV4U Worksheets</h1>
+  <p class="lede">Pick any lessons and your own level. <b style="color:var(--e)">e</b> = easy, <b style="color:var(--m)">m</b> = medium, <b style="color:var(--h)">h</b> = hard. Practise online and the questions get harder or easier as you go, or make a worksheet to put in your OneNote.</p>
+</header>
+
+<main class="band">
+  <div class="tabs no-print" role="tablist">
+    <button class="tab" role="tab" id="tPrac" aria-selected="true">Practice</button>
+    <button class="tab" role="tab" id="tWs" aria-selected="false">Worksheet</button>
+    <button class="tab tonly" role="tab" id="tKey" aria-selected="false">Answer keys</button>
+  </div>
+
+  <section class="card no-print" id="pick">
+    <h2>1. Choose your lessons</h2>
+    <div class="row" style="margin-bottom:12px">
+      <button class="btn" id="allBtn" type="button">Select all (exam review)</button>
+      <button class="btn" id="noneBtn" type="button">Clear</button>
+    </div>
+    <div class="units" id="units"></div>
+    <p class="tip">The coloured badge beside a lesson is your current Practice level for it.</p>
+  </section>
+
+  <!-- Practice -->
+  <section class="card no-print" id="pPanel">
+    <h2>2. Practise</h2>
+    <p class="tip" style="margin:0 0 12px">Get 2 right in a row to move up a level. Miss one twice and you move down a level.</p>
+    <div class="row"><button class="btn go" id="pStart" type="button">Start practice</button></div>
+    <div id="pArea"></div>
+  </section>
+
+  <!-- Worksheet -->
+  <section class="card no-print" id="wPanel" hidden>
+    <h2>2. Choose your levels</h2>
+    <div class="counts" style="margin-bottom:12px">
+      <label><span class="lbl">Difficulty mix</span><select id="mix">
+        <option value="300">Easy only</option><option value="030">Medium only</option><option value="003">Hard only</option>
+        <option value="220">Easy + Medium</option><option value="022">Medium + Hard</option><option value="221" selected>Mix of all three</option><option value="custom">Custom (choose below)</option></select></label>
+      <label><span class="lbl">Question order in each lesson</span><select id="order"><option value="g">Easy first, then harder</option><option value="x">Levels mixed together</option></select></label>
+    </div>
+    <div class="counts">
+      <label><span class="lbl e">Easy questions per lesson</span><select id="cE"></select></label>
+      <label><span class="lbl m">Medium questions per lesson</span><select id="cM"></select></label>
+      <label><span class="lbl h">Hard questions per lesson</span><select id="cH"></select></label>
+      <label><span class="lbl">Space for work</span><select id="space"><option value="s">Small</option><option value="m" selected>Medium</option><option value="l">Large</option></select></label>
+    </div>
+    <label class="row" style="margin-top:12px"><input type="checkbox" id="myLv"> <span><b>Use my Practice levels instead</b> (more questions at the level you have reached in each lesson)</span></label>
+    <label class="row tonly" style="margin-top:12px"><span class="lbl" style="margin:0">Answer key on this worksheet:</span>
+      <select id="tKeySel" style="width:auto"><option value="student">Same as students see</option><option value="none">None</option><option value="answers">Final answers</option><option value="solutions">Full solutions</option><option value="inline">Solutions in blue on the worksheet</option></select></label>
+    <div class="row" style="margin-top:16px"><button class="btn go" id="wMake" type="button">Make my worksheet</button><button class="btn" id="wPrint" type="button" hidden>Print or save as PDF</button></div>
+    <p class="tip">To put it in OneNote: choose <b>Print or save as PDF</b>, save the PDF, then in OneNote use <b>Insert → File Printout</b>. Work right on the page.</p>
+  </section>
+
+  <!-- Teacher: answer keys -->
+  <section class="card no-print tonly" id="kPanel" hidden>
+    <h2>Answer key for a student's worksheet</h2>
+    <p class="tip" style="margin:0 0 10px">Type the worksheet ID from the top of the student's worksheet. The same ID always rebuilds the same questions.</p>
+    <div class="row"><input type="text" id="kId" placeholder="e.g. K7Q2-221-1:136" style="font-family:ui-monospace,Menlo,monospace;text-transform:uppercase;flex:1;max-width:360px">
+      <select id="kMode" style="width:auto"><option value="inline">Solutions in blue on the worksheet</option><option value="solutions">Worksheet + full solutions page</option><option value="answers">Worksheet + final answers page</option></select>
+      <button class="btn go" id="kMake" type="button">Build answer key</button></div>
+    <p class="pwerr" id="kErr"></p>
+    <h2 style="margin-top:16px">What students can see</h2>
+    <div class="vis" id="visList"></div>
+    <p class="tip">To change these, tell Claude (for example, "show full solutions for Unit 1") or edit <b>mhf4u/settings.js</b> on GitHub. Teacher Mode always shows full solutions.</p>
+  </section>
+
+  <div id="sheet"></div>
+
+  <footer class="no-print"><span>Henderson Mathematics</span><span>Mr. Bossé</span></footer>
+</main>
+
+<div id="pwov" hidden><form class="pwbox" id="pwForm" autocomplete="off"><h2>Turn on Teacher Mode</h2><p>Enter the teacher password. This device will stay unlocked until Teacher Mode is turned off.</p>
+<input id="pwIn" type="password" autocomplete="off" aria-label="Teacher password" placeholder="Password"><p class="pwerr" id="pwErr" role="alert"></p>
+<div class="row"><button class="btn go" type="submit">Unlock</button><button class="btn" type="button" id="pwCancel">Cancel</button></div></form></div>
+
+<script src="../calculus/katex/katex.min.js"></script>
+<script src="settings.js"></script>
+<script src="../mhf4u/bank.js"></script>
+<script src="c0.js"></script>
+<script src="c1.js"></script>
+<script src="c2.js"></script>
+<script src="c3.js"></script>
+<script>
+(function () {
+'use strict';
+const M = window.MHF4U, C = M.COURSE, $ = id => document.getElementById(id);
+const CS = window.COURSE_SETTINGS || window.MHF4U_SETTINGS, SET = (CS && CS.show) || {}, CK = C.code.toLowerCase();
+const LVN = { e: 'Easy', m: 'Medium', h: 'Hard' };
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const K = (t, d) => { try { return katex.renderToString(t, { throwOnError: false, displayMode: !!d, strict: 'ignore' }); } catch (e) { return '<code>' + esc(t) + '</code>'; } };
+const R = s => String(s).replace(/⟦([\s\S]*?)⟧/g, (_, t) => K(t, 1)).replace(/⟪([\s\S]*?)⟫/g, (_, t) => K(t));
+const isTeX = o => /\\|^[\[(]|^x /.test(o);
+const RO = o => (isTeX(o) ? K(o) : esc(o));
+const unitOf = lid => lid.split('.')[0];
+const lessonName = lid => { for (const u of C.units) for (const [id, nm] of u.lessons) if (id === lid) return nm; return lid; };
+const unitLabel = u => 'Unit ' + (u.label || u.id);
+const toast = (t, ms) => { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), ms || 2600); };
+
+/* ---------- Teacher Mode (same master password as the other Bossé tools) ---------- */
+const XPH = ['9c8b45392f2a9d52927dd7f69a3b1aef0a4e745707065de81e9fa49265eed066'];
+const XPK = 'bosse-expert-' + CK;
+let XP = false; try { XP = localStorage.getItem(XPK) === '1'; } catch (e) {}
+async function xpHash(p) { const En = new TextEncoder(), k = await crypto.subtle.importKey('raw', En.encode(p), 'PBKDF2', false, ['deriveBits']); const d = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: En.encode('bosse-grapher-v2'), iterations: 600000 }, k, 256); return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join(''); }
+function xpApply() { document.body.classList.toggle('student', !XP); $('xpBtn').setAttribute('aria-pressed', XP ? 'true' : 'false'); if (!XP && tab === 'key') setTab('prac'); }
+$('xpBtn').onclick = () => { if (XP) { XP = false; try { localStorage.removeItem(XPK); } catch (e) {} xpApply(); return; } $('pwErr').textContent = ''; $('pwIn').value = ''; $('pwov').hidden = false; setTimeout(() => $('pwIn').focus(), 30); };
+$('pwCancel').onclick = () => { $('pwov').hidden = true; };
+$('pwForm').onsubmit = async ev => { ev.preventDefault(); const p = $('pwIn').value; if (!p) return; $('pwErr').textContent = 'Checking…'; let h; try { h = await xpHash(p); } catch (err) { $('pwErr').textContent = 'This browser cannot check passwords here.'; return; }
+  if (XPH.includes(h)) { XP = true; try { localStorage.setItem(XPK, '1'); } catch (e2) {} $('pwov').hidden = true; xpApply(); toast('Teacher Mode is on'); } else { $('pwErr').textContent = 'That password is not correct.'; $('pwIn').select(); } };
+const showFor = lid => (XP ? 'solutions' : (SET[unitOf(lid)] || 'answers'));
+
+/* ---------- practice levels (saved on this device) ---------- */
+const LK = 'bosse-' + CK + '-levels';
+let LVL = {}; try { LVL = JSON.parse(localStorage.getItem(LK) || '{}') || {}; } catch (e) { LVL = {}; }
+const saveL = () => { try { localStorage.setItem(LK, JSON.stringify(LVL)); } catch (e) {} };
+const lvOf = lid => (LVL[lid] && LVL[lid].lv) || 0;
+
+/* ---------- lesson picker ---------- */
+function buildPicker() {
+  $('units').innerHTML = C.units.map(u => {
+    const soon = !u.lessons.length;
+    return `<details class="unit${soon ? ' soon' : ''}" ${u.id === '1' ? 'open' : ''}><summary>${soon ? '' : `<input type="checkbox" data-unit="${u.id}" aria-label="All of ${esc(unitLabel(u))}">`}<span>${esc(unitLabel(u))}: ${esc(u.name)}</span></summary>
+      ${soon ? '' : `<div class="lessons">${u.lessons.map(([id, nm]) => `<label><input type="checkbox" data-lesson="${id}"><span>${id} ${esc(nm)}</span><span class="lvb ${M.LV[lvOf(id)]}" data-badge="${id}">${M.LV[lvOf(id)]}</span></label>`).join('')}</div>`}</details>`;
+  }).join('');
+  document.querySelectorAll('.unit.soon>summary').forEach(s => s.addEventListener('click', e => e.preventDefault()));
+  document.querySelectorAll('[data-unit]').forEach(cb => { cb.addEventListener('click', e => e.stopPropagation()); cb.addEventListener('change', () => { document.querySelectorAll(`[data-lesson^="${cb.dataset.unit}."]`).forEach(l => { l.checked = cb.checked; }); }); });
+  document.querySelectorAll('[data-lesson]').forEach(cb => cb.addEventListener('change', syncUnits));
+}
+function syncUnits() { document.querySelectorAll('[data-unit]').forEach(cb => { const ls = [...document.querySelectorAll(`[data-lesson^="${cb.dataset.unit}."]`)]; const n = ls.filter(l => l.checked).length; cb.checked = n === ls.length; cb.indeterminate = n > 0 && n < ls.length; }); }
+const chosen = () => [...document.querySelectorAll('[data-lesson]:checked')].map(c => c.dataset.lesson);
+function badges() { document.querySelectorAll('[data-badge]').forEach(b => { const v = M.LV[lvOf(b.dataset.badge)]; b.className = 'lvb ' + v; b.textContent = v; }); }
+$('allBtn').onclick = () => { document.querySelectorAll('[data-lesson]').forEach(c => { c.checked = true; }); syncUnits(); };
+$('noneBtn').onclick = () => { document.querySelectorAll('[data-lesson]').forEach(c => { c.checked = false; }); syncUnits(); };
+
+/* ---------- tabs ---------- */
+let tab = 'prac';
+function setTab(t) { tab = t; $('tPrac').setAttribute('aria-selected', t === 'prac'); $('tWs').setAttribute('aria-selected', t === 'ws'); $('tKey').setAttribute('aria-selected', t === 'key');
+  $('pPanel').hidden = t !== 'prac'; $('wPanel').hidden = t !== 'ws'; $('kPanel').hidden = t !== 'key'; $('pick').hidden = t === 'key'; if (t !== 'ws' && t !== 'key') $('sheet').innerHTML = ''; }
+$('tPrac').onclick = () => setTab('prac'); $('tWs').onclick = () => setTab('ws'); $('tKey').onclick = () => { setTab('key'); visList(); };
+
+/* ---------- answer checking ---------- */
+function parseNum(s) {
+  s = String(s).toLowerCase().replace(/[−–]/g, '-').replace(/\s+/g, '').replace(/π/g, 'pi').replace(/√/g, 'sqrt').replace(/\$/g, '').replace(/,(?=\d{3}(\D|$))/g, '');
+  if (!s) return NaN;
+  if (/^-?(\d+\.?\d*|\.\d+)$/.test(s)) return +s;
+  if (!/^[0-9.+\-*/()^a-z]+$/.test(s) || /[a-z]+/.test(s.replace(/sqrt|pi/g, ''))) return NaN;
+  let e = s.replace(/sqrt(\d+(\.\d+)?)/g, 'sqrt($1)').replace(/(\d|\))(?=pi|sqrt|\()/g, '$1*').replace(/pi(?=\d|\(|pi|sqrt)/g, 'pi*').replace(/\)(?=\d)/g, ')*').replace(/\^/g, '**').replace(/sqrt/g, 'Math.sqrt').replace(/pi/g, 'Math.PI');
+  try { const v = Function('"use strict";return (' + e + ')')(); return typeof v === 'number' && isFinite(v) ? v : NaN; } catch (err) { return NaN; }
+}
+const close = (s, v, tol) => { const x = parseNum(s); if (isNaN(x)) return null; const t = tol || (/\./.test(s) && Math.abs(v - Math.round(v)) > 1e-9 ? 0.006 : 1e-6); return Math.abs(x - v) <= t; };
+function inputHTML(c) {
+  if (c.t === 'mc') return c.opts.map((o, i) => `<button class="mcb" type="button" data-mc="${i}">${String.fromCharCode(65 + i)}. ${RO(o)}</button>`).join('');
+  if (c.t === 'num') return `<label>Your answer<input type="text" inputmode="text" data-in="0" placeholder="e.g. -3, 5/2, 2pi/3, sqrt(3)/2" autocomplete="off"></label>`;
+  if (c.t === 'nums') return c.labels.map((l, i) => `<label>${esc(l)}<input type="text" data-in="${i}" placeholder="e.g. -3 or 5/2" autocomplete="off"></label>`).join('');
+  if (c.t === 'self') return '<p class="tip">Work it out, then check against the solution.</p>';
+  if (c.t === 'set') return `<label>${esc(c.label)}<input type="text" data-in="0" placeholder="e.g. -2, 1, 4" autocomplete="off"></label>`;
+}
+function grade(c, area) {
+  if (c.t === 'mc') { const p = area.querySelector('.mcb.pick'); if (!p) return null; return +p.dataset.mc === c.k; }
+  const ins = [...area.querySelectorAll('[data-in]')].map(i => i.value);
+  if (c.t === 'num') return close(ins[0], c.v, c.tol);
+  if (c.t === 'nums') { const r = ins.map((s, i) => close(s, c.v[i], c.tol)); if (r.some(x => x === null)) return null; return r.every(Boolean); }
+  if (c.t === 'set') { const parts = ins[0].split(/[;,]/).map(t => t.trim()).filter(Boolean), xs = parts.map(parseNum); if (!parts.length || xs.some(isNaN)) return null; const t = c.tol || (/\./.test(ins[0]) ? 0.006 : 1e-6); xs.sort((a, b) => a - b); const v = c.v.slice().sort((a, b) => a - b); return xs.length === v.length && xs.every((x, i) => Math.abs(x - v[i]) <= t); }
+  if (c.t === 'self') return null;
+}
+const answerHTML = (qq, open) => qq.c.t === 'mc' && !open ? `<b>${String.fromCharCode(65 + qq.c.k)}.</b> ${R(qq.a)}` : R(qq.a);
+const solHTML = (qq, open) => `<div class="sol">${qq.s.map(l => `<div class="ln">${R(l)}</div>`).join('')}<div class="ln"><b>Answer:</b> ${answerHTML(qq, open)}</div></div>`;
+// worksheets: no multiple choice, the question is answered in full
+const wsQ = qq => qq.c.t !== 'mc' ? qq.q : (/^Which statement gives the end behaviour of/.test(qq.q) ? qq.q.replace('Which statement gives the end behaviour of', 'State the end behaviour of').replace(/\?$/, '.') : qq.q).replace(/a power function\?$/, 'a power function? Explain.');
+
+/* ---------- practice (adaptive) ---------- */
+let P = null;
+$('pStart').onclick = () => { const ls = chosen(); if (!ls.length) { toast('Choose at least one lesson first'); return; } P = { ls, right: 0, tried: 0, streak: 0, seed: Math.random().toString(36).slice(2, 8), k: 0 }; nextQ(); $('pArea').scrollIntoView({ behavior: 'smooth' }); };
+function nextQ() {
+  const lid = P.ls[Math.floor(Math.random() * P.ls.length)], lv = M.LV[lvOf(lid)];
+  P.cur = M.make(P.seed + '-' + (P.k++), lid, lv, Math.floor(Math.random() * 6), true); P.miss = 0; P.done = false;
+  const qq = P.cur;
+  $('pArea').innerHTML = `<div class="pbar" style="margin-top:16px"><span><b>${qq.lesson}</b> ${esc(lessonName(qq.lesson))}</span><span class="lvb ${lv}" style="margin:0">${LVN[lv]}</span><span>Score: <b>${P.right}</b> / ${P.tried}</span><span>Streak: <b>${P.streak}</b></span></div>
+   <div class="pq">${R(qq.q)}</div><div class="inp" id="pIn">${inputHTML(qq.c)}</div>
+   <div class="row"><button class="btn go" id="pCheck" type="button">Check</button><button class="btn" id="pSkip" type="button">Skip</button></div><div id="pFb"></div>`;
+  $('pIn').querySelectorAll('.mcb').forEach(b => b.onclick = () => { if (P.done) return; $('pIn').querySelectorAll('.mcb').forEach(x => x.classList.remove('pick')); b.classList.add('pick'); });
+  $('pIn').querySelectorAll('input').forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') $('pCheck').click(); }));
+  $('pCheck').onclick = check; $('pSkip').onclick = nextQ;
+  const f = $('pIn').querySelector('input'); if (f) f.focus({ preventScroll: true });
+}
+function setLv(lid, d) { const o = LVL[lid] || (LVL[lid] = { lv: 0 }); const nv = Math.max(0, Math.min(2, (o.lv || 0) + d)); const ch = nv !== (o.lv || 0); o.lv = nv; saveL(); badges(); return ch; }
+function check() {
+  if (P.done) { nextQ(); return; }
+  const qq = P.cur, g = grade(qq.c, $('pIn')), fb = $('pFb');
+  if (g === null) { fb.innerHTML = `<div class="fb no">${qq.c.t === 'mc' ? 'Choose an answer first.' : 'Type a number, a fraction like 5/2, a decimal, or use pi and sqrt( ). Separate answers with commas.'}</div>`; return; }
+  const show = showFor(qq.lesson); let msg = '';
+  if (g) {
+    P.done = true; P.tried++; P.right++;
+    if (P.miss === 0) { P.streak++; if (P.streak >= 2) { P.streak = 0; if (setLv(qq.lesson, 1)) msg = `<div class="fb up">Level up! ${qq.lesson} is now ${LVN[M.LV[lvOf(qq.lesson)]]}.</div>`; } } else P.streak = 0;
+    fb.innerHTML = `<div class="fb ok">Correct!</div>${msg}${show === 'solutions' ? solHTML(qq) : ''}`;
+  } else if (P.miss === 0) { P.miss = 1; fb.innerHTML = '<div class="fb no">Not quite. Try once more.</div>'; return; }
+  else {
+    P.done = true; P.tried++; P.streak = 0;
+    if (setLv(qq.lesson, -1)) msg = `<div class="fb up">${qq.lesson} moves to ${LVN[M.LV[lvOf(qq.lesson)]]} for a bit.</div>`;
+    fb.innerHTML = `<div class="fb no">Not correct.${show === 'none' ? ' Check your lesson notes, then try the next one.' : ''}</div>${msg}${show === 'answers' ? `<div class="sol"><b>Answer:</b> ${answerHTML(qq)}</div>` : show === 'solutions' ? solHTML(qq) : ''}`;
+  }
+  if (qq.c.t === 'mc') $('pIn').querySelectorAll('.mcb').forEach(b => { if (+b.dataset.mc === qq.c.k && (g || show !== 'none')) b.classList.add('good'); else if (b.classList.contains('pick') && !g) b.classList.add('badc'); });
+  $('pCheck').textContent = 'Next question';
+}
+
+/* ---------- worksheet IDs ----------
+   SEED-EMH-unit:lessons  e.g. K7Q2-221-1:136,3:2   A lesson can carry its own counts: 1:3(310). An X after the counts means levels mixed together. */
+function makeId(seed, emh, items, mixed) {
+  const g = {}; for (const it of items) { const [u, l] = it.lid.split('.'); (g[u] = g[u] || []).push(l + (it.emh !== emh ? `(${it.emh})` : '')); }
+  return `${seed}-${emh}${mixed ? 'X' : ''}-` + Object.keys(g).map(u => u + ':' + g[u].join('')).join(',');
+}
+function parseId(id) {
+  const mm = String(id).trim().toUpperCase().replace(/\s+/g, '').match(/^([A-Z0-9]{4})-(\d{3})(X?)-(.+)$/); if (!mm) return null;
+  const items = [];
+  for (const grp of mm[4].split(',')) { const g = grp.match(/^(\d):(.+)$/); if (!g) return null; const re = /(\d)(?:\((\d{3})\))?/g; let t, used = 0;
+    while ((t = re.exec(g[2]))) { used += t[0].length; const lid = g[1] + '.' + t[1]; if (!M.BANK[lid]) return null; items.push({ lid, emh: t[2] || mm[2] }); }
+    if (used !== g[2].length) return null; }
+  return { seed: mm[1], emh: mm[2], items, mixed: mm[3] === 'X' };
+}
+const seedNew = () => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 4; i++) s += a[Math.floor(Math.random() * a.length)]; return s; };
+const MYLV = ['310', '121', '013'];
+
+/* ---------- worksheet ---------- */
+['cE', 'cM', 'cH'].forEach((id, i) => { $(id).innerHTML = [0, 1, 2, 3, 4, 5].map(n => `<option ${n === [2, 2, 1][i] ? 'selected' : ''}>${n}</option>`).join(''); });
+$('mix').onchange = () => { const v = $('mix').value; if (v === 'custom') return; $('cE').value = v[0]; $('cM').value = v[1]; $('cH').value = v[2]; };
+['cE', 'cM', 'cH'].forEach(id => $(id).addEventListener('change', () => { const v = $('cE').value + $('cM').value + $('cH').value; $('mix').value = [...$('mix').options].some(o => o.value === v) ? v : 'custom'; }));
+function buildSheet(spec, keyMode, space) {
+  const qs = [];
+  for (const it of spec.items) { const list = []; M.LV.forEach((lv, j) => { for (let i = 0; i < +it.emh[j]; i++) list.push(M.make(spec.seed, it.lid, lv, i)); }); qs.push([it.lid, spec.mixed ? M.RNG(spec.seed + '|' + it.lid + '|mix').shuffle(list) : list]); }
+  const id = makeId(spec.seed, spec.emh, spec.items, spec.mixed), total = qs.reduce((s, x) => s + x[1].length, 0);
+  const qhtml = (qq, inline) => `<div class="qq"><div class="qc ${qq.lvl}">${qq.lvl}${qq.n}.</div><div>${R(wsQ(qq))}${inline ? solHTML(qq, 1) : '<div class="space"></div>'}</div></div>`;
+  const inline = keyMode === 'inline';
+  let h = `<div class="page sp-${space}"><div class="sheethead"><h3>${C.code} Worksheet${inline ? ' <span style="color:#1546a8">(Solutions)</span>' : ''}</h3><div>ID: <span class="idtag">${id}</span></div></div>
+    <div class="nameline">Name: <span></span> Date: <span></span></div>
+    <div class="legend">${total} questions. Codes: <b style="color:var(--e)">e</b> = easy, <b style="color:var(--m)">m</b> = medium, <b style="color:var(--h)">h</b> = hard. Use Desmos only when a question says so.</div>`;
+  for (const [lid, list] of qs) h += `<div class="lsec"><h4>Lesson ${lid}: ${esc(lessonName(lid))}</h4>${list.map(qq => qhtml(qq, inline)).join('')}</div>`;
+  h += '</div>';
+  if (keyMode === 'answers' || keyMode === 'solutions') {
+    h += `<div class="page keyp"><div class="sheethead"><h3>${keyMode === 'answers' ? 'Answers' : 'Solutions'}</h3><div>ID: <span class="idtag">${id}</span></div></div>`;
+    for (const [lid, list] of qs) h += `<div class="lsec"><h4>Lesson ${lid}: ${esc(lessonName(lid))}</h4>${keyMode === 'answers' ? `<div class="anslist">${list.map(qq => `<div><b class="qc ${qq.lvl}">${qq.lvl}${qq.n}.</b> ${answerHTML(qq, 1)}</div>`).join('')}</div>` : list.map(qq => `<div class="qq"><div class="qc ${qq.lvl}">${qq.lvl}${qq.n}.</div><div>${solHTML(qq, 1)}</div></div>`).join('')}</div>`;
+    h += '</div>';
+  }
+  return { html: h, id };
+}
+// students: the key shown is the most open setting allowed for every unit on the sheet ('none' wins)
+function studentKey(items) { const order = ['none', 'answers', 'solutions']; let k = 2; for (const it of items) k = Math.min(k, order.indexOf(SET[unitOf(it.lid)] || 'answers')); return order[k]; }
+$('wMake').onclick = () => {
+  const ls = chosen(); if (!ls.length) { toast('Choose at least one lesson first'); return; }
+  const emh = $('cE').value + $('cM').value + $('cH').value;
+  const items = ls.map(lid => ({ lid, emh: $('myLv').checked ? MYLV[lvOf(lid)] : emh }));
+  if (items.every(it => it.emh === '000')) { toast('Choose at least one question'); return; }
+  const spec = { seed: seedNew(), emh: $('myLv').checked ? '000' : emh, items, mixed: $('order').value === 'x' };
+  if ($('myLv').checked) { const cnt = {}; items.forEach(it => { cnt[it.emh] = (cnt[it.emh] || 0) + 1; }); spec.emh = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0]; }
+  let km = studentKey(items); if (XP) { const v = $('tKeySel').value; if (v !== 'student') km = v; }
+  const out = buildSheet(spec, km, $('space').value);
+  $('sheet').innerHTML = out.html; $('wPrint').hidden = false; $('sheet').scrollIntoView({ behavior: 'smooth' });
+};
+$('wPrint').onclick = () => window.print();
+$('kMake').onclick = () => {
+  const spec = parseId($('kId').value); if (!spec) { $('kErr').textContent = 'That ID was not recognized. Check it against the top of the worksheet.'; return; }
+  $('kErr').textContent = ''; const out = buildSheet(spec, $('kMode').value, 's'); $('sheet').innerHTML = out.html + '<div class="row no-print"><button class="btn" type="button" onclick="window.print()">Print or save as PDF</button></div>'; $('sheet').scrollIntoView({ behavior: 'smooth' });
+};
+$('kId').addEventListener('keydown', e => { if (e.key === 'Enter') $('kMake').click(); });
+function visList() { const N = { none: 'No answers', answers: 'Final answers only', solutions: 'Full solutions' }; $('visList').innerHTML = C.units.map(u => `<div><b>${esc(unitLabel(u))}:</b> ${N[SET[u.id] || 'answers']}${u.lessons.length ? '' : ' <span class="tip">(coming soon)</span>'}</div>`).join(''); }
+
+buildPicker(); xpApply(); setTab('prac');
+window.__mhf = { parseId, makeId, buildSheet, grade, parseNum, cur: () => P && P.cur };
+})();
+</script>
+</body>
+</html>
