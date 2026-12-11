@@ -240,7 +240,7 @@ const LVN = { e: 'Easy', m: 'Medium', h: 'Hard' };
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const K = (t, d) => { try { return katex.renderToString(t, { throwOnError: false, displayMode: !!d, strict: 'ignore' }); } catch (e) { return '<code>' + esc(t) + '</code>'; } };
 const R = s => String(s).replace(/⟦([\s\S]*?)⟧/g, (_, t) => K(t, 1)).replace(/⟪([\s\S]*?)⟫/g, (_, t) => K(t));
-const isTeX = o => /\\|^[\[(]|^x /.test(o);
+const isTeX = o => { o = String(o); if (/\\|^[\[(]|^x /.test(o) || /[\^_{}]/.test(o)) return true; const w = o.match(/[A-Za-z]{3,}/g) || []; return /[\dA-Za-z]/.test(o) && !/\b(or|and|at|is|to|of|in|on|by|no)\b/.test(o) && w.every(x => /^(sin|cos|tan|sec|csc|cot|log|ln|pi|sqrt)$/.test(x)); };
 const RO = o => (isTeX(o) ? K(o) : esc(o));
 const unitOf = lid => lid.split('.')[0];
 const lessonName = lid => { for (const u of C.units) for (const [id, nm] of u.lessons) if (id === lid) return nm; return lid; };

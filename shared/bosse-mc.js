@@ -161,7 +161,8 @@ function generic(a, rng) {
 }
 // correct answer first in, staggered out
 function place(list, rng) { const k = Math.floor(rng.f() * list.length); const o = list.slice(1); rng.shuffle(o); o.splice(k, 0, list[0]); return { opts: o, k }; }
-const isTeX = o => /\\|^[\[(]|^x /.test(o);
+// math (not words): TeX commands, exponents or subscripts, or only numbers, variables and operators
+const isTeX = o => { o = String(o); if (/\\|^[\[(]|^x /.test(o) || /[\^_{}]/.test(o)) return true; const w = o.match(/[A-Za-z]{3,}/g) || []; return /[\dA-Za-z]/.test(o) && !/\b(or|and|at|is|to|of|in|on|by|no)\b/.test(o) && w.every(x => /^(sin|cos|tan|sec|csc|cot|log|ln|pi|sqrt)$/.test(x)); };
 const escT = t => String(t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 
 const api = { forms, findAll, fmt, consistent, valueShown, toMC, wrongValues, ratOf, rngOf, isTeX };
