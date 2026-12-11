@@ -2265,6 +2265,8 @@ function draw3(){const L=XS.v3.L,obs=[],xp=!document.body.classList.contains('st
     cx.font='10.5px Inter,system-ui,sans-serif';cx.fillStyle='#5a6378';for(let g=st;g<=L+1e-9;g+=st)for(const sg of [1,-1]){const p=P3(V3.mul(e,g*sg));cx.beginPath();cx.arc(p[0],p[1],1.6,0,7);cx.fill();if(sg>0||g===st*2)cx.fillText(tickS(g*sg),p[0]+(nm==='z'?-14:0),p[1]+(nm==='z'?0:11))}}
   /* lines */
   const segLine=(P,d,col,lw,dash)=>{const t=clipLine(P,d,L);if(!t)return;const a=P3(V3.add(P,V3.mul(d,t[0]))),b=P3(V3.add(P,V3.mul(d,t[1])));cx.strokeStyle=col;cx.lineWidth=lw;cx.setLineDash(dash||[]);cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(b[0],b[1]);cx.stroke();cx.setLineDash([]);
+    /* arrowheads at both ends: a line goes on forever */const hd=(p,q)=>{const g=Math.atan2(p[1]-q[1],p[0]-q[0]),z=9+lw*1.6;cx.fillStyle=col;cx.beginPath();cx.moveTo(p[0]+Math.cos(g)*2,p[1]+Math.sin(g)*2);cx.lineTo(p[0]-z*Math.cos(g-0.38),p[1]-z*Math.sin(g-0.38));cx.lineTo(p[0]-z*Math.cos(g+0.38),p[1]-z*Math.sin(g+0.38));cx.closePath();cx.fill()};
+    if(Math.hypot(b[0]-a[0],b[1]-a[1])>24){hd(a,b);hd(b,a)}
     const s=P3(P);return s};
   for(const o of on.filter(o=>o.kind==='line')){const col=XS.vec[o.i].c;segLine(o.P,o.d,col,3);if(xp){const t=clipLine(o.P,o.d,L);if(t){const p=P3(V3.add(o.P,V3.mul(o.d,t[1]*0.85+t[0]*0.15)));label(o.name,p[0],p[1],col,obs,true)}}
     const p=P3(o.P);if(Math.max(...o.P.map(Math.abs))<=L&&xp){dot(p[0],p[1],col,false,4);HITS2.push({x:p[0],y:p[1],t:o.name+' passes through '+vecS(o.P)})}}
