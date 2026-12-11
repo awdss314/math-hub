@@ -13,6 +13,14 @@ window.COURSE_SETTINGS = {
     '5': 'answers',
     '6': 'answers',
     '7': 'answers',
-    '8': 'answers'
+    '8': 'answers',
+    '1.A': 'solutions',
+    '2.A': 'solutions',
+    '3.A': 'solutions',
+    '4.A': 'solutions',
+    '5.A': 'solutions',
+    '6.A': 'solutions',
+    '7.A': 'solutions',
+    '8.A': 'solutions'
   }
 };

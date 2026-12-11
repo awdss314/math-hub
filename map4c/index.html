@@ -367,15 +367,16 @@ function buildSheet(spec, keyMode, space) {
     <div class="legend">${total} questions. Codes: <b style="color:var(--e)">e</b> = easy, <b style="color:var(--m)">m</b> = medium, <b style="color:var(--h)">h</b> = hard. Use Desmos only when a question says so.</div>`;
   for (const [lid, list] of qs) h += `<div class="lsec"><h4>Lesson ${lid}: ${esc(lessonName(lid))}</h4>${list.map(qq => qhtml(qq, inline)).join('')}</div>`;
   h += '</div>';
-  if (keyMode === 'answers' || keyMode === 'solutions') {
-    h += `<div class="page keyp"><div class="sheethead"><h3>${keyMode === 'answers' ? 'Answers' : 'Solutions'}</h3><div>ID: <span class="idtag">${id}</span></div></div>`;
-    for (const [lid, list] of qs) h += `<div class="lsec"><h4>Lesson ${lid}: ${esc(lessonName(lid))}</h4>${keyMode === 'answers' ? `<div class="anslist">${list.map(qq => `<div><b class="qc ${qq.lvl}">${qq.lvl}${qq.n}.</b> ${answerHTML(qq, 1)}</div>`).join('')}</div>` : list.map(qq => `<div class="qq"><div class="qc ${qq.lvl}">${qq.lvl}${qq.n}.</div><div>${solHTML(qq, 1)}</div></div>`).join('')}</div>`;
+  const modeOf = lid => (keyMode === 'student' ? visOf(lid) : keyMode), keyed = qs.filter(([lid]) => modeOf(lid) === 'answers' || modeOf(lid) === 'solutions'), kinds = new Set(keyed.map(([lid]) => modeOf(lid)));
+  if (keyed.length) {
+    h += `<div class="page keyp"><div class="sheethead"><h3>${kinds.size > 1 ? 'Answers and Solutions' : kinds.has('answers') ? 'Answers' : 'Solutions'}</h3><div>ID: <span class="idtag">${id}</span></div></div>`;
+    for (const [lid, list] of keyed) h += `<div class="lsec"><h4>Lesson ${lid}: ${esc(lessonName(lid))}</h4>${modeOf(lid) === 'answers' ? `<div class="anslist">${list.map(qq => `<div><b class="qc ${qq.lvl}">${qq.lvl}${qq.n}.</b> ${answerHTML(qq, 1)}</div>`).join('')}</div>` : list.map(qq => `<div class="qq"><div class="qc ${qq.lvl}">${qq.lvl}${qq.n}.</div><div>${solHTML(qq, 1)}</div></div>`).join('')}</div>`;
     h += '</div>';
   }
   return { html: h, id };
 }
-// students: the key shown is the most open setting allowed for every unit on the sheet ('none' wins)
-function studentKey(items) { const order = ['none', 'answers', 'solutions']; let k = 2; for (const it of items) k = Math.min(k, order.indexOf(visOf(it.lid))); return order[k]; }
+// students: each lesson's key follows its own setting (unit or lesson)
+function studentKey(items) { return 'student'; }
 $('wMake').onclick = () => {
   const ls = chosen(); if (!ls.length) { toast('Choose at least one lesson first'); return; }
   const emh = $('cE').value + $('cM').value + $('cH').value;
@@ -409,7 +410,7 @@ $('kMake').onclick = () => {
   $('kErr').textContent = ''; const out = buildSheet(spec, $('kMode').value, 's'); $('sheet').innerHTML = out.html + '<div class="row no-print"><button class="btn" type="button" onclick="window.print()">Print or save as PDF</button></div>'; $('sheet').scrollIntoView({ behavior: 'smooth' });
 };
 $('kId').addEventListener('keydown', e => { if (e.key === 'Enter') $('kMake').click(); });
-function visList() { const N = { none: 'No answers', answers: 'Final answers only', solutions: 'Full solutions' }; $('visList').innerHTML = C.units.map(u => `<div><b>${esc(unitLabel(u))}:</b> ${N[SET[u.id] || 'answers']}${u.lessons.length ? '' : ' <span class="tip">(coming soon)</span>'}</div>`).join(''); }
+function visList() { const N = { none: 'No answers', answers: 'Final answers only', solutions: 'Full solutions' }; $('visList').innerHTML = C.units.map(u => `<div><b>${esc(unitLabel(u))}:</b> ${N[SET[u.id] || 'answers']}${u.lessons.filter(([lid]) => SET[lid] && SET[lid] !== (SET[u.id] || 'answers')).map(([lid, nm]) => `; ${esc(nm)}: ${N[SET[lid]]}`).join('')}${u.lessons.length ? '' : ' <span class="tip">(coming soon)</span>'}</div>`).join(''); }
 
 buildPicker(); xpApply(); setTab('prac');
 // offline: save this page on the device after the first visit
