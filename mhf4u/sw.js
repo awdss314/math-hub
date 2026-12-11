@@ -1,7 +1,7 @@
 /* Offline support for Bossé MHF4U Worksheets.
    The first visit saves the page and its files on the device. After that it opens without internet.
    When online, the newest version is fetched first, so updates still arrive. */
-const CACHE = 'bosse-mhf4u-worksheets-v12';
+const CACHE = 'bosse-mhf4u-worksheets-v13';
 const FILES = [
   "../shared/bosse-print.js",
 "./",

@@ -95,7 +95,7 @@ $('kPanel').insertAdjacentHTML('afterend', `
   <label class="row"><input type="checkbox" id="mkDes"> <span>Allow questions that need Desmos</span></label>
   <div class="row" style="margin-top:14px"><button class="btn go" id="mkGo" type="button">Make test</button><button class="btn" id="mkPT" type="button" hidden>Print test</button><button class="btn" id="mkPS" type="button" hidden>Print solutions</button></div>
   <p class="mkinfo" id="mkInfo"></p>
-  <details style="margin-top:12px"><summary class="tip" style="cursor:pointer">Rebuild a test from its ID (bottom left of every page)</summary>
+  <details style="margin-top:12px"><summary class="tip" style="cursor:pointer">Rebuild a test from its ID (bottom left of the solutions pages)</summary>
     <div class="row" style="margin-top:8px"><input type="text" id="mkId" placeholder="e.g. TK7Q2-MA440-1:12345A" style="font-family:ui-monospace,Menlo,monospace;text-transform:uppercase;flex:1;max-width:380px"><button class="btn" id="mkRe" type="button">Rebuild</button></div></details>
   <p class="tip">Print test and Print solutions open the print window: choose <b>Save as PDF</b> to keep a copy. Make test again for a new set of questions.</p>
 </section>
@@ -326,7 +326,7 @@ function renderTest(res, spec, id) {
   finishLayout(res, spec.pages);
   const total = res.marks, n = res.pk.pages.length;
   const head = `<div class="tph"><span>${esc(CODE)} | ${esc(spec.title)}</span><span>${spec.ver ? `<b>Version ${esc(spec.ver)}</b>` : ''}</span></div>`;
-  const set = mode => { let qn = 0; return res.pk.pages.map((pg, pi) => `<div class="tp">${head}<div class="tpb">${pi === 0 ? firstBlock(total, mode === 'sol') : ''}${pg.map(it => itemHTML(it, ++qn, mode, it.ws)).join('')}</div><div class="tpf"><span class="tid">${esc(id)}</span><span>Page ${pi + 1} of ${n}</span></div></div>`).join(''); };
+  const set = mode => { let qn = 0; return res.pk.pages.map((pg, pi) => `<div class="tp">${head}<div class="tpb">${pi === 0 ? firstBlock(total, mode === 'sol') : ''}${pg.map(it => itemHTML(it, ++qn, mode, it.ws)).join('')}</div><div class="tpf"><span class="tid">${mode === 'sol' ? esc(id) : ''}</span><span>Page ${pi + 1} of ${n}</span></div></div>`).join(''); };
   return `<div class="tsetl no-print">Test</div><div class="tset" data-set="blank">${set('blank')}</div><div class="tsetl no-print">Solutions</div><div class="tset" data-set="sol">${set('sol')}</div>`;
 }
 // test ID: T + seed - difficulty, version, pages, marks, D if Desmos is allowed - unit:lessons
@@ -370,9 +370,22 @@ $('mkRe').onclick = () => {
   document.querySelectorAll('[data-lesson]').forEach(c => { c.checked = sp.ls.includes(c.dataset.lesson); }); document.querySelectorAll('[data-lesson]')[0].dispatchEvent(new Event('change', { bubbles: true }));
   sp.title = $('mkTitle').dataset.auto ? testTitle(sp.ls) : ($('mkTitle').value.trim() || testTitle(sp.ls)); runTest(sp);
 };
-const printAs = cls => { $('sheet').className = cls; setTimeout(() => { window.print(); }, 50); };
-$('mkPT').onclick = () => printAs('pr-blank'); $('mkPS').onclick = () => printAs('pr-sol');
-window.addEventListener('afterprint', () => { if (mine === 'tMk') $('sheet').className = ''; });
+// the PDF file name comes from the page title while printing: MHF4U-Test-Unit 1-Polynomial Functions-Version A(-Solutions)
+function fileName(spec, sol) {
+  const t = (spec.title || '').trim(), mm = t.match(/^(Units? .+?) Test:\s*(.+)$/) || t.match(/^(Units? .+?) Test$/);
+  const parts = [CODE, 'Test'].concat(mm ? [mm[1], mm[2] || ''] : [t.replace(/\s*Test\s*:?\s*/, ' ').trim()]);
+  if (spec.ver) parts.push('Version ' + spec.ver);
+  if (sol) parts.push('Solutions');
+  return parts.filter(Boolean).join('-').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+let oldTitle = null;
+const printAs = (cls, sol) => {
+  $('sheet').className = cls;
+  if (TEST) { if (oldTitle === null) oldTitle = document.title; document.title = fileName(TEST.spec, sol); }
+  setTimeout(() => { window.print(); }, 50);
+};
+$('mkPT').onclick = () => printAs('pr-blank', false); $('mkPS').onclick = () => printAs('pr-sol', true);
+window.addEventListener('afterprint', () => { if (oldTitle !== null) { document.title = oldTitle; oldTitle = null; } if (mine === 'tMk') $('sheet').className = ''; });
 
 /* ---------- Hub assignment ---------- */
 let HUB = null;
@@ -693,5 +706,5 @@ $('hbGo').onclick = runHub;
 $('hbDl').onclick = () => { if (HUB) download(HUB.blob, HUB.file); };
 $('hbPr').onclick = () => { $('sheet').className = ''; setTimeout(() => window.print(), 50); };
 
-window.__bosseMake = { buildTest, buildHub, hubFiles, makeZip, parseTestId, testId, runTest, checkHub, levelPlan, specFromForm };
+window.__bosseMake = { fileName, buildTest, buildHub, hubFiles, makeZip, parseTestId, testId, runTest, checkHub, levelPlan, specFromForm };
 })();
