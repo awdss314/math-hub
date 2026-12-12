@@ -6,7 +6,7 @@
    The teacher pages always show full solutions. */
 window.MHF4U_SETTINGS = {
   show: {
-    '1': 'solutions',
+    '1': 'answers',
     '2': 'answers',
     '3': 'answers',
     '4': 'answers',
@@ -53,7 +53,7 @@ window.MHF4U_SETTINGS = {
     '8.A': 'solutions'
   },
   worksheet: {
-    '1': 'solutions',
+    '1': 'answers',
     '2': 'answers',
     '3': 'answers',
     '4': 'answers',
