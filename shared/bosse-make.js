@@ -391,7 +391,7 @@ window.addEventListener('afterprint', () => { if (oldTitle !== null) { document.
 let HUB = null;
 const xmlEsc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const fixTeX = t => t.replace(/\\frac/g, '\\dfrac').replace(/\\ddfrac/g, '\\dfrac').replace(/</g, '\\lt ').replace(/>/g, '\\gt ');
-// page markup -> Hub HTML (math as \( \small ... \), diagrams as JPG pictures)
+// page markup -> Hub HTML (math as \( \footnotesize ... \), diagrams as JPG pictures)
 function hubHTML(s, pics, name, qn) {
   let h = String(s);
   h = h.replace(/<div class="fig">\s*(<svg[\s\S]*?<\/svg>)\s*<\/div>|(<svg[\s\S]*?<\/svg>)/g, (all, a, b) => {
@@ -400,7 +400,7 @@ function hubHTML(s, pics, name, qn) {
     pics.push({ q: qn, file, svg, w, h: hh });
     return `<br><img width="${w}" height="${hh}" align="bottom" alt="${file}" src="ppg/examview/${name}/00001_res/${file}" border="0"><br>`;
   });
-  h = h.replace(/⟦([\s\S]*?)⟧/g, (_, t) => `<br>\\( \\small ${fixTeX(t)} \\)<br>`).replace(/⟪([\s\S]*?)⟫/g, (_, t) => `\\( \\small ${fixTeX(t)} \\)`);
+  h = h.replace(/⟦([\s\S]*?)⟧/g, (_, t) => `<br>\\( \\footnotesize ${fixTeX(t)} \\)<br>`).replace(/⟪([\s\S]*?)⟫/g, (_, t) => `\\( \\footnotesize ${fixTeX(t)} \\)`);
   h = h.replace(/<table class="vt[^"]*"/g, '<table style="border-collapse:collapse" border="1" cellpadding="4"').replace(/ class="[^"]*"/g, '');
   return h;
 }
