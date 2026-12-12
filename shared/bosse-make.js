@@ -69,7 +69,7 @@ const css = `
 .hubq .sl{margin:4px 0 0 36px}.hubq .sl .katex-display{margin:2px 0;text-align:left}.hubq .sl .katex-display>.katex{text-align:left}
 .hubq .lvt{font-size:9pt;color:#555;font-weight:700}
 @media print{
- #sheet.pr-blank .tset[data-set=sol],#sheet.pr-sol .tset[data-set=blank],#sheet .tsetl{display:none!important}
+ #sheet.pr-blank .tset:not([data-set=blank]),#sheet.pr-sol .tset:not([data-set=sol]),#sheet.pr-blankB .tset:not([data-set=blankB]),#sheet.pr-solB .tset:not([data-set=solB]),#sheet .tsetl{display:none!important}
  .tset{overflow:visible;padding:0}
  .tp{box-shadow:none;margin:0;break-after:page;page-break-after:always}
  .tp:last-child{break-after:auto;page-break-after:auto}
@@ -87,16 +87,17 @@ $('kPanel').insertAdjacentHTML('afterend', `
   <p class="tip" style="margin:0 0 12px">Written test in your usual layout: at most ${MAXP} pages, at least 40 marks, each question harder than the one before, and the last question always difficult. The solutions copy has a red ✓ for every mark.</p>
   <div class="mkgrid">
     <label style="grid-column:1/-1"><span class="lbl">Test title (the header reads ${esc(CODE)} | title)</span><input type="text" id="mkTitle" data-auto="1"></label>
-    <label><span class="lbl">Version</span><select id="mkVer"><option value="">No version</option>${'ABCDEF'.split('').map(v => `<option value="${v}">Version ${v}</option>`).join('')}</select></label>
+    <label><span class="lbl">Version</span><select id="mkVer"><option value="">No version</option><option value="AB">Versions A and B together</option>${'ABCDEF'.split('').map(v => `<option value="${v}">Version ${v}</option>`).join('')}</select></label>
     <label><span class="lbl">Difficulty</span><select id="mkDiff">${dOpts('medium')}</select></label>
     <label><span class="lbl">Maximum pages</span><select id="mkPages">${[2, 3, 4].map(n => `<option${n === MAXP ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
     <label><span class="lbl">Marks (at least)</span><select id="mkMarks">${[40, 45, 50, 60].map(n => `<option${n === 40 ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
   </div>
   <label class="row"><input type="checkbox" id="mkDes"> <span>Allow questions that need Desmos</span></label>
-  <div class="row" style="margin-top:14px"><button class="btn go" id="mkGo" type="button">Make test</button><button class="btn" id="mkPT" type="button" hidden>Print test</button><button class="btn" id="mkPS" type="button" hidden>Print solutions</button></div>
+  <div class="row" style="margin-top:14px"><button class="btn go" id="mkGo" type="button">Make test</button><button class="btn" id="mkPT" type="button" hidden>Print test</button><button class="btn" id="mkPS" type="button" hidden>Print solutions</button><button class="btn" id="mkPTB" type="button" hidden>Print Version B</button><button class="btn" id="mkPSB" type="button" hidden>Print Version B solutions</button></div>
   <p class="mkinfo" id="mkInfo"></p>
   <details style="margin-top:12px"><summary class="tip" style="cursor:pointer">Rebuild a test from its ID (bottom left of the solutions pages)</summary>
     <div class="row" style="margin-top:8px"><input type="text" id="mkId" placeholder="e.g. TK7Q2-MA440-1:12345A" style="font-family:ui-monospace,Menlo,monospace;text-transform:uppercase;flex:1;max-width:380px"><button class="btn" id="mkRe" type="button">Rebuild</button></div></details>
+  <p class="tip"><b>Versions A and B together:</b> Version B has the same kinds of questions as Version A, in the same order and worth the same marks, but with different numbers, so no question appears on both.</p>
   <p class="tip">Print test and Print solutions open the print window: choose <b>Save as PDF</b> to keep a copy. Make test again for a new set of questions.</p>
 </section>
 <section class="card no-print tonly" id="hbPanel" hidden>
@@ -278,10 +279,10 @@ function orderItems(list, last) {
   const s = all.sort((a, b) => a.lv - b.lv || a.marks - b.marks || a.size - b.size);
   return last && last.parts.length > 1 ? s.concat([last]) : s;
 }
+const okFor = spec => (qq, late) => { if (!qq || !qq.s || !qq.s.length) return false; if (!spec.desmos && isDesmos(qq)) return false; if (qq.c && qq.c.t === 'mc' && !late) return false;
+  const h = R(qq.q) + qq.s.map(R).join('') + R(String(qq.a)); return !hasErr(h); };
 function buildTest(spec) {
-  const D = DIFF[spec.diff], ls = spec.ls;
-  const okQ = (qq, late) => { if (!qq || !qq.s || !qq.s.length) return false; if (!spec.desmos && isDesmos(qq)) return false; if (qq.c && qq.c.t === 'mc' && !late) return false;
-    const h = R(qq.q) + qq.s.map(R).join('') + R(String(qq.a)); return !hasErr(h); };
+  const D = DIFF[spec.diff], ls = spec.ls, okQ = okFor(spec);
   let best = null;
   for (let att = 0; att < 6; att++) {
     const seed = spec.seed + (att ? String(att) : '');
@@ -311,6 +312,38 @@ function makeLastFn(src, D, boost) {
   if (D.combo && cands.length > 1) { const other = cands.slice(1).find(c => c.lesson !== cands[0].lesson) || cands[1]; parts = [other, cands[0]]; }
   return { last: makeItem(parts, boost) };
 }
+// Version B: for each question of Version A, the same kind of question (same lesson, level and question type) with
+// different numbers and the same marks; never a question that is on Version A. Same order, same pages.
+const qKey = qq => String(qq.q).replace(/\s+/g, '') + '|' + String(qq.a).replace(/\s+/g, '');
+function mirrorTest(res, spec) {
+  const okQ = okFor(spec), capOf = qq => CAPS[res.boost][LVI[qq.lvl]], marksOf = qq => tickPlan(qq, capOf(qq)).ticks.size;
+  let best = null;
+  for (let att = 0; att < 6; att++) {
+    const used = new Set(), items = []; let same = true, fail = false;
+    res.items.forEach(it => it.parts.forEach(p => used.add(qKey(p))));
+    res.items.forEach((it, i) => {
+      if (fail) return;
+      const parts = it.parts.map((qa, j) => {
+        if (fail) return null;
+        const want = it.tps[j].ticks.size, late = !!(qa.c && qa.c.t === 'mc'), L = M.BANK[qa.lesson][qa.lvl];
+        let pick = null, near = null;
+        const tryQ = (type, key) => { let qq; try { qq = M.makeType(key, qa.lesson, qa.lvl, type, false); } catch (e) { return; } if (!okQ(qq, late) || used.has(qKey(qq))) return; if (marksOf(qq) === want) pick = qq; else if (!near) near = qq; };
+        for (let t = 0; t < 40 && !pick; t++) tryQ(qa.type, `${spec.seed}B${att}.${i}.${j}.${t}`);
+        for (let ty = 0; ty < L.length && !pick; ty++) if (ty !== qa.type) for (let t = 0; t < 6 && !pick; t++) tryQ(ty, `${spec.seed}B${att}.${i}.${j}.o${ty}.${t}`);
+        const q = pick || near; if (!q) { fail = true; return null; }
+        if (!pick) same = false;
+        used.add(qKey(q)); return q;
+      });
+      if (!fail) items.push(makeItem(parts, res.boost));
+    });
+    if (fail) continue;
+    const pk = pack(items, spec.pages), marks = items.reduce((s2, it) => s2 + it.marks, 0);
+    const cand = { items, pk, marks, boost: res.boost, same: same && marks === res.marks };
+    if (pk && cand.same) return cand;
+    if (pk && (!best || Math.abs(marks - res.marks) < Math.abs(best.marks - res.marks))) best = cand;
+  }
+  return best;
+}
 // spread the free space on each page over its questions, as extra room to work
 function finishLayout(res, maxPages) {
   // more room to work: the biggest work areas that still fit on the allowed pages
@@ -323,23 +356,24 @@ function finishLayout(res, maxPages) {
     for (let k = 0; k < 6; k++) { const tot = (pi === 0 ? pk.first : 0) + pg.reduce((s2, it) => s2 + hOf(itemHTML(it, 9, 'sol', it.ws)) + 2, 0); if (tot <= pk.cap - 4) break; const over = tot - pk.cap + 6; pg.forEach(it => { it.ws = it.ws.map((w, j) => Math.max(it.h.sols[j], Math.floor(w - over / pg.length / it.ws.length))); }); }
   });
 }
-function renderTest(res, spec, id) {
+function renderTest(res, spec, id, tag = '') {
   finishLayout(res, spec.pages);
   const total = res.marks, n = res.pk.pages.length;
   const head = `<div class="tph"><span>${esc(CODE)} | ${esc(spec.title)}</span><span>${spec.ver ? `<b>Version ${esc(spec.ver)}</b>` : ''}</span></div>`;
   const set = mode => { let qn = 0; return res.pk.pages.map((pg, pi) => `<div class="tp">${head}<div class="tpb">${pi === 0 ? firstBlock(total, mode === 'sol') : ''}${pg.map(it => itemHTML(it, ++qn, mode, it.ws)).join('')}</div><div class="tpf"><span class="tid">${mode === 'sol' ? esc(id) : ''}</span><span>Page ${pi + 1} of ${n}</span></div></div>`).join(''); };
-  return `<div class="tsetl no-print">Test</div><div class="tset" data-set="blank">${set('blank')}</div><div class="tsetl no-print">Solutions</div><div class="tset" data-set="sol">${set('sol')}</div>`;
+  const vl = spec.ver ? `Version ${esc(spec.ver)} ` : '';
+  return `<div class="tsetl no-print">${vl ? vl + 'test' : 'Test'}</div><div class="tset" data-set="blank${tag}">${set('blank')}</div><div class="tsetl no-print">${vl ? vl + 'solutions' : 'Solutions'}</div><div class="tset" data-set="sol${tag}">${set('sol')}</div>`;
 }
 // test ID: T + seed - difficulty, version, pages, marks, D if Desmos is allowed - unit:lessons
 function testId(spec) {
   const g = {}; for (const l of spec.ls) { const [u, k] = l.split('.'); (g[u] = g[u] || []).push(k); }
-  return `T${spec.seed}-${DCODE[DKEYS.indexOf(spec.diff)]}${spec.ver || '0'}${spec.pages}${spec.min}${spec.desmos ? 'D' : ''}-` + Object.keys(g).map(u => u + ':' + g[u].join('')).join(',');
+  return `T${spec.seed}-${DCODE[DKEYS.indexOf(spec.diff)]}${spec.ver || '0'}${spec.pages}${spec.min}${spec.desmos ? 'D' : ''}${spec.pair ? 'P' : ''}-` + Object.keys(g).map(u => u + ':' + g[u].join('')).join(',');
 }
 function parseTestId(s) {
-  const mm = String(s).trim().toUpperCase().replace(/\s+/g, '').match(/^T([A-Z0-9]{4})-([EMDVX])([0A-F])([2-4])(\d{2})(D?)-(.+)$/); if (!mm) return null;
+  const mm = String(s).trim().toUpperCase().replace(/\s+/g, '').match(/^T([A-Z0-9]{4})-([EMDVX])([0A-F])([2-4])(\d{2})(D?)(P?)-(.+)$/); if (!mm) return null;
   const ls = [];
-  for (const grp of mm[7].split(',')) { const g = grp.match(/^(\d):([\dA]+)$/); if (!g) return null; for (const k of g[2]) { const lid = g[1] + '.' + k; if (!M.BANK[lid]) return null; ls.push(lid); } }
-  return { seed: mm[1], diff: DKEYS[DCODE.indexOf(mm[2])], ver: mm[3] === '0' ? '' : mm[3], pages: +mm[4], min: +mm[5], desmos: !!mm[6], ls };
+  for (const grp of mm[8].split(',')) { const g = grp.match(/^(\d):([\dA]+)$/); if (!g) return null; for (const k of g[2]) { const lid = g[1] + '.' + k; if (!M.BANK[lid]) return null; ls.push(lid); } }
+  return { seed: mm[1], diff: DKEYS[DCODE.indexOf(mm[2])], ver: mm[3] === '0' ? '' : mm[3], pages: +mm[4], min: +mm[5], desmos: !!mm[6], pair: !!mm[7], ls };
 }
 async function runTest(spec) {
   if (!spec.ls.length) { toast('Choose at least one lesson first'); return; }
@@ -349,25 +383,40 @@ async function runTest(spec) {
     if (document.fonts && document.fonts.ready) await document.fonts.ready;
     await new Promise(r => setTimeout(r, 60));
     await new Promise(r => setTimeout(r, 20));
+    if (spec.pair) spec.ver = 'A';
     const res = buildTest(spec);
     if (!res) { $('mkInfo').innerHTML = '<span class="badc2">Those lessons do not have enough questions that fit. Choose more lessons or allow more pages.</span>'; return; }
-    const id = testId(spec);
-    $('sheet').innerHTML = renderTest(res, spec, id); $('sheet').className = '';
-    const nq = res.items.length, bad = [...$('sheet').querySelectorAll('.katex-error')].length;
+    let resB = null, specB = null;
+    if (spec.pair) {
+      resB = mirrorTest(res, spec); specB = Object.assign({}, spec, { ver: 'B' });
+      if (!resB) { $('mkInfo').innerHTML = '<span class="badc2">A Version B with different questions did not fit on the pages. Choose more lessons or allow more pages.</span>'; return; }
+    }
+    const id = testId(spec), idB = spec.pair ? testId(specB) : '';
+    $('sheet').innerHTML = renderTest(res, spec, id) + (spec.pair ? renderTest(resB, specB, idB, 'B') : ''); $('sheet').className = '';
+    const bad = [...$('sheet').querySelectorAll('.katex-error')].length;
+    const desc = r => `${r.items.length} questions, <b>${r.marks} marks</b>, ${r.pk.pages.length} page${r.pk.pages.length > 1 ? 's' : ''}`;
     const lvls = res.items.map(it => M.LV[it.lv]).join(' ');
     const rising = res.items.every((it, i) => i === 0 || it.lv >= res.items[i - 1].lv);
-    $('mkInfo').innerHTML = `${nq} questions, <b>${res.marks} marks</b>, ${res.pk.pages.length} page${res.pk.pages.length > 1 ? 's' : ''}. Levels in order: ${lvls}. ` +
-      (res.marks >= spec.min ? '' : `<span class="badc2">Only ${res.marks} marks fit on ${spec.pages} pages with these lessons. </span>`) +
-      (!bad && rising ? '<span class="okc">✓ Checked: every answer and step displays correctly, levels rise to a difficult last question.</span>' : '<span class="badc2">Check the layout below.</span>');
-    TEST = { spec, id }; $('mkPT').hidden = $('mkPS').hidden = false;
+    let pairOk = true, pairMsg = '';
+    if (spec.pair) {
+      const keysA = new Set(res.items.flatMap(it => it.parts.map(qKey))), shared = resB.items.some(it => it.parts.some(q => keysA.has(qKey(q))));
+      const sameMarks = resB.items.length === res.items.length && resB.items.every((it, i) => it.marks === res.items[i].marks);
+      pairOk = !shared && sameMarks;
+      pairMsg = shared ? '<span class="badc2">A question appears on both versions: make the test again. </span>' : sameMarks ? '' : '<span class="badc2">Some questions are worth different marks on the two versions. </span>';
+    }
+    $('mkInfo').innerHTML = (spec.pair ? `Version A: ${desc(res)}. Version B: ${desc(resB)}. ` : `${desc(res)}. `) + `Levels in order: ${lvls}. ` +
+      (res.marks >= spec.min ? '' : `<span class="badc2">Only ${res.marks} marks fit on ${spec.pages} pages with these lessons. </span>`) + pairMsg +
+      (!bad && rising && pairOk ? `<span class="okc">✓ Checked: every answer and step displays correctly, levels rise to a difficult last question${spec.pair ? ', no question is on both versions, and each question is worth the same marks on both' : ''}.</span>` : '<span class="badc2">Check the layout below.</span>');
+    TEST = { spec, id, specB }; $('mkPT').hidden = $('mkPS').hidden = false; $('mkPTB').hidden = $('mkPSB').hidden = !spec.pair;
+    $('mkPT').textContent = spec.pair ? 'Print Version A' : 'Print test'; $('mkPS').textContent = spec.pair ? 'Print Version A solutions' : 'Print solutions';
     $('sheet').scrollIntoView({ behavior: 'smooth' });
   } finally { $('mkGo').disabled = false; }
 }
-function specFromForm() { return { seed: seedNew(), ls: chosen(), diff: $('mkDiff').value, ver: $('mkVer').value, pages: +$('mkPages').value, min: +$('mkMarks').value, desmos: $('mkDes').checked, title: $('mkTitle').value.trim() || testTitle(chosen()) }; }
+function specFromForm() { const v = $('mkVer').value; return { seed: seedNew(), ls: chosen(), diff: $('mkDiff').value, ver: v === 'AB' ? 'A' : v, pair: v === 'AB', pages: +$('mkPages').value, min: +$('mkMarks').value, desmos: $('mkDes').checked, title: $('mkTitle').value.trim() || testTitle(chosen()) }; }
 $('mkGo').onclick = () => runTest(specFromForm());
 $('mkRe').onclick = () => {
   const sp = parseTestId($('mkId').value); if (!sp) { toast('That test ID was not recognized'); return; }
-  $('mkDiff').value = sp.diff; $('mkVer').value = sp.ver; $('mkPages').value = sp.pages; if ([...$('mkMarks').options].some(o => +o.value === sp.min)) $('mkMarks').value = sp.min; $('mkDes').checked = sp.desmos;
+  $('mkDiff').value = sp.diff; $('mkVer').value = sp.pair ? 'AB' : sp.ver; $('mkPages').value = sp.pages; if ([...$('mkMarks').options].some(o => +o.value === sp.min)) $('mkMarks').value = sp.min; $('mkDes').checked = sp.desmos;
   document.querySelectorAll('[data-lesson]').forEach(c => { c.checked = sp.ls.includes(c.dataset.lesson); }); document.querySelectorAll('[data-lesson]')[0].dispatchEvent(new Event('change', { bubbles: true }));
   sp.title = $('mkTitle').dataset.auto ? testTitle(sp.ls) : ($('mkTitle').value.trim() || testTitle(sp.ls)); runTest(sp);
 };
@@ -380,12 +429,13 @@ function fileName(spec, sol) {
   return parts.filter(Boolean).join('-').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
 }
 let oldTitle = null;
-const printAs = (cls, sol) => {
+const printAs = (cls, sol, b) => {
   $('sheet').className = cls;
-  if (TEST) { if (oldTitle === null) oldTitle = document.title; document.title = fileName(TEST.spec, sol); }
+  if (TEST) { if (oldTitle === null) oldTitle = document.title; document.title = fileName(b && TEST.specB ? TEST.specB : TEST.spec, sol); }
   setTimeout(() => { window.print(); }, 50);
 };
 $('mkPT').onclick = () => printAs('pr-blank', false); $('mkPS').onclick = () => printAs('pr-sol', true);
+$('mkPTB').onclick = () => printAs('pr-blankB', false, true); $('mkPSB').onclick = () => printAs('pr-solB', true, true);
 window.addEventListener('afterprint', () => { if (oldTitle !== null) { document.title = oldTitle; oldTitle = null; } if (mine === 'tMk') $('sheet').className = ''; });
 
 /* ---------- Hub assignment ---------- */

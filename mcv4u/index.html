@@ -154,7 +154,7 @@ footer{display:flex;justify-content:space-between;color:var(--mut);font-size:14p
   <section class="card no-print" id="pPanel">
     <h2>2. Practise</h2>
     <p class="tip" style="margin:0 0 12px">Work through your lessons one at a time. Get 4 right in a row to climb from Easy to Medium to Hard, then master the lesson and move on. If you get one wrong, you get a hint and a second try; if it is still wrong, you see the correct solution and then more questions like it until you have fixed the mistake. Mastered lessons come back for a quick review after a week.</p>
-    <div class="row"><button class="btn go" id="pStart" type="button">Start practice</button></div>
+    <div class="row"><button class="btn go" id="pStart" type="button">Start practice</button><button class="btn" id="pRep" type="button">Progress report</button></div>
     <div id="pArea"></div>
   </section>
 
@@ -393,6 +393,7 @@ function check() {
   const show = showFor(qq.lesson, 'practice'), lid = qq.lesson; let msg = '';
   if (!g && P.miss === 0) { P.miss = 1; P.firstWrong = diagnose(qq.c, area); fb.innerHTML = `<div class="fb no">Not quite. Use the hint and try once more.</div>${mistakeHTML(P.firstWrong)}${hintHTML(qq)}`; return; }
   P.done = true; P.tried++;
+  if (!LVL[lid]) { LVL[lid] = { lv: 0 }; saveL(); } // practised: shows as in progress on the progress report
   // what students see: none = nothing, answers = the final answer, solutions = the full solution
   const sol = show === 'none' ? '' : show === 'answers' ? `<div class="sol"><b>Answer:</b> ${answerHTML(qq)}</div>` : solHTML(qq);
   const here = show === 'none' ? '' : show === 'answers' ? ' Here is the correct answer.' : ' Here is the correct solution.';
@@ -407,7 +408,7 @@ function check() {
     if (!P.fix && !P.review && P.streak >= GOAL) {
       P.streak = 0;
       if (lvOf(lid) < 2) { setLv(lid, 1); msg += `<div class="fb up">Level mastered! ${lid} moves up to ${LVN[M.LV[lvOf(lid)]]}.</div>`; }
-      else { LVL[lid] = Object.assign(LVL[lid] || {}, { lv: 2, done: 1, at: Date.now(), rev: 0 }); saveL(); badges(); P.li++; msg += `<div class="fb up">Lesson ${lid} mastered! It will come back for a quick review in ${REVIEW_DAYS[0]} days. ${P.li < P.todo.length ? `Next: lesson ${P.todo[P.li]}.` : 'That was the last lesson you chose.'}</div>`; }
+      else { LVL[lid] = Object.assign(LVL[lid] || {}, { lv: 2, done: 1, at: Date.now(), md: Date.now(), rev: 0 }); saveL(); badges(); P.li++; msg += `<div class="fb up">Lesson ${lid} mastered! It will come back for a quick review in ${REVIEW_DAYS[0]} days. ${P.li < P.todo.length ? `Next: lesson ${P.todo[P.li]}.` : 'That was the last lesson you chose.'}</div>`; }
     }
     fb.innerHTML = `<div class="fb ok">Correct!</div>${msg}${show === 'solutions' ? solHTML(qq) : ''}`;
   } else if (g) {
@@ -557,6 +558,8 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 window.__mhf = { settings: CS, unitOf, parseId, makeId, buildSheet, grade, parseNum, cur: () => P && P.cur, tt: () => TT, M, C, R, K, esc, RO, wsQ, chosen, lessonName, unitLabel, toast, isXP: () => XP };
 })();
 </script>
+<script src="../shared/qrcode.js"></script>
+<script src="../shared/bosse-report.js"></script>
 <script src="../shared/bosse-print.js" data-root="#sheet"></script>
 </body>
 </html>

@@ -25,7 +25,7 @@ function rootEl() {
 window.addEventListener('beforeprint', () => {
   if (wrapped) return;
   const root = rootEl();
-  if (root.querySelector('.tp')) return; // fixed-size test pages carry their own margins
+  if (root.querySelector('.tp,.prp')) return; // fixed-size test pages carry their own margins
   const t = document.createElement('table'); t.className = 'bprw';
   t.innerHTML = '<thead><tr><td></td></tr></thead><tbody><tr><td></td></tr></tbody><tfoot><tr><td></td></tr></tfoot>';
   const cell = t.tBodies[0].rows[0].cells[0];
