@@ -107,7 +107,8 @@ $('kPanel').insertAdjacentHTML('afterend', `
     <label><span class="lbl">Number of questions</span><select id="hbN">${[5, 10, 15, 20, 25, 30, 40, 50, 75, 100].map(n => `<option${n === 15 ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
     <label><span class="lbl">Difficulty</span><select id="hbDiff">${dOpts('medium')}</select></label>
   </div>
-  <div class="row" style="margin-top:6px"><button class="btn go" id="hbGo" type="button">Make Hub file (.zip)</button><button class="btn" id="hbDl" type="button" hidden>Download the .zip again</button><button class="btn" id="hbPr" type="button" hidden>Print answers and solutions</button></div>
+  <label class="row"><input type="checkbox" id="hbDes"> <span>Allow questions that need Desmos</span></label>
+  <div class="row" style="margin-top:14px"><button class="btn go" id="hbGo" type="button">Make Hub file (.zip)</button><button class="btn" id="hbDl" type="button" hidden>Download the .zip again</button><button class="btn" id="hbPr" type="button" hidden>Print answers and solutions</button></div>
   <p class="mkinfo" id="hbInfo"></p>
   <p class="tip">In the Hub: Question Library → Import → Upload a File, and choose the .zip. Each question is worth 1 mark; the Hub shuffles the choices, so the answer copy gives the correct answer, not just a letter.</p>
 </section>`);
@@ -407,7 +408,7 @@ function hubHTML(s, pics, name, qn) {
 const optHub = o => (/⟪|⟦|<svg/.test(o) ? o : MC.isTeX(o) ? `⟪${o}⟫` : o);
 function buildHub(spec) {
   const D = DIFF[spec.diff], out = [], seen = new Set();
-  const okQ = (qq, late) => { if (!qq || !qq.c || qq.c.t === 'self') return false; if (M.BANK[qq.lesson][qq.lvl][qq.type] && M.BANK[qq.lesson][qq.lvl][qq.type].ws) return false;
+  const okQ = (qq, late) => { if (!qq || !qq.c || qq.c.t === 'self') return false; if (!spec.desmos && isDesmos(qq)) return false; if (M.BANK[qq.lesson][qq.lvl][qq.type] && M.BANK[qq.lesson][qq.lvl][qq.type].ws) return false;
     const key = qq.q + '|' + qq.a; if (seen.has(key)) return false;
     const mc = MC.toMC(qq, spec.seed + qq.lesson + qq.lvl + qq.n); if (!mc || mc.opts.length < 2) return false;
     if (new Set(mc.opts).size !== mc.opts.length) return false;
@@ -682,7 +683,7 @@ function checkHub(qs) {
 }
 async function runHub() {
   const ls = chosen(); if (!ls.length) { toast('Choose at least one lesson first'); return; }
-  const title = $('hbTitle').value.trim() || hubTitle(ls), spec = { seed: seedNew(), ls, n: +$('hbN').value, diff: $('hbDiff').value, title };
+  const title = $('hbTitle').value.trim() || hubTitle(ls), spec = { seed: seedNew(), ls, n: +$('hbN').value, diff: $('hbDiff').value, title, desmos: $('hbDes').checked };
   $('hbInfo').textContent = 'Making the questions…'; $('hbGo').disabled = true;
   try {
     await new Promise(r => setTimeout(r, 20));
