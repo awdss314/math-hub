@@ -192,7 +192,8 @@ footer{display:flex;justify-content:space-between;color:var(--mut);font-size:14p
     <label class="row" style="margin-top:12px"><input type="checkbox" id="myLv"> <span><b>Use my Practice levels instead</b> (more questions at the level you have reached in each lesson)</span></label>
 <!--T-->    <label class="row tonly" style="margin-top:12px"><span class="lbl" style="margin:0">Answer key on this worksheet:</span>
       <select id="tKeySel" style="width:auto"><option value="student">Same as students see</option><option value="none">None</option><option value="answers">Final answers</option><option value="solutions">Full solutions</option><option value="inline">Solutions in blue on the worksheet</option></select></label>
-<!--/T-->    <div class="row" style="margin-top:16px"><button class="btn go" id="wMake" type="button">Make my worksheet</button><button class="btn" id="wPrint" type="button" hidden>Print or save as PDF</button></div>
+<!--/T-->    <div class="row" style="margin-top:16px"><button class="btn go" id="wHw" type="button">Homework (15 questions)</button><button class="btn go" id="wMake" type="button">Make my worksheet</button><button class="btn" id="wPrint" type="button" hidden>Print or save as PDF</button></div>
+    <p class="tip"><b>Homework (15 questions)</b> makes the usual homework worksheet for each lesson you ticked: easy questions first, then medium, then hard. Write full solutions in OneNote, check them, then do Practice on the lesson.</p>
     <p class="tip">To put it in OneNote: choose <b>Print or save as PDF</b>, save the PDF, then in OneNote use <b>Insert → File Printout</b>. Work right on the page.</p>
   </section>
 
@@ -525,12 +526,12 @@ const seedNew = () => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''
 const MYLV = ['310', '121', '013'];
 
 /* ---------- worksheet ---------- */
-['cE', 'cM', 'cH'].forEach((id, i) => { $(id).innerHTML = [0, 1, 2, 3, 4, 5].map(n => `<option ${n === [2, 2, 1][i] ? 'selected' : ''}>${n}</option>`).join(''); });
+['cE', 'cM', 'cH'].forEach((id, i) => { $(id).innerHTML = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(n => `<option ${n === [2, 2, 1][i] ? 'selected' : ''}>${n}</option>`).join(''); });
 $('mix').onchange = () => { const v = $('mix').value; if (v === 'custom') return; $('cE').value = v[0]; $('cM').value = v[1]; $('cH').value = v[2]; };
 ['cE', 'cM', 'cH'].forEach(id => $(id).addEventListener('change', () => { const v = $('cE').value + $('cM').value + $('cH').value; $('mix').value = [...$('mix').options].some(o => o.value === v) ? v : 'custom'; }));
 function buildSheet(spec, keyMode, space) {
   const qs = [];
-  for (const it of spec.items) { const list = []; M.LV.forEach((lv, j) => { for (let i = 0; i < +it.emh[j]; i++) list.push(M.make(spec.seed, it.lid, lv, i)); }); qs.push([it.lid, spec.mixed ? M.RNG(spec.seed + '|' + it.lid + '|mix').shuffle(list) : list]); }
+  for (const it of spec.items) { const list = [], seen = new Set(); M.LV.forEach((lv, j) => { const want = +it.emh[j]; let got = 0; for (let k = 0; got < want && k < want + 25; k++) { const qq = M.make(spec.seed, it.lid, lv, k), key = qq.q + '|' + qq.a; if (seen.has(key)) continue; seen.add(key); qq.n = ++got; list.push(qq); } }); qs.push([it.lid, spec.mixed ? M.RNG(spec.seed + '|' + it.lid + '|mix').shuffle(list) : list]); }
   const id = makeId(spec.seed, spec.emh, spec.items, spec.mixed), total = qs.reduce((s, x) => s + x[1].length, 0);
   const qhtml = (qq, inline) => `<div class="qq"><div class="qc ${qq.lvl}">${qq.lvl}${qq.n}.</div><div>${R(wsQ(qq))}${inline ? solHTML(qq, 1) : '<div class="space"></div>'}</div></div>`;
   const inline = keyMode === 'inline';
@@ -561,6 +562,15 @@ $('wMake').onclick = () => {
   let km = studentKey(items); if (XP) { const v = $('tKeySel').value; if (v !== 'student') km = v; }
   const out = buildSheet(spec, km, $('space').value);
   $('sheet').innerHTML = out.html; $('wPrint').hidden = false; $('sheet').scrollIntoView({ behavior: 'smooth' });
+};
+// Homework: the usual 15-question homework worksheet for each lesson ticked (easy first, then medium, then hard)
+const HW = CK === 'map4c' ? '852' : '663';
+$('wHw').onclick = () => {
+  const ls = chosen(); if (!ls.length) { toast('Tick today\'s lesson first'); return; }
+  $('cE').value = HW[0]; $('cM').value = HW[1]; $('cH').value = HW[2]; $('mix').value = 'custom';
+  $('order').value = 'g'; $('capQ').value = '0'; $('myLv').checked = false; $('space').value = 'm';
+  if (ls.length > 1) toast(`Homework for ${ls.length} lessons: 15 questions each`);
+  $('wMake').click();
 };
 // keep at most cap questions, in the same easy/medium/hard proportions as asked for, spread over the lessons
 // (random but fixed by the worksheet seed); saved as per-lesson counts, so the ID rebuilds it exactly

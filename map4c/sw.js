@@ -1,7 +1,7 @@
 /* Offline support for Bossé MAP4C Worksheets.
    The first visit saves the page and its files on the device. After that it opens without internet.
    When online, the newest version is fetched first, so updates still arrive. */
-const CACHE = 'bosse-map4c-worksheets-v18';
+const CACHE = 'bosse-map4c-worksheets-v19';
 const FILES = [
   "../shared/bosse-print.js",
   "../shared/bosse-report.js",
