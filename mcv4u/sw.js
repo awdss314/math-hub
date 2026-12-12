@@ -1,7 +1,7 @@
 /* Offline support for Bossé MCV4U Worksheets.
    The first visit saves the page and its files on the device. After that it opens without internet.
    When online, the newest version is fetched first, so updates still arrive. */
-const CACHE = 'bosse-mcv4u-worksheets-v16';
+const CACHE = 'bosse-mcv4u-worksheets-v17';
 const FILES = [
   "../shared/bosse-print.js",
 "./",
@@ -50,6 +50,8 @@ self.addEventListener('fetch', e => {
     return;
   }
   // own files: newest version when online, saved copy when offline (or the network is very slow)
-  e.respondWith(withTimeout(fetch(req), 4000).then(r => { if (r.ok) { const cp = r.clone(); caches.open(CACHE).then(c => c.put(req, cp)); } return r; })
+  // the settings file (what students see) is checked with the server every time, so a teacher's change shows up quickly
+  const fresh = url.pathname.endsWith('/settings.js') ? fetch(req, { cache: 'no-cache' }) : fetch(req);
+  e.respondWith(withTimeout(fresh, 4000).then(r => { if (r.ok) { const cp = r.clone(); caches.open(CACHE).then(c => c.put(req, cp)); } return r; })
     .catch(() => caches.match(req, { ignoreSearch: true }).then(hit => hit || (req.mode === 'navigate' ? caches.match('index.html') : Response.error()))));
 });

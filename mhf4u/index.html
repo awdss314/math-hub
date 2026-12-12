@@ -233,8 +233,9 @@ const toast = (t, ms) => { const d = document.createElement('div'); d.className 
 
 
 let XP = false; function xpApply() {}
-const visOf = lid => SET[lid] || SET[unitOf(lid)] || 'answers';
-const showFor = lid => (XP ? 'solutions' : visOf(lid));
+// what students see, set separately for Practice, Test and Worksheet (falls back to show)
+const visOf = (lid, area) => { const A = (area && CS && CS[area]) || {}; return A[lid] || A[unitOf(lid)] || SET[lid] || SET[unitOf(lid)] || 'answers'; };
+const showFor = (lid, area) => (XP ? 'solutions' : visOf(lid, area));
 
 /* ---------- practice levels (saved on this device) ---------- */
 const LK = 'bosse-' + CK + '-levels';
@@ -391,14 +392,16 @@ function check() {
   if (P.done) { nextQ(); return; }
   const qq = P.cur, area = $('pIn'), g = grade(qq.c, area), fb = $('pFb');
   if (g === null) { fb.innerHTML = `<div class="fb no">${qq.c.t === 'mc' ? 'Choose an answer first.' : 'Type a number, a fraction like 5/2, a decimal, or use pi and sqrt( ). Separate answers with commas.'}</div>`; return; }
-  const show = showFor(qq.lesson), lid = qq.lesson; let msg = '';
+  const show = showFor(qq.lesson, 'practice'), lid = qq.lesson; let msg = '';
   if (!g && P.miss === 0) { P.miss = 1; P.firstWrong = diagnose(qq.c, area); fb.innerHTML = `<div class="fb no">Not quite. Use the hint and try once more.</div>${mistakeHTML(P.firstWrong)}${hintHTML(qq)}`; return; }
   P.done = true; P.tried++;
-  const sol = show === 'none' ? `<div class="sol"><b>Answer:</b> ${answerHTML(qq)}</div>` : solHTML(qq);
+  // what students see: none = nothing, answers = the final answer, solutions = the full solution
+  const sol = show === 'none' ? '' : show === 'answers' ? `<div class="sol"><b>Answer:</b> ${answerHTML(qq)}</div>` : solHTML(qq);
+  const here = show === 'none' ? '' : show === 'answers' ? ' Here is the correct answer.' : ' Here is the correct solution.';
   if (qq.rev) { // quick review of a mastered lesson: no fixing loop, just a correction
     if (g) P.right++;
     const m2 = endRevQ(g && P.miss === 0);
-    fb.innerHTML = (g ? `<div class="fb ok">${P.miss ? 'Correct on the second try.' : 'Correct!'}</div>` : `<div class="fb no">Not correct. Here is the correct solution.</div>${mistakeHTML(diagnose(qq.c, area) || P.firstWrong)}`) + m2 + (g ? (show === 'solutions' ? solHTML(qq) : '') : sol);
+    fb.innerHTML = (g ? `<div class="fb ok">${P.miss ? 'Correct on the second try.' : 'Correct!'}</div>` : `<div class="fb no">Not correct.${here}</div>${mistakeHTML(diagnose(qq.c, area) || P.firstWrong)}`) + m2 + (g ? (show === 'solutions' ? solHTML(qq) : '') : sol);
   } else if (g && P.miss === 0) {
     P.right++; P.wrongRun = 0;
     if (P.fix) { P.fix.got++; if (P.fix.got >= P.fix.need) { msg = `<div class="fb up">Mistake fixed! Now get ${GOAL} in a row to move up.</div>`; P.fix = null; } }
@@ -413,14 +416,14 @@ function check() {
     P.right++; P.streak = 0;
     if (!P.fix || P.fix.type !== qq.type || P.fix.lv !== qq.lvl) P.fix = { lid, lv: qq.lvl, type: qq.type, need: 1, got: 0 };
     else P.fix.got = 0;
-    fb.innerHTML = `<div class="fb ok">Correct on the second try.</div><div class="fb up">Here is the full solution. Next, one more like it.</div>${sol}`;
+    fb.innerHTML = `<div class="fb ok">Correct on the second try.</div><div class="fb up">${show === 'solutions' ? 'Here is the full solution. ' : ''}Next, one more like it.</div>${show === 'none' ? '' : sol}`;
   } else {
     P.streak = 0; P.wrongRun++;
     P.fix = { lid, lv: qq.lvl, type: qq.type, need: FIX, got: 0 };
     if (P.wrongRun >= 3 && lvOf(lid) > 0) { setLv(lid, -1); P.wrongRun = 0; P.fix = null; msg = `<div class="fb up">Let's build up to it: ${lid} steps back to ${LVN[M.LV[lvOf(lid)]]} for now.</div>`; }
-    fb.innerHTML = `<div class="fb no">Not correct. Here is the correct solution. Study it, then you will get ${P.fix ? `${FIX} more questions like this one` : 'some easier questions'}.</div>${mistakeHTML(diagnose(qq.c, area) || P.firstWrong)}${msg}${sol}`;
+    fb.innerHTML = `<div class="fb no">Not correct.${here} ${show === 'none' ? 'Next' : 'Study it, then'} you will get ${P.fix ? `${FIX} more questions like this one` : 'some easier questions'}.</div>${mistakeHTML(diagnose(qq.c, area) || P.firstWrong)}${msg}${sol}`;
   }
-  if (qq.c.t === 'mc') area.querySelectorAll('.mcb').forEach(b => { if (+b.dataset.mc === qq.c.k) b.classList.add('good'); else if (b.classList.contains('pick') && !g) b.classList.add('badc'); });
+  if (qq.c.t === 'mc') area.querySelectorAll('.mcb').forEach(b => { if (+b.dataset.mc === qq.c.k && show !== 'none') b.classList.add('good'); else if (b.classList.contains('pick') && !g) b.classList.add('badc'); });
   $('pCheck').textContent = !P.rv.length && P.li >= P.todo.length ? 'Finish' : 'Next question';
 }
 function allDone() {
@@ -460,7 +463,7 @@ function submitTest() {
   if (!TT || TT.done) return; TT.done = true; clearInterval(TT.iv);
   const res = {}; let right = 0;
   for (const q of TT.qs) {
-    const box = $('tq' + q.tn), gr = grade(q.c, box), g = gr === true, show = showFor(q.lesson); if (g) right++;
+    const box = $('tq' + q.tn), gr = grade(q.c, box), g = gr === true, show = showFor(q.lesson, 'test'); if (g) right++;
     const r = res[q.lesson] || (res[q.lesson] = { e: [0, 0], m: [0, 0], h: [0, 0] }); r[q.lvl][1]++; if (g) r[q.lvl][0]++;
     box.querySelectorAll('input').forEach(i => { i.disabled = true; });
     if (q.c.t === 'mc') box.querySelectorAll('.mcb').forEach(b => { b.disabled = true; if (+b.dataset.mc === q.c.k && show !== 'none') b.classList.add('good'); else if (b.classList.contains('pick') && !g) b.classList.add('badc'); });
@@ -510,7 +513,7 @@ function buildSheet(spec, keyMode, space) {
     <div class="legend">${total} questions. Codes: <b style="color:var(--e)">e</b> = easy, <b style="color:var(--m)">m</b> = medium, <b style="color:var(--h)">h</b> = hard. Use Desmos only when a question says so.</div>`;
   for (const [lid, list] of qs) h += `<div class="lsec"><h4>Lesson ${lid}: ${esc(lessonName(lid))}</h4>${list.map(qq => qhtml(qq, inline)).join('')}</div>`;
   h += '</div>';
-  const modeOf = lid => (keyMode === 'student' ? visOf(lid) : keyMode), keyed = qs.filter(([lid]) => modeOf(lid) === 'answers' || modeOf(lid) === 'solutions'), kinds = new Set(keyed.map(([lid]) => modeOf(lid)));
+  const modeOf = lid => (keyMode === 'student' ? visOf(lid, 'worksheet') : keyMode), keyed = qs.filter(([lid]) => modeOf(lid) === 'answers' || modeOf(lid) === 'solutions'), kinds = new Set(keyed.map(([lid]) => modeOf(lid)));
   if (keyed.length) {
     h += `<div class="page keyp"><div class="sheethead"><h3>${kinds.size > 1 ? 'Answers and Solutions' : kinds.has('answers') ? 'Answers' : 'Solutions'}</h3><div>ID: <span class="idtag">${id}</span></div></div>`;
     for (const [lid, list] of keyed) h += `<div class="lsec"><h4>Lesson ${lid}: ${esc(lessonName(lid))}</h4>${modeOf(lid) === 'answers' ? `<div class="anslist">${list.map(qq => `<div><b class="qc ${qq.lvl}">${qq.lvl}${qq.n}.</b> ${answerHTML(qq, 1)}</div>`).join('')}</div>` : list.map(qq => `<div class="qq"><div class="qc ${qq.lvl}">${qq.lvl}${qq.n}.</div><div>${solHTML(qq, 1)}</div></div>`).join('')}</div>`;
@@ -553,7 +556,7 @@ buildPicker(); badges(); xpApply(); setTab('prac');
 // offline: save this page on the device after the first visit
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) { try { navigator.serviceWorker.register('sw.js').then(reg => { if (!navigator.serviceWorker.controller) reg.addEventListener('updatefound', () => { const w = reg.installing; if (w) w.addEventListener('statechange', () => { if (w.state === 'activated') toast('Saved for offline use'); }); }); }).catch(() => {}); } catch (e) {} }
 
-window.__mhf = { parseId, makeId, buildSheet, grade, parseNum, cur: () => P && P.cur, tt: () => TT, M, C, R, K, esc, RO, wsQ, chosen, lessonName, unitLabel, toast, isXP: () => XP };
+window.__mhf = { settings: CS, unitOf, parseId, makeId, buildSheet, grade, parseNum, cur: () => P && P.cur, tt: () => TT, M, C, R, K, esc, RO, wsQ, chosen, lessonName, unitLabel, toast, isXP: () => XP };
 })();
 </script>
 <script src="../shared/bosse-print.js" data-root="#sheet"></script>
